@@ -74,6 +74,12 @@ def _version(value: str) -> str:
     return value
 
 
+def _nonempty_text(value: Any, label: str) -> str:
+    if not isinstance(value, str) or not value:
+        raise CompositionError(f"{label} must be non-empty text")
+    return value
+
+
 @dataclass(frozen=True, order=True)
 class Port:
     name: str
@@ -171,7 +177,7 @@ class ExecutionContext:
                 "source_id", "revision", "digest", "scope", "provenance"
             }:
                 raise CompositionError("source reference fields do not match v1 contract")
-            source_id = _name(source["source_id"], "source_id")
+            source_id = _nonempty_text(source["source_id"], "source_id")
             if source_id in seen:
                 raise CompositionError("source reference IDs must be unique")
             seen.add(source_id)
@@ -180,8 +186,8 @@ class ExecutionContext:
                 raise CompositionError("source revision must be a non-negative integer")
             if not isinstance(source["digest"], str) or re.fullmatch(r"[0-9a-f]{64}\Z", source["digest"]) is None:
                 raise CompositionError("source digest must be lowercase SHA-256 hex")
-            _name(source["scope"], "source scope")
-            _name(source["provenance"], "source provenance")
+            _nonempty_text(source["scope"], "source scope")
+            _nonempty_text(source["provenance"], "source provenance")
             sources.append(dict(source))
         sources.sort(key=lambda item: item["source_id"])
 
@@ -189,7 +195,7 @@ class ExecutionContext:
             "ground_id", "revision", "digest"
         }:
             raise CompositionError("Ground fields do not match v1 contract")
-        _name(self.ground["ground_id"], "ground_id")
+        _nonempty_text(self.ground["ground_id"], "ground_id")
         if not isinstance(self.ground["revision"], int) or isinstance(self.ground["revision"], bool) or self.ground["revision"] < 0:
             raise CompositionError("Ground revision must be a non-negative integer")
         if not isinstance(self.ground["digest"], str) or re.fullmatch(r"[0-9a-f]{64}\Z", self.ground["digest"]) is None:
@@ -199,10 +205,10 @@ class ExecutionContext:
             "intention_id", "revision", "task", "actions", "required_predicates"
         }:
             raise CompositionError("Intention fields do not match v1 contract")
-        _name(self.intention["intention_id"], "intention_id")
+        _nonempty_text(self.intention["intention_id"], "intention_id")
         if not isinstance(self.intention["revision"], int) or isinstance(self.intention["revision"], bool) or self.intention["revision"] < 0:
             raise CompositionError("Intention revision must be a non-negative integer")
-        _name(self.intention["task"], "intention task")
+        _nonempty_text(self.intention["task"], "intention task")
         for field_name in ("actions", "required_predicates"):
             values = self.intention[field_name]
             if not isinstance(values, (tuple, list)) or any(not isinstance(value, str) or not value for value in values):
