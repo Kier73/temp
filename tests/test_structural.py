@@ -106,6 +106,7 @@ class StructuralTokenTests(unittest.TestCase):
 
     def test_rejects_reversed_byte_range(self):
         data = observation()
+        data["units"][0]["provenance"]["byte_start"] = 10
         data["units"][0]["provenance"]["byte_end"] = 0
         with self.assertRaises(StructuralTokenError):
             observation_to_facts(SOURCE, data)
