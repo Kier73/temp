@@ -31,3 +31,11 @@ The byte predictor uses illustrative, manually specified probabilities. It is no
 - Added 12 synthesis tests covering exact promotion, critical counterexamples, accuracy thresholds, baseline comparisons, graph round trips, provenance receipts, evaluator failures, duplicate identities and invalid policy.
 - Added examples.synthesis_lab and included it in GitHub Actions.
 - The first implementation does not train, mutate parameters, generate candidate code or make claims beyond its supplied finite cases. CI result is pending.
+
+
+## 2026-12-21 — Bounded candidate search
+
+- Added tempsynth.search with explicit ConfigMutation dimensions and deterministic Cartesian enumeration. Every candidate is a new canonical ModelGraph with incremented component revisions, a stable candidate ID, and parent graph fingerprint.
+- Search cardinality is computed before generation; oversized grids are rejected rather than silently truncated or partially explored.
+- Expanded the synthesis demonstration to generate affine candidates from a declared scale grid, then submit the complete candidate set to the independent-oracle Curator pipeline.
+- Added 11 tests for complete enumeration, determinism, parent lineage, artifact round trips, invalid dimensions/values and budget rejection. CI validation pending.

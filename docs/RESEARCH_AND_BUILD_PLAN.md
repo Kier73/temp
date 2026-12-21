@@ -65,7 +65,7 @@ Each family must ship with a minimal model, task fixtures, a reference implement
 - [ ] Domain analyst: typed invariant/operator libraries and domain-specific candidate constraints.
 - [ ] Automatic bounded architecture mutation and candidate enumeration.
 
-Initial implementation: see MODEL_SYNTHESIS_LAB_V0_1.md. v0.1 evaluates explicit graph proposals; it does not train or automatically generate models. Candidate code is never imported or executed from artifacts. CI validation is pending.
+Initial implementation: see MODEL_SYNTHESIS_LAB_V0_1.md. v0.1 evaluates explicit graph proposals and bounded, researcher-declared configuration grids; it does not train or generate candidate code. Candidate code is never imported or executed from artifacts. CI validation is pending.
 
 ### Stage 4 — Prediction-driven refinement without assuming gradients
 - Maintain a held-out stream and a rolling error ledger.
@@ -86,7 +86,7 @@ This is search/engineering, not automatically gradient learning. Compare against
 
 ## Immediate next tasks
 
-1. Add bounded candidate mutations over explicitly declared model/evaluator templates.
+1. [x] Add bounded Cartesian-grid candidate mutations over explicitly declared component configuration values; reject over-budget spaces before enumeration.
 2. Add separate train/validation/challenge partitions with dataset and source digests.
 3. Add exact benchmark receipts and Pareto metrics for accuracy, graph complexity, memory and measured latency.
 4. Integrate E-CPU's existing committed-operation ledger for durable, replay-safe experiment recovery rather than creating a competing authority ledger.

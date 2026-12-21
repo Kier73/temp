@@ -38,6 +38,12 @@ Eligible candidates are ranked by higher accuracy, then fewer components, lower 
 
 The complete run has a content digest and a verify() method. This is an integrity check on the report bytes, not a cryptographic signature or proof that the oracle is correct.
 
+## Bounded candidate enumeration
+
+The companion tempsynth.search module adds a finite Cartesian search over researcher-declared component configuration keys and JSON values. It validates every target and key, rejects duplicate dimensions and values, computes total search cardinality before work, and refuses grids exceeding the explicit candidate budget. Each generated graph increments the affected component revisions, gets a deterministic candidate ID, and records the seed graph fingerprint as its parent. The resulting proposals flow through the same Builder, Adversary, Verifier, Evaluator and Curator pipeline; enumeration itself never promotes a model.
+
+This is finite parameter/configuration search, not learned optimization. It provides an inspectable baseline for later topology and operator mutations.
+
 ## What v0.1 does not do
 
 - It does not generate candidates automatically.

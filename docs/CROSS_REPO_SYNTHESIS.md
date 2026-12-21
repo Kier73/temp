@@ -46,6 +46,10 @@ This document records design transfers, not claims that TEMP already integrates 
 
 The first tempsynth.synthesis implementation now makes the proposal/admission boundary executable: Architect proposals are explicit graph artifacts; Builder round-trips canonical artifacts; Adversary cases include critical challenges; Verifier compares against a separately supplied reference; Evaluator emits exact weighted metrics and per-case receipts; Curator applies deterministic gates. This is still a finite-case experiment runner, not an autonomous model-building agent. See MODEL_SYNTHESIS_LAB_V0_1.md.
 
+## Bounded model search and source-system boundaries
+
+The new tempsynth.search module enumerates finite Cartesian grids of explicitly declared component configuration values. This is intentionally narrower than the inverse architecture search in E-CPU IPS-002, which searches a finite relation palette and keeps hypothetical construction separate from native route qualification. TEMP likewise treats generated candidates as proposals only; execution and promotion remain separate gates. Intelligent Emulation's EmulationGenome offers a complementary data-only, allow-listed primitive language with declarative invariants; a future adapter should preserve its schema and use the IE interpreter as an independent reference rather than copy semantics casually. V.I.P's fixed-point certification and Merkle provenance provide a future model-genome verification target, not a reason to pretend TEMP's current float-capable graph format is zero-float certified.
+
 ## Shared architectural invariant
 
 **Proposal is not admission.** A generator or agent proposes a model; a deterministic builder validates the schema; an independent verifier checks semantics and invariants; an evaluator measures task performance; a curator applies promotion policy. Each stage emits a distinct record.

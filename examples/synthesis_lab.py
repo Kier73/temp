@@ -1,19 +1,22 @@
-"""Demonstrate proposal, independent challenge, evaluation and promotion."""
+"""Demonstrate bounded candidate generation and evidence-gated promotion."""
 from tempsynth import (
-    CandidateProposal, ComponentSpec, EvaluatorRegistry, ExperimentCase,
-    ModelGraph, Port, SynthesisLab, SynthesisPolicy,
+    CandidateProposal, ComponentSpec, ConfigMutation, EvaluatorRegistry,
+    ExperimentCase, ModelGraph, Port, SynthesisLab, SynthesisPolicy,
+    enumerate_candidates,
 )
 
 
-def candidate(candidate_id, scale, rationale):
+def base_candidate():
     graph = ModelGraph((
         ComponentSpec(
             "predict", "affine", "1",
             (Port("x", "number"),), Port("y", "number"),
-            {"scale": scale, "bias": 0},
+            {"scale": 1, "bias": 0},
         ),
-    ), name=f"{candidate_id}-model")
-    return CandidateProposal(candidate_id, graph, "predict", rationale)
+    ), name="integer-model-seed")
+    return CandidateProposal(
+        "seed", graph, "predict", "Explicit affine seed for bounded search."
+    )
 
 
 if __name__ == "__main__":
@@ -35,15 +38,21 @@ if __name__ == "__main__":
         oracle_id="integer-doubling-reference",
         oracle_version="1",
     )
+    seed = base_candidate()
+    proposals = enumerate_candidates(
+        seed,
+        (
+            ConfigMutation("predict", "scale", (1, 2, 3)),
+            ConfigMutation("predict", "bias", (0,)),
+        ),
+        candidate_prefix="affine-grid",
+        max_candidates=3,
+    )
     run = lab.run(
         "integer-doubling-demo",
         cases,
-        (
-            candidate("identity", 1, "Baseline: preserve input."),
-            candidate("double", 2, "Hypothesis: exact doubling is affine."),
-            candidate("triple", 3, "Adversarial alternative."),
-        ),
-        baseline=candidate("baseline", 1, "Frozen comparison candidate."),
+        proposals,
+        baseline=seed,
         policy=SynthesisPolicy(
             min_accuracy_ppm=1_000_000,
             min_improvement_ppm=1,
