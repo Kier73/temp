@@ -2,7 +2,7 @@
 
 TEMP is the experimental workshop for **manually constructed, structurally specified models**.
 
-The goal is not to claim that hand-authored weights replace gradient-based training. The goal is to make model construction itself inspectable, composable, testable, reproducible, and eventually partially automatable.
+The goal is not to claim that hand-authored weights replace gradient-based training. The goal is to make model construction inspectable, composable, testable, reproducible, and progressively automatable under independent verification.
 
 ## First milestone: deterministic manual models
 
@@ -22,6 +22,7 @@ The initial implementation provides:
 - An exact finite future-observation quotient model that computes intention-relative state classes and shortest distinguishing action words.
 - Source/Ground/Intention-bound execution contexts whose fingerprints are included in every component receipt and whose budgets constrain graph execution.
 - Content-addressed execution checkpoints that resume committed graph components without re-running their evaluators.
+- A deterministic model-synthesis laboratory separating Architect, Builder, Adversary, Verifier, Evaluator and Curator roles, with independent-oracle case receipts and explicit promotion gates.
 - Sequential bits-per-byte evaluation with uniform residual probability mass.
 - Tests for behavior, dimensions, activations, normalization, finite values, and identity stability.
 - GitHub Actions CI for tests and executable demonstrations.
@@ -56,4 +57,4 @@ Python 3.10+; no numerical framework or third-party runtime dependency required.
 
 ## Current status
 
-**Milestone 0.1:** dense/sparse manual networks, explicit byte-context predictor, relational rule model, immutable artifacts, and a typed composition engine with adapters for all three model families. The composition engine is under CI validation in PR #4. These are construction-system baselines, not language models at scale and not a reproduction of the multi-agent GPT-Ada experiment.
+**Current stage:** manual model families, typed composition, Structural Vision / adaptive-token adapters, intention-relative finite observation, source/Ground/Intention execution contexts, resumable graph checkpoints, and the first evidence-gated synthesis laboratory. CI is the admission gate for the synthesis laboratory. These are inspectable model-construction mechanisms, not language models at scale and not a reproduction of the multi-agent GPT-Ada experiment.
