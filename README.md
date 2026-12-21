@@ -49,4 +49,4 @@ Python 3.10+; no numerical framework or third-party runtime dependency required.
 
 ## Current status
 
-**Milestone 0.1:** manual feed-forward network, explicit byte-context predictor, and immutable network artifacts. These are construction-system baselines, not language models at scale and not a reproduction of the multi-agent GPT-Ada experiment.
+**Milestone 0.1:** dense/sparse manual networks, explicit byte-context predictor, relational rule model, and immutable network artifacts. CI currently verifies 30 tests and all model demonstrations. These are construction-system baselines, not language models at scale and not a reproduction of the multi-agent GPT-Ada experiment.
