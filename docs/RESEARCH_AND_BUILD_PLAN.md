@@ -50,6 +50,7 @@ Each family must ship with a minimal model, task fixtures, a reference implement
 - [x] Add content-addressed resumable execution checkpoints with dependency-closed validation and committed-operation replay.
 - [ ] Add cancellation and parallel scheduling.
 - [x] Interchange TEMP execution checkpoints with E-CPU's content-addressed DAG snapshots, preserving committed results and dependency closure.
+- [x] Interchange full and partial TEMP execution checkpoints with E-CPU's actual content-addressed DAG snapshot and restore API (PR #18 merged; 146 distinct tests passed).
 - [ ] Connect a concrete pending TEMP computation to E-CPU's native retry event and durable receiver checkpoint; preserve E-CPU route/authority/transport checks.
 - [x] Export TEMP graph structure to E-CPU's Neural Graph IR and verify actual DAG projection in cross-repository CI (PR #16 merged; 132 tests passed against pinned E-CPU revision).
 - [ ] Bind TEMP component commit receipts to E-CPU's existing durable execution/recovery authority; do not introduce a competing ledger.
