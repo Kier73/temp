@@ -81,3 +81,15 @@ __all__ += [
     "ECPUCheckpointBridgeError", "export_execution_checkpoint",
     "import_execution_checkpoint",
 ]
+
+from .evolution import (
+    AddComponent, EvolutionError, ParetoFrontier, ParetoPoint,
+    RemoveComponent, ResourceMeasurement, RewireConnection,
+    apply_structural_mutations, build_pareto_frontier, dominates,
+)
+
+__all__ += [
+    "AddComponent", "EvolutionError", "ParetoFrontier", "ParetoPoint",
+    "RemoveComponent", "ResourceMeasurement", "RewireConnection",
+    "apply_structural_mutations", "build_pareto_frontier", "dominates",
+]
