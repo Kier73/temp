@@ -58,6 +58,10 @@ TEMP now exports ModelGraph artifacts into the IFS Neural Graph IR consumed by E
 
 TEMP now wraps Intelligent Emulation's data-only EmulationGenome schema as a ModelGraph component. Intelligent Emulation retains ownership of its primitive language, invariant semantics and trusted interpreter; TEMP injects those trusted callbacks through its evaluator registry and verifies the Genome identity and receipt chain. CI exercises the actual pinned IE interpreter, including committed and invariant-rejected transitions. This avoids copying or silently forking Genome semantics. See INTELLIGENT_EMULATION_GENOME_BRIDGE_V0_1.md.
 
+## TEMP / E-CPU committed checkpoint interchange
+
+TEMP ExecutionCheckpoint values can now be projected into E-CPU's content-addressed ComputationNode / NavigableComputationDAG format. E-CPU commits each result only when dependencies are committed; TEMP restoration verifies the original graph, evaluator and component receipts. This is deliberately not a full navigable Transit checkpoint: E-CPU still owns retry identity, receiver authorization, live route resolution, transport rebinding and durable effect/commit semantics. See ECPU_CHECKPOINT_INTERCHANGE_V0_1.md.
+
 ## Shared architectural invariant
 
 **Proposal is not admission.** A generator or agent proposes a model; a deterministic builder validates the schema; an independent verifier checks semantics and invariants; an evaluator measures task performance; a curator applies promotion policy. Each stage emits a distinct record.
