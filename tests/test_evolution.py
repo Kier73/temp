@@ -145,7 +145,11 @@ class StructuralEvolutionTests(unittest.TestCase):
     def test_pareto_frontier_excludes_dominated_candidate(self):
         seed = base()
         bloated = apply_structural_mutations(
-            seed, (AddComponent(affine_component("extra", 1)),),
+            seed,
+            (AddComponent(
+                affine_component("extra", 1),
+                (Connection("predict", "extra", "x"),),
+            ),),
         )[0]
         proposals = (
             CandidateProposal("lean", seed.graph, "predict", "lean exact"),
