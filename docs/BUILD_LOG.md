@@ -76,3 +76,11 @@ The byte predictor uses illustrative, manually specified probabilities. It is no
 - Added PartitionedSynthesisLab: training metrics are diagnostic only; validation and challenge independently gate admission. Combined run digest binds all three partition runs.
 - An overfit demonstration succeeds on train and validation but fails the held-out challenge and is not promoted.
 - CI passed 173 standard-suite tests (7 skipped in base discovery) plus 7 pinned IE integration tests; all demonstrations passed. PR #20 merged.
+
+
+## 2026-12-21 — Partial-action future observer (PR #21)
+
+- Added tempsynth.partial_observer.v1 with per-state enabled-action sets and transition rows only for enabled actions.
+- Exact partition refinement preserves present observation, action availability and successor classes. Breadth-first witnesses distinguish either observations or enabledness; absent direction remains unresolved where no admitted action can expose it.
+- Added common_enabled_actions, which restricts dispatch to the intersection across all surviving hypotheses, plus an allow-listed graph evaluator.
+- CI passed 183 standard-suite tests (7 skipped in base discovery) plus 7 pinned Intelligent Emulation integration tests; all demonstrations passed. PR #21 merged.
