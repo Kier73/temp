@@ -15,7 +15,7 @@ from typing import Any, Mapping
 from .composition import CompositionError
 
 
-_HEX_DIGEST = re.compile(r"[0-9a-f]{64}\\Z")
+_HEX_DIGEST = re.compile(r"[0-9a-f]{64}\Z")
 
 
 class StructuralTokenError(CompositionError):
@@ -114,12 +114,20 @@ def observation_to_facts(
         facts.add(("origin", (unit_id, provenance_source, locator)))
         start, end = provenance["byte_start"], provenance["byte_end"]
         if start is not None or end is not None:
-            if (
+            if start is not None and (
                 not isinstance(start, int) or isinstance(start, bool) or start < 0
-                or not isinstance(end, int) or isinstance(end, bool) or end < start
             ):
-                raise StructuralTokenError("provenance byte range must be a valid inclusive-exclusive pair")
-            facts.add(("byte-range", (unit_id, str(start), str(end))))
+                raise StructuralTokenError("provenance byte_start must be a non-negative integer or null")
+            if end is not None and (
+                not isinstance(end, int) or isinstance(end, bool) or end < 0
+            ):
+                raise StructuralTokenError("provenance byte_end must be a non-negative integer or null")
+            if start is not None and end is not None and end < start:
+                raise StructuralTokenError("provenance byte_end must not precede byte_start")
+            facts.add(("byte-range", (
+                unit_id, str(start) if start is not None else "<none>",
+                str(end) if end is not None else "<none>",
+            )))
 
         metadata = unit["metadata"]
         if not isinstance(metadata, Mapping):
