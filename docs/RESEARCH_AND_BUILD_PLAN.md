@@ -91,6 +91,8 @@ This is search/engineering, not automatically gradient learning. Compare against
 - Compare against simple baselines (frequency, n-gram, PPM-style, gzip/zstd where relevant) and a conventional trained model.
 - Never compare scores across different corpora, tokenization, leakage conditions, or evaluation protocols.
 
+Partitioned experiment implementation: see PARTITIONED_EXPERIMENTS_V0_1.md. The train partition is diagnostic; both validation and challenge must pass the independent-oracle policy before a candidate is eligible. The current leakage guard catches exact input duplicates and reused case IDs, not semantic near-duplicates.
+
 ## Immediate next tasks
 
 1. [x] Add bounded Cartesian-grid candidate mutations over explicitly declared component configuration values; reject over-budget spaces before enumeration.
