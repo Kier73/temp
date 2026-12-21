@@ -47,3 +47,4 @@ jobs:
           python -m examples.synthesis_lab
           python -m examples.structural_evolution
           python -m examples.partitioned_evaluation
+          python -m examples.partial_action_observer
