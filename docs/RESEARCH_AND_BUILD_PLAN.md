@@ -49,7 +49,8 @@ Each family must ship with a minimal model, task fixtures, a reference implement
 - [ ] Add lazy evaluation and memoization keyed by exact input and model identity.
 - [x] Add content-addressed resumable execution checkpoints with dependency-closed validation and committed-operation replay.
 - [ ] Add cancellation and parallel scheduling.
-- [ ] Connect checkpoint snapshots to the E-CPU/FileVisor OperationLedger for durable atomic persistence and crash recovery.
+- [x] Interchange TEMP execution checkpoints with E-CPU's content-addressed DAG snapshots, preserving committed results and dependency closure.
+- [ ] Connect a concrete pending TEMP computation to E-CPU's native retry event and durable receiver checkpoint; preserve E-CPU route/authority/transport checks.
 - [x] Export TEMP graph structure to E-CPU's Neural Graph IR and verify actual DAG projection in cross-repository CI (PR #16 merged; 132 tests passed against pinned E-CPU revision).
 - [ ] Bind TEMP component commit receipts to E-CPU's existing durable execution/recovery authority; do not introduce a competing ledger.
 - [x] Bind graph runs to explicit source, Ground, Intention and resource-budget context identities.
