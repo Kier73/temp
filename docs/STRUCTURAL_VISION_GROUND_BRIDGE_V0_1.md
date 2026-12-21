@@ -30,3 +30,7 @@ The resulting challenge cases are still evaluated by TEMP's independent Synthesi
 - v0.1 supports finite total deterministic Grounds; partial action availability must be represented directly using TEMP's partial-observer schema.
 - The caller declares state pairs and supplies an ExecutionContext matching the exact source and Ground.
 - Weighted-residual coordinates and stream residuals are not silently treated as finite state observations. A future bridge should carry their own exact measurement and epistemic contracts rather than collapsing them into arbitrary scalar labels.
+
+## TEMP ExecutionContext identity projection
+
+TEMP's current ExecutionContext v1 requires integer revisions and fixed source-reference field names. The bridge therefore preserves the original Structural Vision SourceRef and GroundRef verbatim in its envelope, while requiring callers to bind deterministic projected identities in TEMP context: source ID `sv:{source_id}@{source_revision}`, source revision `0`, source digest equal to the original content digest; Ground ID `sv:{ground_id}@{ground_revision}`, Ground revision `0`, Ground digest equal to the original Ground specification digest. The original textual revisions remain available in the envelope and are included in the projected IDs, so this compatibility mapping is reversible and cannot silently conflate distinct revisions.
