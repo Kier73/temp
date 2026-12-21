@@ -97,3 +97,13 @@ __all__ += [
 from .benchmark import InformationRetentionOracle, benchmark_candidate
 
 __all__ += ["InformationRetentionOracle", "benchmark_candidate"]
+
+from .datasets import (
+    DatasetError, DatasetPartition, ExperimentDataset,
+    PartitionedCandidateReport, PartitionedSynthesisLab, PartitionedSynthesisRun,
+)
+
+__all__ += [
+    "DatasetError", "DatasetPartition", "ExperimentDataset",
+    "PartitionedCandidateReport", "PartitionedSynthesisLab", "PartitionedSynthesisRun",
+]
