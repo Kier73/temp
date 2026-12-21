@@ -11,6 +11,7 @@
 - Added the research roadmap and cross-repository synthesis notes.
 - Added true sparse-layer execution, dense/sparse behavioral parity, and sparse artifact round-trip tests.
 - Added a deterministic relational rule engine with variable unification, fixed-point inference, bounded rounds, and derivation traces.
+- Validated all three model families in CI: 30 tests passed, including every example; validation PR #3 merged.
 
 ### Evidence status
 
