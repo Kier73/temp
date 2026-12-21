@@ -95,6 +95,15 @@ if __name__ == "__main__":
         {"target_id": "patch-1", "residual": 0.8, "uncertainty": 0.2},
         {"target_id": "object-0", "residual": None, "uncertainty": 1.0},
     ]
+    context = ExecutionContext(
+        source_refs=({"source_id": "scene-001", "revision": 1, "digest": "0" * 64,
+                      "scope": "synthetic-fixture", "provenance": "deterministic-example"},),
+        ground={"ground_id": "structural-ground-v1", "revision": 1, "digest": "1" * 64},
+        intention={"intention_id": "inspect-scene", "revision": 1,
+                   "task": "derive visual reachability and rank uncertain regions",
+                   "actions": ["inspect"], "required_predicates": ["reachability", "attention"]},
+        resource_budget={"max_result_bytes": 100_000},
+    )
     result = build_graph().execute({
         "observation_tokens": {"source_ref": source, "observation": observation},
         "active_attention": {"predictions": predictions},
