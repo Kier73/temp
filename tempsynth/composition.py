@@ -16,7 +16,7 @@ from typing import Any, Callable, Iterable, Mapping
 
 SCHEMA = "tempsynth.model-graph.v1"
 ARTIFACT_SCHEMA = "tempsynth.model-graph-artifact.v1"
-_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_.:-]{0,127}\\Z")
+_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_.:-]{0,127}\Z")
 _VALUE_TYPES = {"json", "number", "number_vector", "text", "boolean", "facts"}
 
 
@@ -104,6 +104,8 @@ class ComponentSpec:
         if not isinstance(self.config, Mapping):
             raise CompositionError("component config must be a JSON object")
         _validate_json(dict(self.config))
+        if len(canonical_bytes(dict(self.config))) > 1_000_000:
+            raise CompositionError("component config exceeds the 1 MB bound")
         object.__setattr__(self, "config", json.loads(canonical_bytes(dict(self.config))))
 
     def to_dict(self) -> dict[str, Any]:
