@@ -624,7 +624,7 @@ class ExecutionCheckpoint:
             _version(receipt.evaluator_version)
             for field_name in ("component_fingerprint", "input_digest", "output_digest"):
                 value = getattr(receipt, field_name)
-                if not isinstance(value, str) or re.fullmatch(r"[0-9a-f]{64}\\Z", value) is None:
+                if not isinstance(value, str) or re.fullmatch(r"[0-9a-f]{64}\Z", value) is None:
                     raise CompositionError(f"receipt {field_name} must be lowercase SHA-256 hex")
             if receipt.context_digest != self.context_digest:
                 raise CompositionError("checkpoint receipt context mismatch")
