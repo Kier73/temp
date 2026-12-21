@@ -84,3 +84,10 @@ The byte predictor uses illustrative, manually specified probabilities. It is no
 - Exact partition refinement preserves present observation, action availability and successor classes. Breadth-first witnesses distinguish either observations or enabledness; absent direction remains unresolved where no admitted action can expose it.
 - Added common_enabled_actions, which restricts dispatch to the intersection across all surviving hypotheses, plus an allow-listed graph evaluator.
 - CI passed 183 standard-suite tests (7 skipped in base discovery) plus 7 pinned Intelligent Emulation integration tests; all demonstrations passed. PR #21 merged.
+
+
+## 2026-12-21 — Observer witness challenge generation (PR #22)
+
+- Added a typed partial-observer pair-witness component and an adapter that turns declared state pairs into critical DatasetPartition cases bound to source/Ground/Intention context.
+- Evaluated the component through SynthesisLab against a separately implemented pair-BFS oracle; all witness outputs, including unresolved pairs, matched.
+- CI passed 184 standard-suite tests (7 skipped in base discovery) plus 7 pinned Intelligent Emulation integration tests; all demonstrations passed. PR #22 merged.
