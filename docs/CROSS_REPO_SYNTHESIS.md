@@ -93,3 +93,8 @@ TEMP now has bounded declarative add/remove/rewire architecture operators with p
 ## Partial-action observer transfer from In-Formation-Space PIX-013
 
 TEMP now represents state-dependent action availability explicitly. The exact quotient includes enabled-action sets, and candidate actions are restricted to the intersection of actions admitted by all surviving hypotheses. Shortest witnesses can identify either a changed observation or an enabledness difference. The PIX-013-inspired finite fixture requires reveal then step to distinguish present-target direction, while absent-target direction remains unresolved. See PARTIAL_ACTION_OBSERVER_V0_1.md. This is a model of admitted actions, not an action executor or authority system.
+
+
+## Witness-driven challenge evaluation
+
+Partial-action observer state pairs can now become source/Ground/Intention-bound critical cases in TEMP's challenge partition. A typed graph component emits the shortest observation/availability witness; regression compares it against a separately implemented pair-BFS oracle. This connects Structural Vision / In-Formation-Space's intention-relative distinctions to TEMP's held-out candidate admission without turning model predictions into source evidence. See PARTIAL_ACTION_OBSERVER_V0_1.md.
