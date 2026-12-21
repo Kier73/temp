@@ -34,10 +34,11 @@ Exit gate: all tests pass; same manifest yields same fingerprint; known-answer c
 ### Stage 1 — Model families built without training
 1. **Logic/circuit models:** manually wired Boolean functions, finite-state transitions, reversible transformations.
 2. **Relational models:** typed entities, role bindings, compositional rules, graph traversal and constraint propagation.
-3. **Predictive models:** explicit context tables, n-gram/variable-order predictors, hand-specified priors, residual/error models.
-4. **Structural/visual models:** consume typed structural tokens and region relations rather than committing to grayscale-only representations.
-5. **Mathematical models:** compile exact identities, finite-state laws, recurrences, and verified operators into executable components.
-6. **Byte/sequence models:** byte-level prediction and compression experiments with identical corpora and bit/byte accounting.
+3. **Predictive models:** explicit context tables, n-gram/variable-order predictors, hand-specified priors, residual/error models. (Initial byte-context model implemented.)
+4. **Relational models:** typed entities, role bindings, compositional rules, graph traversal and constraint propagation. (Initial Horn-style forward-chaining model implemented.)
+5. **Structural/visual models:** consume typed structural tokens and region relations rather than committing to grayscale-only representations.
+6. **Mathematical models:** compile exact identities, finite-state laws, recurrences, and verified operators into executable components.
+7. **Byte/sequence models:** byte-level prediction and compression experiments with identical corpora and bit/byte accounting.
 
 Each family must ship with a minimal model, task fixtures, a reference implementation, metrics, and ablations.
 
