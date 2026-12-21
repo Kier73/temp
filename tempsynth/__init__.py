@@ -93,3 +93,7 @@ __all__ += [
     "RemoveComponent", "ResourceMeasurement", "RewireConnection",
     "apply_structural_mutations", "build_pareto_frontier", "dominates",
 ]
+
+from .benchmark import InformationRetentionOracle, benchmark_candidate
+
+__all__ += ["InformationRetentionOracle", "benchmark_candidate"]
