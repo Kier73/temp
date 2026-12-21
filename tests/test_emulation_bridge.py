@@ -1,0 +1,168 @@
+import unittest
+from dataclasses import replace
+
+from tempsynth import (
+    EvaluatorRegistry, EmulationGenomeBridgeError, ModelGraph,
+    emulation_genome_component, register_emulation_genome_evaluator,
+)
+
+try:
+    from intelligent_emulation.genome import EmulationGenome, compile_genome
+    from intelligent_emulation.kernel import run_program
+except ImportError:
+    EmulationGenome = compile_genome = run_program = None
+
+
+def counter_genome():
+    return {
+        "schema": "intelligent_emulation.genome.v1",
+        "system_id": "temp.integration.counter",
+        "version": "1.0",
+        "initial_state": {"value": 0},
+        "operations": [{
+            "id": "add",
+            "description": "Add an integer amount to the counter.",
+            "steps": [{
+                "op": "add",
+                "target": ["value"],
+                "left": {"input": "amount"},
+                "right": {"literal": 0},
+            }],
+        }],
+        "invariants": [{
+            "id": "counter_range",
+            "kind": "int_range",
+            "path": ["value"],
+            "minimum": 0,
+            "maximum": 100,
+        }],
+    }
+
+
+def make_registry(runner=run_program):
+    registry = EvaluatorRegistry()
+    register_emulation_genome_evaluator(
+        registry,
+        genome_from_dict=EmulationGenome.from_dict,
+        compile_genome=compile_genome,
+        run_program=runner,
+    )
+    return registry
+
+
+@unittest.skipIf(run_program is None, "Intelligent Emulation checkout is not on PYTHONPATH")
+class IntelligentEmulationGenomeBridgeTests(unittest.TestCase):
+    def build_graph(self, *, max_steps=8, genome=None):
+        component = emulation_genome_component(
+            genome or counter_genome(),
+            component_id="emulator",
+            max_steps=max_steps,
+        )
+        return ModelGraph((component,), name="intelligent-emulation-genome-bridge")
+
+    def test_executes_real_data_only_genome_inside_temp_graph(self):
+        graph = self.build_graph()
+        program = [
+            {"operation_id": "add", "inputs": {"amount": 3}},
+            {"operation_id": "add", "inputs": {"amount": 4}},
+        ]
+        execution = graph.execute(
+            {"emulator": {"program": program}},
+            make_registry(),
+        )
+        result = execution.outputs["emulator"]
+        # Independent, direct arithmetic reference for this deliberately tiny Ground.
+        expected = 0
+        for step in program:
+            expected += step["inputs"]["amount"]
+        self.assertEqual(result["state"], {"value": expected})
+        self.assertEqual(result["state_revision"], 2)
+        self.assertEqual(result["receipt_count"] if "receipt_count" in result else len(result["receipts"]), 2)
+        self.assertTrue(all(item["committed"] for item in result["receipts"]))
+        self.assertEqual(result["schema"], "tempsynth.emulation-genome-result.v1")
+
+    def test_preserves_and_verifies_chained_ie_receipts(self):
+        graph = self.build_graph()
+        execution = graph.execute(
+            {"emulator": {"program": [
+                {"operation_id": "add", "inputs": {"amount": 2}},
+                {"operation_id": "add", "inputs": {"amount": 5}},
+            ]}},
+            make_registry(),
+        )
+        result = execution.outputs["emulator"]
+        receipts = result["receipts"]
+        self.assertEqual(receipts[0]["previous_receipt_digest"], "")
+        self.assertEqual(receipts[1]["previous_receipt_digest"], receipts[0]["receipt_digest"])
+        self.assertEqual(
+            result["receipt_chain_digest"],
+            __import__("hashlib").sha256(
+                __import__("json").dumps(
+                    [item["receipt_digest"] for item in receipts],
+                    sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+                    allow_nan=False,
+                ).encode("utf-8")
+            ).hexdigest(),
+        )
+        self.assertEqual(result["state_digest"], receipts[-1]["after_digest"])
+
+    def test_invariant_rejection_is_preserved_as_uncommitted_evidence(self):
+        graph = self.build_graph()
+        execution = graph.execute(
+            {"emulator": {"program": [
+                {"operation_id": "add", "inputs": {"amount": -1}},
+            ]}},
+            make_registry(),
+        )
+        result = execution.outputs["emulator"]
+        self.assertEqual(result["state"], {"value": 0})
+        self.assertEqual(result["state_revision"], 0)
+        self.assertFalse(result["receipts"][0]["committed"])
+        self.assertEqual(result["receipts"][0]["revision_after"], 0)
+
+    def test_rejects_program_larger_than_component_budget(self):
+        graph = self.build_graph(max_steps=1)
+        with self.assertRaises(Exception):
+            graph.execute(
+                {"emulator": {"program": [
+                    {"operation_id": "add", "inputs": {"amount": 1}},
+                    {"operation_id": "add", "inputs": {"amount": 1}},
+                ]}},
+                make_registry(),
+            )
+
+    def test_rejects_malformed_program_step(self):
+        graph = self.build_graph()
+        with self.assertRaises(Exception):
+            graph.execute(
+                {"emulator": {"program": [{"operation_id": "add"}]}},
+                make_registry(),
+            )
+
+    def test_rejects_unknown_genome_primitive_through_trusted_loader(self):
+        document = counter_genome()
+        document["operations"][0]["steps"][0]["op"] = "execute_python"
+        graph = self.build_graph(genome=document)
+        with self.assertRaises(Exception):
+            graph.execute(
+                {"emulator": {"program": []}},
+                make_registry(),
+            )
+
+    def test_rejects_tampered_ie_receipt(self):
+        def tampered_runner(system, program, *, max_steps=256):
+            state, receipts = run_program(system, program, max_steps=max_steps)
+            return state, (replace(receipts[0], receipt_digest="0" * 64),)
+
+        graph = self.build_graph()
+        with self.assertRaises(EmulationGenomeBridgeError):
+            graph.execute(
+                {"emulator": {"program": [
+                    {"operation_id": "add", "inputs": {"amount": 1}},
+                ]}},
+                make_registry(tampered_runner),
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
