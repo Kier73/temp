@@ -13,7 +13,7 @@ from typing import Any, Mapping
 from .composition import CompositionError, digest
 
 
-_SHA = re.compile(r"[0-9a-f]{64}\\Z")
+_SHA = re.compile(r"[0-9a-f]{64}\Z")
 _BODY_FIELDS = {
     "schema", "token_id", "source_id", "source_revision", "source_revision_id",
     "ground_version", "intention_id", "intention_revision", "modality",
@@ -126,9 +126,9 @@ def verify_adaptive_token(token: Mapping[str, Any]) -> dict[str, Any]:
         raise AdaptiveTokenError("resolution_units must equal the number of member units")
     parent = token["parent_token_id"]
     if parent is not None:
-        parent = _sha(parent, "parent_token_id")
+        parent = _text(parent, "parent_token_id")
 
-    body = dict(token)
+    body = {key: token[key] for key in _BODY_FIELDS}
     body["features"] = features
     body["position"] = position
     identity_body = {
