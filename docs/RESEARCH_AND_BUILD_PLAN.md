@@ -26,7 +26,7 @@ The strategic measure is not parameter count. It is useful, verified capability 
 - [x] Explicit variable-order byte-context probabilities with uniform residual mass.
 - [x] Sequential bits-per-byte evaluation and byte-predictor tests.
 - [x] CI workflow for tests and executable demonstrations.
-- [ ] Immutable model artifact serialization and strict loading.
+- [x] Immutable model artifact serialization and strict loading.
 - [ ] Sparse execution that skips absent connections rather than merely storing zeros.
 
 Exit gate: all tests pass; same manifest yields same fingerprint; known-answer cases pass; probability distributions normalize.
