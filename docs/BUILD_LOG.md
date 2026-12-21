@@ -91,3 +91,12 @@ The byte predictor uses illustrative, manually specified probabilities. It is no
 - Added a typed partial-observer pair-witness component and an adapter that turns declared state pairs into critical DatasetPartition cases bound to source/Ground/Intention context.
 - Evaluated the component through SynthesisLab against a separately implemented pair-BFS oracle; all witness outputs, including unresolved pairs, matched.
 - CI passed 184 standard-suite tests (7 skipped in base discovery) plus 7 pinned Intelligent Emulation integration tests; all demonstrations passed. PR #22 merged.
+
+
+## 2026-12-21 — Bounded counterexample-guided evolution (PR #23)
+
+- Added a finite CEGIS controller over declarative CandidateProposal graphs.
+- Failed case receipts become digest-bound counterexamples; child proposals must bind the selected parent's graph fingerprint.
+- External challenge generators may add fresh cases for subsequent rounds; all expected outputs remain with the independent SynthesisLab oracle.
+- Every child SynthesisRun and the combined evolution trace are verified. Explicit round, candidate and case budgets prevent unbounded search.
+- CI passed 188 standard-suite tests (7 skipped in base discovery) plus 7 pinned Intelligent Emulation integration tests; all demonstrations passed. PR #23 merged.
