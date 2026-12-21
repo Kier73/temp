@@ -74,7 +74,7 @@ class CEGISTests(unittest.TestCase):
         )
 
         def propose(parent, counterexamples, round_index):
-            return (proposal("still-wrong", 1, parent.graph.fingerprint),)
+            return (proposal("still-wrong", 3, parent.graph.fingerprint),)
 
         controller = CounterexampleGuidedEvolution(
             lab(), propose,
