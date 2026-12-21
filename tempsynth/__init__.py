@@ -31,3 +31,7 @@ __all__ += ["StructuralTokenError", "observation_to_facts"]
 from .attention import select_attention_targets
 
 __all__ += ["select_attention_targets"]
+
+from .adaptive import AdaptiveTokenError, adaptive_token_to_facts, verify_adaptive_token
+
+__all__ += ["AdaptiveTokenError", "adaptive_token_to_facts", "verify_adaptive_token"]
