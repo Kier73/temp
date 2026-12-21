@@ -98,3 +98,8 @@ TEMP now represents state-dependent action availability explicitly. The exact qu
 ## Witness-driven challenge evaluation
 
 Partial-action observer state pairs can now become source/Ground/Intention-bound critical cases in TEMP's challenge partition. A typed graph component emits the shortest observation/availability witness; regression compares it against a separately implemented pair-BFS oracle. This connects Structural Vision / In-Formation-Space's intention-relative distinctions to TEMP's held-out candidate admission without turning model predictions into source evidence. See PARTIAL_ACTION_OBSERVER_V0_1.md.
+
+
+## Counterexample-guided structural evolution
+
+TEMP now has a bounded multi-round controller that turns failed case receipts into counterexample evidence, asks an external declarative proposal generator for lineaged child graphs, and allows an external challenge generator to expand future rounds. Synthesis reports and the aggregate trace are digest-verified; all candidate outputs are checked against the independent oracle. This connects observer-generated distinctions to iterative architecture search while preserving explicit budgets and the no-self-certification boundary. See COUNTEREXAMPLE_GUIDED_EVOLUTION_V0_1.md.
