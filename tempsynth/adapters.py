@@ -7,6 +7,7 @@ from .composition import CompositionError, EvaluatorRegistry
 from .network import Layer, ManualNetwork, SparseLayer
 from .relations import Atom, RelationalModel, Rule
 from .sequence import ContextByteModel
+from .structural import register_structural_observation_evaluator
 
 
 def _network_from_manifest(spec: Mapping[str, Any]) -> ManualNetwork:
@@ -122,3 +123,4 @@ def register_core_evaluators(registry: EvaluatorRegistry) -> None:
     registry.register("manual_network", "1", manual_network)
     registry.register("relational_model", "1", relational_model)
     registry.register("context_byte_model", "1", context_byte_model)
+    register_structural_observation_evaluator(registry)

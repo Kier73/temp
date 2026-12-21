@@ -21,3 +21,4 @@ jobs:
           python -m examples.manual_sparse_xor
           python -m examples.manual_relational_model
           python -m examples.composed_model_families
+          python -m examples.structural_observation_graph
