@@ -13,7 +13,25 @@ def affine(component_id, scale, bias=0):
     )
 
 
+def retained_distinctions(candidate, fixtures):
+    expected = []
+    observed = []
+    for case in fixtures:
+        expected.append(case.external_inputs["predict"]["x"] * 2)
+        execution = candidate.graph.execute(case.external_inputs, registry)
+        observed.append(execution.outputs[candidate.output_component])
+    pairs = [
+        (i, j) for i in range(len(expected)) for j in range(i + 1, len(expected))
+        if expected[i] != expected[j]
+    ]
+    if not pairs:
+        return 1_000_000
+    retained = sum(observed[i] != observed[j] for i, j in pairs)
+    return retained * 1_000_000 // len(pairs)
+
+
 def main():
+    global registry
     registry = EvaluatorRegistry()
     registry.register(
         "affine", "1",
@@ -63,7 +81,7 @@ def main():
             cases,
             registry,
             measurement_id=f"local-{proposal.candidate_id}-001",
-            information_retention=lambda candidate, fixtures: 1_000_000,
+            information_retention=retained_distinctions,
             warmup_runs=2,
             repetitions=7,
         )
