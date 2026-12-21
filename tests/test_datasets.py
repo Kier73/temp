@@ -69,6 +69,13 @@ def make_lab():
             else inputs["x"] * 3
         ),
     )
+    registry.register(
+        "single-exception", "1",
+        lambda config, inputs: (
+            inputs["x"] * 3 if inputs["x"] == config["exception_value"]
+            else inputs["x"] * 2
+        ),
+    )
     return PartitionedSynthesisLab(SynthesisLab(
         registry,
         lambda case: case.external_inputs["predict"]["x"] * 2,
@@ -192,8 +199,8 @@ class PartitionedDatasetTests(unittest.TestCase):
 
     def test_train_metrics_are_diagnostic_not_promotion_gate(self):
         candidate = proposal(
-            evaluator="piecewise",
-            config={"cutoff": 0},
+            evaluator="single-exception",
+            config={"exception_value": 1},
             candidate_id="train-failure",
         )
         result = make_lab().run(
@@ -204,8 +211,10 @@ class PartitionedDatasetTests(unittest.TestCase):
         )
         report = result.candidates[0]
         self.assertEqual(report.train_accuracy_ppm, 0)
-        self.assertEqual(report.validation_accuracy_ppm, 0)
-        self.assertFalse(report.accepted)
+        self.assertEqual(report.validation_accuracy_ppm, 1_000_000)
+        self.assertEqual(report.challenge_accuracy_ppm, 1_000_000)
+        self.assertTrue(report.accepted)
+        self.assertEqual(result.promoted_candidate_id, "train-failure")
 
     def test_partition_runs_keep_separate_context_digests(self):
         result = make_lab().run(
