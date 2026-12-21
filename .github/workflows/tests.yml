@@ -19,3 +19,4 @@ jobs:
           python -m examples.manual_xor
           python -m examples.manual_byte_predictor
           python -m examples.manual_sparse_xor
+          python -m examples.manual_relational_model
