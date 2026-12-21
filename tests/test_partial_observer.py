@@ -158,5 +158,114 @@ class PartialActionObserverTests(unittest.TestCase):
         )
 
 
+    def test_witness_cases_become_source_bound_challenge_partition(self):
+        from tempsynth import (
+            CandidateProposal, ExecutionContext, SynthesisLab, SynthesisPolicy,
+            partial_observer_challenge_partition, partial_observer_witness_component,
+            register_partial_observer_witness_evaluator,
+        )
+        context = ExecutionContext(
+            source_refs=({
+                "source_id": "fixture://partial-observer",
+                "revision": 1, "digest": "a" * 64,
+                "scope": "synthetic-observer-ground", "provenance": "unit-test",
+            },),
+            ground={"ground_id": "pix013-fixture", "revision": 1, "digest": "b" * 64},
+            intention={
+                "intention_id": "distinguish-states", "revision": 1,
+                "task": "find shortest observable distinction",
+                "actions": ["reveal", "step"],
+                "required_predicates": ["witness-or-unresolved"],
+            },
+            resource_budget={"max_result_bytes": 100000},
+        )
+        spec = pix013_fixture()
+        partition = partial_observer_challenge_partition("observer-challenge", context, spec)
+        self.assertEqual(partition.purpose, "challenge")
+        self.assertEqual(len(partition.cases), len(spec["pairs"]))
+        self.assertTrue(all(case.critical for case in partition.cases))
+        self.assertTrue(all(case.external_inputs["witness"]["system"]["system_id"] == spec["system_id"] for case in partition.cases))
+
+        registry = EvaluatorRegistry()
+        register_partial_observer_witness_evaluator(registry)
+        component = partial_observer_witness_component()
+        graph = ModelGraph((component,), name="observer-witness-challenge")
+        proposal = CandidateProposal(
+            "exact-witness", graph, "witness",
+            "Exact partial-action future-observation witness model.",
+        )
+
+        def independent_reference(case):
+            system = case.external_inputs["witness"]["system"]
+            left, right = case.external_inputs["witness"]["pair"]
+            enabled = system["enabled_actions"]
+            transitions = {
+                (item["state"], item["action"]): item["next_state"]
+                for item in system["transitions"]
+            }
+            queue = [(left, right, ())]
+            seen = {(left, right)}
+            witness = None
+            while queue:
+                a, b, word = queue.pop(0)
+                if system["observations"][a] != system["observations"][b]:
+                    from hashlib import sha256
+                    from tempsynth.composition import canonical_bytes
+                    witness = {
+                        "kind": "observation",
+                        "action_word": list(word),
+                        "left_observation_digest": sha256(canonical_bytes(system["observations"][a])).hexdigest(),
+                        "right_observation_digest": sha256(canonical_bytes(system["observations"][b])).hexdigest(),
+                    }
+                    break
+                a_enabled, b_enabled = set(enabled[a]), set(enabled[b])
+                if a_enabled != b_enabled:
+                    action = sorted(a_enabled ^ b_enabled)[0]
+                    witness = {
+                        "kind": "availability", "action_word": list(word),
+                        "action": action,
+                        "left_enabled": action in a_enabled,
+                        "right_enabled": action in b_enabled,
+                    }
+                    break
+                for action in sorted(a_enabled & b_enabled):
+                    pair = (transitions[(a, action)], transitions[(b, action)])
+                    if pair not in seen:
+                        seen.add(pair)
+                        queue.append((pair[0], pair[1], word + (action,)))
+            from tempsynth.composition import digest
+            normalized = {
+                "system_id": system["system_id"],
+                "states": sorted(system["states"]),
+                "actions": sorted(system["actions"]),
+                "observations": system["observations"],
+                "enabled_actions": {
+                    state: sorted(enabled[state]) for state in sorted(system["states"])
+                },
+                "transitions": [
+                    {"state": a, "action": b, "next_state": target}
+                    for (a, b), target in sorted(transitions.items())
+                ],
+            }
+            return {
+                "schema": "tempsynth.partial-observer-witness-result.v1",
+                "system_id": system["system_id"],
+                "system_digest": digest(normalized),
+                "left": left, "right": right, "witness": witness,
+            }
+
+        run = SynthesisLab(
+            registry, independent_reference,
+            oracle_id="independent-pair-bfs", oracle_version="1",
+        ).run(
+            "partial-observer-challenges", partition.cases, (proposal,),
+            policy=SynthesisPolicy(min_accuracy_ppm=1_000_000, max_critical_failures=0),
+            context=context,
+        )
+        self.assertEqual(run.promoted_candidate_id, "exact-witness")
+        self.assertEqual(run.reports[0].accuracy_ppm, 1_000_000)
+        self.assertTrue(all(case.correct for case in run.reports[0].cases))
+
+
 if __name__ == "__main__":
     unittest.main()
