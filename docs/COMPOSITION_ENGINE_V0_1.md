@@ -38,3 +38,7 @@ Relevant source designs:
 ## Evidence boundary
 
 Unit tests establish the finite contracts and examples for this implementation. They do not establish scalability, concurrency safety, fault-tolerant execution, arbitrary Structural Vision interoperability, or general intelligence. Evaluator purity is a documented adapter requirement, not something this Python runtime can prove.
+
+## Validation log
+
+The first CI attempt exposed an overly restrictive evaluator-version identifier check: numeric version labels such as `1` were rejected. The validator now has a separate version-label grammar that admits numeric and semantic version strings. The corrected branch revision is awaiting a fresh CI run.
