@@ -41,6 +41,14 @@ ResourceMeasurement values are supplied by an external benchmark harness and inc
 
 TEMP does not fabricate missing measurements. Candidates without a measurement are explicitly listed as excluded from the frontier. The environment digest and method must be retained when comparing runs. For latency and peak memory, a later harness should specify warm-up, repetition count, aggregation statistic, process isolation, hardware/runtime identity and input batch. For recovery cost, it should include checkpoint serialization, durable commit and restore/replay work under a fixed fault scenario. Information retention must be computed against a declared task-relevant source/observation reference, not a subjective score.
 
+## Executable benchmark harness
+
+`tempsynth.benchmark_candidate` runs a fixed suite with declared warm-ups and repetitions. It records median end-to-end suite latency using `perf_counter_ns`, maximum Python-traced allocation peak using `tracemalloc`, and the serialized byte length of the final execution checkpoint. It fingerprints the Python implementation/version, platform, machine, method, case IDs and graph identity into the environment record.
+
+The harness requires a task-specific information-retention callback. The demo computes pairwise distinction retention over an explicitly declared finite input set: among pairs that the independent task reference distinguishes, it measures the fraction the candidate output also distinguishes. This is not a universal information-theoretic measure; it is a concrete intention-relative metric for that fixture. Other tasks should supply a more appropriate source-grounded retention measure.
+
+Latency is host- and interpreter-dependent. Tracemalloc measures Python-traced allocations, not total process RSS or accelerator memory. Checkpoint byte length is a serialization-size measure, not recovery time or storage-device latency. The current harness therefore records these narrow operational measures and does not overstate them.
+
 ## Evidence and authority
 
 Only accepted CandidateReports enter the frontier by default. Reports must match the exact proposal fingerprint and graph fingerprint. Accuracy is still limited to the declared cases and independent oracle. The Pareto frontier is a decision aid, not automatic production promotion.
