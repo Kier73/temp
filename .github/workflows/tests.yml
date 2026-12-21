@@ -45,3 +45,4 @@ jobs:
           python -m examples.finite_observer_intentions
           python -m examples.resumable_model_graph
           python -m examples.synthesis_lab
+          python -m examples.structural_evolution
