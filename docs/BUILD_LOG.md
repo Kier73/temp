@@ -118,3 +118,16 @@ The byte predictor uses illustrative, manually specified probabilities. It is no
 - Retained ExecutionContext source/Ground/Intention binding and delegated observer witness construction to the existing exact partial-observer challenge partition.
 - Added tests for callback compatibility, deterministic IDs, source-bound evidence and candidate/report identity checks.
 - CI validation pending.
+
+
+## 2026-12-21 — Structural Vision finite-Ground bridge
+
+- Added dependency-free conversion from Structural Vision FiniteGroundDocument-shaped objects to TEMP partial-observer systems.
+- Preserved source, Ground, DataGround and LensView identities in a provenance envelope.
+- Added exact rational serialization and refusal of unsupported values rather than lossy float conversion.
+- Added context-gated challenge partition creation that rejects source or Ground revision mismatches.
+- Added tests for conversion, exact provenance, challenge generation and invalid bindings.
+- CI validation pending.
+
+- Compatibility detail: TEMP ExecutionContext v1 uses integer revision fields. The bridge retains original Structural Vision textual revisions in the envelope and uses reversible revision-qualified projected IDs with the original content/specification digests in TEMP context.
+- CI passed after correcting the source/Ground identity projection: 201 standard-library tests passed with 7 skipped; pinned Intelligent Emulation interoperability tests and demonstrations passed.

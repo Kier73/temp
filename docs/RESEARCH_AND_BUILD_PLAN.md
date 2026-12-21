@@ -149,3 +149,13 @@ Implementation: see DETERMINISTIC_MUTATION_RECIPES_V0_1.md. Recipe selection is 
 - [ ] Add structural-vision-derived challenge evidence and typed localization only where independent provenance supports it.
 
 Implementation: see OBSERVER_RECIPE_CEGIS_PIPELINE_V0_1.md. The adapter supplies explicit challenge obligations; it does not claim causal diagnosis or replace the independent SynthesisLab oracle.
+
+
+### Stage 3.10 — Structural Vision finite-Ground interchange
+- [x] Convert Structural Vision finite deterministic Grounds into TEMP observer-system envelopes without a runtime cross-repo import.
+- [x] Preserve SourceRef, GroundRef, DataGround and LensView identities.
+- [x] Encode exact rational observation values without float coercion.
+- [x] Require exact source and Ground identity matches before producing challenge partitions.
+- [ ] Extend interchange to intention-specific projections, partial-action Grounds and weighted-residual certificates with explicit epistemic status.
+
+Implementation: see STRUCTURAL_VISION_GROUND_BRIDGE_V0_1.md. The bridge transfers declared state-pair obligations; it does not invent causal explanations or certify candidate correctness.
