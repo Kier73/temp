@@ -15,6 +15,7 @@ The initial implementation provides:
 - A relational taxonomy model that composes transitivity and property inheritance.
 - A manually authored variable-order byte-context probability model.
 - A compositional relational rule model with deterministic forward chaining and derivation traces.
+- A typed, bounded model-composition DAG with strict artifacts, versioned evaluators, and per-component content-addressed receipts.
 - Sequential bits-per-byte evaluation with uniform residual probability mass.
 - Tests for behavior, dimensions, activations, normalization, finite values, and identity stability.
 - GitHub Actions CI for tests and executable demonstrations.
@@ -49,4 +50,4 @@ Python 3.10+; no numerical framework or third-party runtime dependency required.
 
 ## Current status
 
-**Milestone 0.1:** dense/sparse manual networks, explicit byte-context predictor, relational rule model, and immutable network artifacts. CI currently verifies 30 tests and all model demonstrations. These are construction-system baselines, not language models at scale and not a reproduction of the multi-agent GPT-Ada experiment.
+**Milestone 0.1:** dense/sparse manual networks, explicit byte-context predictor, relational rule model, immutable artifacts, and a typed composition engine with adapters for all three model families. The composition engine is under CI validation in PR #4. These are construction-system baselines, not language models at scale and not a reproduction of the multi-agent GPT-Ada experiment.

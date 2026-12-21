@@ -31,7 +31,7 @@ The strategic measure is not parameter count. It is useful, verified capability 
 
 ### Stage 1 — Model families built without training
 1. **Logic/circuit models:** manually wired Boolean functions, finite-state transitions, reversible transformations. (Dense and sparse XOR examples implemented.)
-2. **Relational models:** typed entities, role bindings, compositional rules, graph traversal and constraint propagation. (Initial Horn-style forward-chaining model implemented; validation pending.)
+2. **Relational models:** typed entities, role bindings, compositional rules, graph traversal and constraint propagation. (Initial Horn-style forward-chaining model implemented and validated.)
 3. **Predictive models:** explicit context tables, n-gram/variable-order predictors, hand-specified priors, residual/error models. (Initial byte-context model implemented.)
 4. **Structural/visual models:** consume typed structural tokens and region relations rather than committing to grayscale-only representations.
 5. **Mathematical models:** compile exact identities, finite-state laws, recurrences, and verified operators into executable components.
@@ -40,12 +40,16 @@ The strategic measure is not parameter count. It is useful, verified capability 
 Each family must ship with a minimal model, task fixtures, a reference implementation, metrics, and ablations.
 
 ### Stage 2 — Compositional model system
-- Give each component a typed input/output contract.
-- Compose components as a directed acyclic graph (DAG).
-- Track dependency digests and component versions.
-- Support lazy evaluation and memoization keyed by exact input and model identity.
-- Add bounded execution, cancellation, and traceable intermediate results.
-- Keep numerical execution distinct from symbolic proofs and structural evidence.
+- [x] Give each component a typed input/output contract.
+- [x] Compose components as a directed acyclic graph (DAG).
+- [x] Track component fingerprints, evaluator versions, and per-component input/output digests.
+- [x] Add bounded execution and traceable intermediate results.
+- [x] Strictly serialize and fingerprint-check graph artifacts.
+- [ ] Add lazy evaluation and memoization keyed by exact input and model identity.
+- [ ] Add cancellation, parallel scheduling, and resumable execution checkpoints.
+- [ ] Keep numerical execution distinct from symbolic proofs and structural evidence.
+
+**Initial implementation:** see COMPOSITION_ENGINE_V0_1.md. It composes the dense/sparse neural, relational, and byte-context model families through explicit adapters. CI validation is pending.
 
 ### Stage 3 — Model synthesis agents
 - **Architect:** proposes candidate structures and parameter assignments.

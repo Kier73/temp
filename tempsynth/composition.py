@@ -1,0 +1,437 @@
+"""Typed, deterministic composition of independently constructed model components.
+
+The graph owns structure and evidence, not model semantics. Evaluators are
+explicitly registered, versioned functions; no imports or code execution are
+derived from an artifact. Runtime values are bounded canonical JSON values.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import hashlib
+import json
+import math
+import re
+from typing import Any, Callable, Iterable, Mapping
+
+
+SCHEMA = "tempsynth.model-graph.v1"
+ARTIFACT_SCHEMA = "tempsynth.model-graph-artifact.v1"
+_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_.:-]{0,127}\Z")
+_VALUE_TYPES = {"json", "number", "number_vector", "text", "boolean", "facts"}
+_VERSION = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.+-]{0,63}\Z")
+
+
+class CompositionError(ValueError):
+    """Invalid graph, contract, runtime value, or evaluator registration."""
+
+
+def _validate_json(value: Any, depth: int = 0) -> None:
+    if depth > 64:
+        raise CompositionError("JSON value exceeds maximum nesting depth")
+    if value is None or isinstance(value, (str, bool, int)):
+        return
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            raise CompositionError("non-finite numbers are not valid graph values")
+        return
+    if isinstance(value, list):
+        for item in value:
+            _validate_json(item, depth + 1)
+        return
+    if isinstance(value, Mapping):
+        if any(not isinstance(key, str) for key in value):
+            raise CompositionError("JSON object keys must be strings")
+        for item in value.values():
+            _validate_json(item, depth + 1)
+        return
+    raise CompositionError(f"unsupported graph value type: {type(value).__name__}")
+
+
+def canonical_bytes(value: Any) -> bytes:
+    _validate_json(value)
+    try:
+        return json.dumps(
+            value, sort_keys=True, separators=(",", ":"),
+            ensure_ascii=False, allow_nan=False,
+        ).encode("utf-8")
+    except (TypeError, ValueError) as exc:
+        raise CompositionError("value is not canonical JSON") from exc
+
+
+def digest(value: Any) -> str:
+    return hashlib.sha256(canonical_bytes(value)).hexdigest()
+
+
+def _name(value: str, label: str) -> str:
+    if not isinstance(value, str) or _NAME.fullmatch(value) is None:
+        raise CompositionError(f"{label} must be a stable identifier")
+    return value
+
+
+def _version(value: str) -> str:
+    if not isinstance(value, str) or _VERSION.fullmatch(value) is None:
+        raise CompositionError("evaluator_version must be a non-empty version label")
+    return value
+
+
+@dataclass(frozen=True, order=True)
+class Port:
+    name: str
+    value_type: str
+
+    def __post_init__(self) -> None:
+        _name(self.name, "port name")
+        if self.value_type not in _VALUE_TYPES:
+            raise CompositionError(f"unsupported port type: {self.value_type}")
+
+    def to_dict(self) -> dict[str, str]:
+        return {"name": self.name, "value_type": self.value_type}
+
+
+@dataclass(frozen=True)
+class ComponentSpec:
+    component_id: str
+    evaluator_id: str
+    evaluator_version: str
+    inputs: tuple[Port, ...]
+    output: Port
+    config: Mapping[str, Any]
+    revision: int = 1
+
+    def __post_init__(self) -> None:
+        _name(self.component_id, "component_id")
+        _name(self.evaluator_id, "evaluator_id")
+        _version(self.evaluator_version)
+        if not isinstance(self.revision, int) or isinstance(self.revision, bool) or self.revision < 1:
+            raise CompositionError("component revision must be a positive integer")
+        if len({port.name for port in self.inputs}) != len(self.inputs):
+            raise CompositionError("component input port names must be unique")
+        if not isinstance(self.output, Port):
+            raise CompositionError("component output must be a Port")
+        if not isinstance(self.config, Mapping):
+            raise CompositionError("component config must be a JSON object")
+        _validate_json(dict(self.config))
+        if len(canonical_bytes(dict(self.config))) > 1_000_000:
+            raise CompositionError("component config exceeds the 1 MB bound")
+        object.__setattr__(self, "config", json.loads(canonical_bytes(dict(self.config))))
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "component_id": self.component_id,
+            "evaluator_id": self.evaluator_id,
+            "evaluator_version": self.evaluator_version,
+            "revision": self.revision,
+            "inputs": [port.to_dict() for port in self.inputs],
+            "output": self.output.to_dict(),
+            "config": dict(self.config),
+        }
+
+    @property
+    def fingerprint(self) -> str:
+        return digest(self.to_dict())
+
+
+@dataclass(frozen=True, order=True)
+class Connection:
+    source_component: str
+    target_component: str
+    target_port: str
+
+    def __post_init__(self) -> None:
+        _name(self.source_component, "source_component")
+        _name(self.target_component, "target_component")
+        _name(self.target_port, "target_port")
+        if self.source_component == self.target_component:
+            raise CompositionError("self-connections are not allowed")
+
+    def to_dict(self) -> dict[str, str]:
+        return {
+            "source_component": self.source_component,
+            "target_component": self.target_component,
+            "target_port": self.target_port,
+        }
+
+
+class ModelGraph:
+    """Immutable, typed DAG; graph identity excludes runtime results."""
+
+    MAX_COMPONENTS = 256
+    MAX_CONNECTIONS = 1024
+    MAX_CONFIG_BYTES = 1_000_000
+
+    def __init__(
+        self,
+        components: Iterable[ComponentSpec],
+        connections: Iterable[Connection] = (),
+        *,
+        name: str = "manual-model-graph",
+    ) -> None:
+        _name(name, "graph name")
+        self.name = name
+        self.components = tuple(components)
+        self.connections = tuple(connections)
+        if not self.components or len(self.components) > self.MAX_COMPONENTS:
+            raise CompositionError("component count is empty or exceeds its bound")
+        if len(self.connections) > self.MAX_CONNECTIONS:
+            raise CompositionError("connection count exceeds its bound")
+        by_id = {component.component_id: component for component in self.components}
+        if len(by_id) != len(self.components):
+            raise CompositionError("component IDs must be unique")
+        self._by_id = by_id
+        incoming: dict[tuple[str, str], str] = {}
+        for edge in self.connections:
+            if edge.source_component not in by_id or edge.target_component not in by_id:
+                raise CompositionError("connection references an unknown component")
+            key = (edge.target_component, edge.target_port)
+            if key in incoming:
+                raise CompositionError("an input port may have only one source")
+            target = by_id[edge.target_component]
+            source = by_id[edge.source_component]
+            ports = {port.name: port for port in target.inputs}
+            if edge.target_port not in ports:
+                raise CompositionError("connection targets an undeclared input port")
+            if source.output.value_type != ports[edge.target_port].value_type:
+                raise CompositionError(
+                    f"port type mismatch: {source.output.value_type} -> {ports[edge.target_port].value_type}"
+                )
+            incoming[key] = edge.source_component
+        self._incoming = incoming
+        self._topological = self._topological_order()
+        self._outgoing = {
+            component_id: tuple(sorted(
+                edge for edge in self.connections if edge.source_component == component_id
+            ))
+            for component_id in by_id
+        }
+
+    def _topological_order(self) -> tuple[str, ...]:
+        indegree = {key: 0 for key in self._by_id}
+        children = {key: [] for key in self._by_id}
+        for edge in self.connections:
+            indegree[edge.target_component] += 1
+            children[edge.source_component].append(edge.target_component)
+        ready = sorted(key for key, degree in indegree.items() if degree == 0)
+        order = []
+        while ready:
+            current = ready.pop(0)
+            order.append(current)
+            for child in sorted(children[current]):
+                indegree[child] -= 1
+                if indegree[child] == 0:
+                    ready.append(child)
+                    ready.sort()
+        if len(order) != len(self._by_id):
+            raise CompositionError("model graph must be acyclic")
+        return tuple(order)
+
+    @property
+    def topological_order(self) -> tuple[str, ...]:
+        return self._topological
+
+    def manifest(self) -> dict[str, Any]:
+        return {
+            "schema": SCHEMA,
+            "name": self.name,
+            "components": [
+                component.to_dict()
+                for component in sorted(self.components, key=lambda item: item.component_id)
+            ],
+            "connections": [
+                edge.to_dict()
+                for edge in sorted(self.connections)
+            ],
+        }
+
+    @property
+    def fingerprint(self) -> str:
+        return digest(self.manifest())
+
+    def serialize(self) -> bytes:
+        document = {
+            "artifact_schema": ARTIFACT_SCHEMA,
+            "graph": self.manifest(),
+            "graph_fingerprint": self.fingerprint,
+        }
+        return canonical_bytes(document)
+
+    @classmethod
+    def deserialize(cls, payload: bytes) -> "ModelGraph":
+        try:
+            document = json.loads(payload.decode("utf-8"))
+            if set(document) != {"artifact_schema", "graph", "graph_fingerprint"}:
+                raise CompositionError("unexpected graph artifact fields")
+            if document["artifact_schema"] != ARTIFACT_SCHEMA:
+                raise CompositionError("unsupported graph artifact schema")
+            spec = document["graph"]
+            if set(spec) != {"schema", "name", "components", "connections"} or spec["schema"] != SCHEMA:
+                raise CompositionError("unsupported graph manifest")
+            components = []
+            for item in spec["components"]:
+                if set(item) != {"component_id", "evaluator_id", "evaluator_version", "revision", "inputs", "output", "config"}:
+                    raise CompositionError("unexpected component fields")
+                inputs = tuple(Port(**port) for port in item["inputs"])
+                output = Port(**item["output"])
+                components.append(ComponentSpec(
+                    component_id=item["component_id"],
+                    evaluator_id=item["evaluator_id"],
+                    evaluator_version=item["evaluator_version"],
+                    revision=item["revision"],
+                    inputs=inputs,
+                    output=output,
+                    config=item["config"],
+                ))
+            connections = tuple(Connection(**edge) for edge in spec["connections"])
+            graph = cls(components, connections, name=spec["name"])
+            if graph.fingerprint != document["graph_fingerprint"]:
+                raise CompositionError("graph fingerprint mismatch")
+            return graph
+        except CompositionError:
+            raise
+        except (UnicodeDecodeError, json.JSONDecodeError, TypeError, KeyError, ValueError) as exc:
+            raise CompositionError(f"invalid graph artifact: {exc}") from exc
+
+    def execute(
+        self,
+        external_inputs: Mapping[str, Mapping[str, Any]],
+        evaluators: "EvaluatorRegistry",
+        *,
+        max_result_bytes: int = 1_000_000,
+    ) -> "GraphExecution":
+        if not isinstance(external_inputs, Mapping):
+            raise CompositionError("external_inputs must be an object")
+        if not isinstance(max_result_bytes, int) or isinstance(max_result_bytes, bool) or max_result_bytes < 1:
+            raise CompositionError("max_result_bytes must be positive")
+        unknown_nodes = set(external_inputs) - set(self._by_id)
+        if unknown_nodes:
+            raise CompositionError("external inputs reference unknown components")
+        values: dict[str, Any] = {}
+        receipts = []
+        total_bytes = 0
+        for component_id in self._topological:
+            component = self._by_id[component_id]
+            supplied = dict(external_inputs.get(component_id, {}))
+            if any(not isinstance(key, str) for key in supplied):
+                raise CompositionError("external input port names must be strings")
+            inputs = {}
+            expected_names = {port.name for port in component.inputs}
+            for port in component.inputs:
+                key = (component_id, port.name)
+                if key in self._incoming:
+                    if port.name in supplied:
+                        raise CompositionError("connected input cannot also be externally supplied")
+                    source_id = self._incoming[key]
+                    value = values[source_id]
+                else:
+                    if port.name not in supplied:
+                        raise CompositionError(f"missing external input: {component_id}.{port.name}")
+                    value = supplied.pop(port.name)
+                _validate_port_value(port, value)
+                inputs[port.name] = value
+            if supplied:
+                raise CompositionError(f"unexpected external inputs for {component_id}: {sorted(supplied)}")
+            evaluator = evaluators.resolve(component.evaluator_id, component.evaluator_version)
+            input_digest = digest(inputs)
+            output = evaluator(dict(component.config), inputs)
+            _validate_port_value(component.output, output)
+            output_payload = canonical_bytes(output)
+            total_bytes += len(output_payload)
+            if total_bytes > max_result_bytes:
+                raise CompositionError("graph result budget exceeded")
+            values[component_id] = json.loads(output_payload)
+            receipts.append(ComponentReceipt(
+                component_id=component_id,
+                component_fingerprint=component.fingerprint,
+                evaluator_id=component.evaluator_id,
+                evaluator_version=component.evaluator_version,
+                input_digest=input_digest,
+                output_digest=digest(output),
+                output=values[component_id],
+            ))
+        return GraphExecution(
+            graph_fingerprint=self.fingerprint,
+            outputs=values,
+            receipts=tuple(receipts),
+            result_bytes=total_bytes,
+        )
+
+
+def _validate_port_value(port: Port, value: Any) -> None:
+    _validate_json(value)
+    kind = port.value_type
+    valid = (
+        kind == "json"
+        or (kind == "number" and isinstance(value, (int, float)) and not isinstance(value, bool))
+        or (kind == "number_vector" and isinstance(value, list) and all(
+            isinstance(item, (int, float)) and not isinstance(item, bool) for item in value
+        ))
+        or (kind == "text" and isinstance(value, str))
+        or (kind == "boolean" and isinstance(value, bool))
+        or (kind == "facts" and isinstance(value, list) and all(isinstance(item, dict) for item in value))
+    )
+    if not valid:
+        raise CompositionError(f"value does not satisfy {kind} port {port.name}")
+
+
+Evaluator = Callable[[Mapping[str, Any], Mapping[str, Any]], Any]
+
+
+class EvaluatorRegistry:
+    """Explicit allow-list of pure, versioned component evaluators."""
+
+    def __init__(self) -> None:
+        self._evaluators: dict[tuple[str, str], Evaluator] = {}
+
+    def register(self, evaluator_id: str, version: str, evaluator: Evaluator) -> None:
+        key = (_name(evaluator_id, "evaluator_id"), _version(version))
+        if key in self._evaluators:
+            raise CompositionError("evaluator version is already registered")
+        if not callable(evaluator):
+            raise CompositionError("evaluator must be callable")
+        self._evaluators[key] = evaluator
+
+    def resolve(self, evaluator_id: str, version: str) -> Evaluator:
+        try:
+            return self._evaluators[(evaluator_id, version)]
+        except KeyError as exc:
+            raise CompositionError(
+                f"no evaluator registered for {evaluator_id}@{version}"
+            ) from exc
+
+
+@dataclass(frozen=True)
+class ComponentReceipt:
+    component_id: str
+    component_fingerprint: str
+    evaluator_id: str
+    evaluator_version: str
+    input_digest: str
+    output_digest: str
+    output: Any
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "component_id": self.component_id,
+            "component_fingerprint": self.component_fingerprint,
+            "evaluator_id": self.evaluator_id,
+            "evaluator_version": self.evaluator_version,
+            "input_digest": self.input_digest,
+            "output_digest": self.output_digest,
+            "output": self.output,
+        }
+
+
+@dataclass(frozen=True)
+class GraphExecution:
+    graph_fingerprint: str
+    outputs: Mapping[str, Any]
+    receipts: tuple[ComponentReceipt, ...]
+    result_bytes: int
+
+    def manifest(self) -> dict[str, Any]:
+        return {
+            "schema": "tempsynth.graph-execution.v1",
+            "graph_fingerprint": self.graph_fingerprint,
+            "outputs": dict(self.outputs),
+            "receipts": [receipt.to_dict() for receipt in self.receipts],
+            "result_bytes": self.result_bytes,
+        }

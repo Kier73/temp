@@ -12,3 +12,14 @@ __all__ = [
 from .relations import Atom, Rule, Derivation, RelationalModel, RelationModelError, InferenceLimitError
 
 __all__ += ["Atom", "Rule", "Derivation", "RelationalModel", "RelationModelError", "InferenceLimitError"]
+
+from .composition import (
+    ComponentSpec, CompositionError, Connection, EvaluatorRegistry,
+    ModelGraph, Port,
+)
+from .adapters import register_core_evaluators
+
+__all__ += [
+    "ComponentSpec", "CompositionError", "Connection", "EvaluatorRegistry",
+    "ModelGraph", "Port", "register_core_evaluators",
+]
