@@ -100,3 +100,12 @@ The byte predictor uses illustrative, manually specified probabilities. It is no
 - External challenge generators may add fresh cases for subsequent rounds; all expected outputs remain with the independent SynthesisLab oracle.
 - Every child SynthesisRun and the combined evolution trace are verified. Explicit round, candidate and case budgets prevent unbounded search.
 - CI passed 188 standard-suite tests (7 skipped in base discovery) plus 7 pinned Intelligent Emulation integration tests; all demonstrations passed. PR #23 merged.
+
+
+## 2026-12-21 — Deterministic failure-signature mutation recipes
+
+- Added a typed FailureSignature over receipt-supported criticality and missing-versus-mismatched output evidence.
+- Added caller-declared MutationRecipe values and a deterministic planner that emits bounded, declarative structural proposals with exact parent lineage.
+- Added tests for classification, deterministic IDs, lineage, no-match behavior, duplicate IDs and budget checks.
+- Explicitly documented that these coarse signatures are not causal attribution; all proposals still require independent-oracle evaluation.
+- CI validation pending.
