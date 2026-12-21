@@ -43,11 +43,11 @@ def fixture():
 def context(*, source_digest="a" * 64, ground_digest="b" * 64):
     return ExecutionContext(
         source_refs=({
-            "source_id": "fixture://sv-ground", "revision": "r1",
-            "content_digest": source_digest, "scope": "synthetic-fixture",
-            "provenance": "test",
+            "source_id": "sv:fixture://sv-ground@r1", "revision": 0,
+            "digest": source_digest, "scope": "synthetic-fixture",
+            "provenance": "structural-vision",
         },),
-        ground={"ground_id": "sv-ground", "revision": "1", "digest": ground_digest},
+        ground={"ground_id": "sv:sv-ground@1", "revision": 0, "digest": ground_digest},
         intention={
             "intention_id": "distinguish", "revision": 1,
             "task": "derive finite observer witnesses", "actions": ["step"],
