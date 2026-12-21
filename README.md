@@ -59,4 +59,4 @@ Python 3.10+; no numerical framework or third-party runtime dependency required.
 
 ## Current status
 
-**Current stage:** manual model families, typed composition, Structural Vision / adaptive-token adapters, intention-relative finite observation, source/Ground/Intention execution contexts, resumable graph checkpoints, and the first evidence-gated synthesis laboratory. CI is the admission gate for the synthesis laboratory. These are inspectable model-construction mechanisms, not language models at scale and not a reproduction of the multi-agent GPT-Ada experiment.
+**Current stage:** manual model families, typed composition, Structural Vision / adaptive-token adapters, intention-relative finite observation, source/Ground/Intention execution contexts, resumable graph checkpoints, and the first evidence-gated synthesis laboratory. CI verifies the synthesis laboratory and its E-CPU Neural Graph IR projection against the pinned E-CPU implementation; the latest run passed 132 tests and all demonstrations. These are inspectable model-construction mechanisms, not language models at scale and not a reproduction of the multi-agent GPT-Ada experiment.
