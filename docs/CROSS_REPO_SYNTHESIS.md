@@ -42,6 +42,10 @@ This document records design transfers, not claims that TEMP already integrates 
 
 **TEMP consequence:** verified identities and recurrence operators may be compiled into model components, but only within the exact supported domain and assumptions.
 
+## TEMP synthesis implementation
+
+The first tempsynth.synthesis implementation now makes the proposal/admission boundary executable: Architect proposals are explicit graph artifacts; Builder round-trips canonical artifacts; Adversary cases include critical challenges; Verifier compares against a separately supplied reference; Evaluator emits exact weighted metrics and per-case receipts; Curator applies deterministic gates. This is still a finite-case experiment runner, not an autonomous model-building agent. See MODEL_SYNTHESIS_LAB_V0_1.md.
+
 ## Shared architectural invariant
 
 **Proposal is not admission.** A generator or agent proposes a model; a deterministic builder validates the schema; an independent verifier checks semantics and invariants; an evaluator measures task performance; a curator applies promotion policy. Each stage emits a distinct record.
