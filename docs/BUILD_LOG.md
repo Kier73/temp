@@ -109,3 +109,12 @@ The byte predictor uses illustrative, manually specified probabilities. It is no
 - Added tests for classification, deterministic IDs, lineage, no-match behavior, duplicate IDs and budget checks.
 - Explicitly documented that these coarse signatures are not causal attribution; all proposals still require independent-oracle evaluation.
 - CI validation pending.
+
+
+## 2026-12-21 — Observer/recipe CEGIS pipeline
+
+- Added RecipeProposalSource to connect deterministic failure-signature mutation planning directly to bounded CEGIS.
+- Added ObserverChallengeSource to turn declared partial-observer systems into candidate/round-namespaced critical challenge cases.
+- Retained ExecutionContext source/Ground/Intention binding and delegated observer witness construction to the existing exact partial-observer challenge partition.
+- Added tests for callback compatibility, deterministic IDs, source-bound evidence and candidate/report identity checks.
+- CI validation pending.

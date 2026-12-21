@@ -139,3 +139,11 @@ from .recipes import (
 __all__ += [
     "DeterministicMutationPlanner", "FailureSignature", "MutationRecipe", "RecipeError",
 ]
+
+from .evolution_adapters import (
+    EvolutionAdapterError, ObserverChallengeSource, RecipeProposalSource,
+)
+
+__all__ += [
+    "EvolutionAdapterError", "ObserverChallengeSource", "RecipeProposalSource",
+]

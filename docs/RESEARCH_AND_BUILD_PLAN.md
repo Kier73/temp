@@ -139,3 +139,13 @@ Partitioned experiment implementation: see PARTITIONED_EXPERIMENTS_V0_1.md. The 
 - [x] Preserve the epistemic boundary: signatures are not causal component attribution; independent oracle evaluation remains mandatory.
 
 Implementation: see DETERMINISTIC_MUTATION_RECIPES_V0_1.md. Recipe selection is deterministic and intentionally conservative; no matching recipe yields no proposal.
+
+
+### Stage 3.9 — Observer/recipe CEGIS integration
+- [x] Adapt deterministic mutation recipes to the CEGIS proposal callback.
+- [x] Adapt exact partial-observer witness partitions to candidate-specific challenge generation.
+- [x] Preserve source/Ground/Intention context and avoid challenge-ID collisions across candidates and rounds.
+- [x] Enforce per-candidate adapter budgets alongside the controller's total-case budget.
+- [ ] Add structural-vision-derived challenge evidence and typed localization only where independent provenance supports it.
+
+Implementation: see OBSERVER_RECIPE_CEGIS_PIPELINE_V0_1.md. The adapter supplies explicit challenge obligations; it does not claim causal diagnosis or replace the independent SynthesisLab oracle.
