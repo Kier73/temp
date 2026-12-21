@@ -10,6 +10,7 @@ The initial implementation provides:
 - Explicit layer dimensions, weights, biases, and activation functions.
 - Deterministic forward evaluation using only the Python standard library.
 - Canonical model manifests and SHA-256 architecture/parameter fingerprints.
+- Strict, deterministic JSON artifact serialization with fingerprint-checked loading.
 - A manually wired XOR circuit as a known-answer demonstration.
 - A manually authored variable-order byte-context probability model.
 - Sequential bits-per-byte evaluation with uniform residual probability mass.
@@ -46,4 +47,4 @@ Python 3.10+; no numerical framework or third-party runtime dependency required.
 
 ## Current status
 
-**Milestone 0.1:** manual feed-forward network and explicit byte-context predictor. These are construction-system baselines, not language models at scale and not a reproduction of the multi-agent GPT-Ada experiment.
+**Milestone 0.1:** manual feed-forward network, explicit byte-context predictor, and immutable network artifacts. These are construction-system baselines, not language models at scale and not a reproduction of the multi-agent GPT-Ada experiment.
