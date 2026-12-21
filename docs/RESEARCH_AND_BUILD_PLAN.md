@@ -23,10 +23,13 @@ The strategic measure is not parameter count. It is useful, verified capability 
 - [x] Deterministic forward execution and known-answer XOR circuit.
 - [x] Canonical content fingerprints.
 - [x] Tests for dimensions, activations, finite values, and identity stability.
-- [ ] Immutable model artifact format and evaluation report schema.
+- [x] Explicit variable-order byte-context probabilities with uniform residual mass.
+- [x] Sequential bits-per-byte evaluation and byte-predictor tests.
+- [x] CI workflow for tests and executable demonstrations.
+- [ ] Immutable model artifact serialization and strict loading.
 - [ ] Sparse execution that skips absent connections rather than merely storing zeros.
 
-Exit gate: all tests pass; same manifest yields same fingerprint; known-answer cases pass.
+Exit gate: all tests pass; same manifest yields same fingerprint; known-answer cases pass; probability distributions normalize.
 
 ### Stage 1 — Model families built without training
 1. **Logic/circuit models:** manually wired Boolean functions, finite-state transitions, reversible transformations.
@@ -78,11 +81,10 @@ This is search/engineering, not automatically gradient learning. Compare against
 
 1. Add immutable artifact serialization and strict loading.
 2. Add sparse edge execution and a declarative graph/circuit model.
-3. Add a context predictor whose table is manually authored, with proper probability normalization and log-loss evaluation.
-4. Add a relational rule model and a structural-token classifier using typed feature sets.
-5. Add a common benchmark runner with deterministic fixtures and JSON reports.
-6. Add cross-model composition and content-addressed checkpoints.
-7. Add adversarial tests and independent reference implementations.
+3. Add a relational rule model and a structural-token classifier using typed feature sets.
+4. Add a common benchmark runner with deterministic fixtures and JSON reports.
+5. Add cross-model composition and content-addressed checkpoints.
+6. Add adversarial tests and independent reference implementations.
 
 ## Research questions
 
