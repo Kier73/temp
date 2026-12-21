@@ -35,3 +35,7 @@ __all__ += ["select_attention_targets"]
 from .adaptive import AdaptiveTokenError, adaptive_token_to_facts, verify_adaptive_token
 
 __all__ += ["AdaptiveTokenError", "adaptive_token_to_facts", "verify_adaptive_token"]
+
+from .finite_observer import FiniteObserverError, minimize_future_observer
+
+__all__ += ["FiniteObserverError", "minimize_future_observer"]
