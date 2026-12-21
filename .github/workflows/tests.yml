@@ -16,5 +16,5 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Run model demonstrations
         run: |
-          python examples/manual_xor.py
-          python examples/manual_byte_predictor.py
+          python -m examples.manual_xor
+          python -m examples.manual_byte_predictor
