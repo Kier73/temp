@@ -68,9 +68,9 @@ class CEGISTests(unittest.TestCase):
 
     def test_challenge_cases_expand_after_failed_round(self):
         initial = proposal("initial", 1)
-        cases = (ExperimentCase("zero", {"predict": {"x": 0}}),)
+        cases = (ExperimentCase("one", {"predict": {"x": 1}}),)
         extra = ExperimentCase(
-            "held-out-one", {"predict": {"x": 1}}, critical=True
+            "held-out-two", {"predict": {"x": 2}}, critical=True
         )
 
         def propose(parent, counterexamples, round_index):
