@@ -47,7 +47,10 @@ class MutationRecipeTests(unittest.TestCase):
         planner = DeterministicMutationPlanner((recipe,))
         first = planner.propose(base(), (failure(),))
         second = planner.propose(base(), (failure(),))
-        self.assertEqual(\n            [(item.candidate_id, item.fingerprint) for item in first],\n            [(item.candidate_id, item.fingerprint) for item in second],\n        )
+        self.assertEqual(
+            [(item.candidate_id, item.fingerprint) for item in first],
+            [(item.candidate_id, item.fingerprint) for item in second],
+        )
         self.assertEqual(first[0].candidate_id, "recipe-add-probe-0001")
         self.assertEqual(first[0].parent_graph_fingerprint, base().graph.fingerprint)
         self.assertEqual(len(first[0].graph.components), 2)
