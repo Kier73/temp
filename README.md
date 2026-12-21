@@ -7,11 +7,11 @@ The goal is not to claim that hand-authored weights replace gradient-based train
 ## First milestone: deterministic manual models
 
 The initial implementation provides:
-- Explicit layer dimensions, weights, biases, and activation functions.
+- Explicit dense and sparse layer dimensions, weights, biases, and activation functions.
 - Deterministic forward evaluation using only the Python standard library.
 - Canonical model manifests and SHA-256 architecture/parameter fingerprints.
 - Strict, deterministic JSON artifact serialization with fingerprint-checked loading.
-- A manually wired XOR circuit as a known-answer demonstration.
+- A manually wired dense and sparse XOR circuit as a known-answer demonstration.
 - A manually authored variable-order byte-context probability model.
 - Sequential bits-per-byte evaluation with uniform residual probability mass.
 - Tests for behavior, dimensions, activations, normalization, finite values, and identity stability.
