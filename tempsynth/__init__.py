@@ -49,3 +49,7 @@ __all__ += [
     "CandidateProposal", "CandidateReport", "CaseReceipt", "ExperimentCase",
     "SynthesisError", "SynthesisLab", "SynthesisPolicy", "SynthesisRun",
 ]
+
+from .search import ConfigMutation, SearchError, enumerate_candidates
+
+__all__ += ["ConfigMutation", "SearchError", "enumerate_candidates"]
