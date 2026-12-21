@@ -147,3 +147,13 @@ from .evolution_adapters import (
 __all__ += [
     "EvolutionAdapterError", "ObserverChallengeSource", "RecipeProposalSource",
 ]
+
+from .structural_vision_bridge import (
+    StructuralVisionBridgeError, StructuralVisionGroundEnvelope,
+    structural_vision_challenge_partition, structural_vision_finite_ground,
+)
+
+__all__ += [
+    "StructuralVisionBridgeError", "StructuralVisionGroundEnvelope",
+    "structural_vision_challenge_partition", "structural_vision_finite_ground",
+]
