@@ -107,3 +107,13 @@ __all__ += [
     "DatasetError", "DatasetPartition", "ExperimentDataset",
     "PartitionedCandidateReport", "PartitionedSynthesisLab", "PartitionedSynthesisRun",
 ]
+
+from .partial_observer import (
+    PartialObserverError, common_enabled_actions,
+    minimize_partial_future_observer, register_partial_observer_evaluator,
+)
+
+__all__ += [
+    "PartialObserverError", "common_enabled_actions",
+    "minimize_partial_future_observer", "register_partial_observer_evaluator",
+]

@@ -55,6 +55,7 @@ Each family must ship with a minimal model, task fixtures, a reference implement
 - [x] Export TEMP graph structure to E-CPU's Neural Graph IR and verify actual DAG projection in cross-repository CI (PR #16 merged; 132 tests passed against pinned E-CPU revision).
 - [ ] Bind TEMP component commit receipts to E-CPU's existing durable execution/recovery authority; do not introduce a competing ledger.
 - [x] Bind graph runs to explicit source, Ground, Intention and resource-budget context identities.
+- [x] Extend finite observer models to partial action availability, with enabled-action sets treated as observable evidence and action dispatch restricted to the intersection across all surviving hypotheses.
 - [ ] Keep numerical execution distinct from symbolic proofs and structural evidence.
 
 **Initial implementation:** see COMPOSITION_ENGINE_V0_1.md. It composes dense/sparse neural, relational, and byte-context model families through explicit adapters. The structural observation adapter extends this graph to source-linked visual evidence. Active attention and adaptive-token verification are implemented and validated. The finite-observer quotient is implemented and validated. Execution-context binding now attaches source/Ground/Intention identity to component receipts. Content-addressed checkpoints preserve committed component outputs and resume without re-executing them. The checkpoint callback commits after each component, and replay validates graph/context identity, dependency closure, input/output digests and evaluator versions.
