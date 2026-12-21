@@ -75,6 +75,8 @@ Initial implementation: see MODEL_SYNTHESIS_LAB_V0_1.md. v0.1 evaluates explicit
 
 #Structural evolution implementation: see STRUCTURAL_MODEL_EVOLUTION_V0_1.md. The first operator set is one-step and declarative; resource measurements are not inferred or fabricated. Missing measurement records exclude candidates from the frontier.
 
+Observer challenge integration: the pair-witness adapter now converts finite observer distinctions into critical, source-bound ExperimentCases. A separately implemented pair-BFS reference is used in regression to verify the component; the external oracle remains independent and caller-supplied. See PARTIAL_ACTION_OBSERVER_V0_1.md.
+
 ## Stage 4 — Prediction-driven refinement without assuming gradients
 - Maintain a held-out stream and a rolling error ledger.
 - Attribute errors to components and contexts.
