@@ -1,6 +1,6 @@
 """Compose source-linked visual tokens, graph reasoning, and active attention."""
 from tempsynth.adapters import register_core_evaluators
-from tempsynth.composition import ComponentSpec, Connection, EvaluatorRegistry, ModelGraph, Port
+from tempsynth.composition import ComponentSpec, Connection, EvaluatorRegistry, ExecutionContext, ModelGraph, Port
 from tempsynth.relations import Atom, RelationalModel, Rule
 
 
@@ -98,7 +98,7 @@ if __name__ == "__main__":
     result = build_graph().execute({
         "observation_tokens": {"source_ref": source, "observation": observation},
         "active_attention": {"predictions": predictions},
-    }, build_registry())
+    }, build_registry(), context=context)
     report = result.outputs["observer_report"]
     print(f"graph_sha256={result.graph_fingerprint}")
     print(f"reachable_pairs={report['reachable_pairs']}")
