@@ -4,24 +4,27 @@ TEMP is the experimental workshop for **manually constructed, structurally speci
 
 The goal is not to claim that hand-authored weights replace gradient-based training. The goal is to make model construction itself inspectable, composable, testable, reproducible, and eventually partially automatable.
 
-## First milestone: deterministic manual networks
+## First milestone: deterministic manual models
 
 The initial implementation provides:
 - Explicit layer dimensions, weights, biases, and activation functions.
-- Dense and sparse connectivity (zero weights are omitted from sparse parameter counts).
 - Deterministic forward evaluation using only the Python standard library.
 - Canonical model manifests and SHA-256 architecture/parameter fingerprints.
 - A manually wired XOR circuit as a known-answer demonstration.
-- Tests for behavior, dimensions, finite values, and identity stability.
+- A manually authored variable-order byte-context probability model.
+- Sequential bits-per-byte evaluation with uniform residual probability mass.
+- Tests for behavior, dimensions, activations, normalization, finite values, and identity stability.
+- GitHub Actions CI for tests and executable demonstrations.
 
 ## Quick start
 
 ```bash
 python -m unittest discover -s tests -v
 python examples/manual_xor.py
+python examples/manual_byte_predictor.py
 ```
 
-Python 3.10+; no numerical framework or third-party dependency required.
+Python 3.10+; no numerical framework or third-party runtime dependency required.
 
 ## Design principles
 
@@ -37,10 +40,10 @@ Python 3.10+; no numerical framework or third-party dependency required.
 
 - `docs/RESEARCH_AND_BUILD_PLAN.md` — staged research and implementation roadmap.
 - `docs/CROSS_REPO_SYNTHESIS.md` — transferable design insights and boundaries.
-- `tempsynth/` — small, dependency-free model construction library.
+- `tempsynth/` — dependency-free model construction library.
 - `examples/` — executable manually specified models.
 - `tests/` — behavioral and invariant tests.
 
 ## Current status
 
-**Milestone 0.1:** manual feed-forward network representation and XOR demonstration. This is a construction-system baseline, not a language model and not a reproduction of the multi-agent GPT-Ada experiment.
+**Milestone 0.1:** manual feed-forward network and explicit byte-context predictor. These are construction-system baselines, not language models at scale and not a reproduction of the multi-agent GPT-Ada experiment.
