@@ -284,8 +284,8 @@ def build_pareto_frontier(
         raise EvolutionError("at least one candidate report is required")
     if not isinstance(proposals, (tuple, list)) or not proposals:
         raise EvolutionError("at least one candidate proposal is required")
-    if not isinstance(measurements, (tuple, list)) or not measurements:
-        raise EvolutionError("at least one resource measurement is required")
+    if not isinstance(measurements, (tuple, list)):
+        raise EvolutionError("measurements must be a sequence")
     if type(require_accepted) is not bool:
         raise EvolutionError("require_accepted must be boolean")
 
