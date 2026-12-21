@@ -71,3 +71,13 @@ __all__ += [
     "EMULATION_GENOME_RESULT_SCHEMA", "EmulationGenomeBridgeError",
     "emulation_genome_component", "register_emulation_genome_evaluator",
 ]
+
+from .ecpu_checkpoint_bridge import (
+    ECPUCheckpointBridgeError, export_execution_checkpoint,
+    import_execution_checkpoint,
+)
+
+__all__ += [
+    "ECPUCheckpointBridgeError", "export_execution_checkpoint",
+    "import_execution_checkpoint",
+]
