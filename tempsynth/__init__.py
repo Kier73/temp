@@ -23,3 +23,7 @@ __all__ += [
     "ComponentSpec", "CompositionError", "Connection", "EvaluatorRegistry",
     "ModelGraph", "Port", "register_core_evaluators",
 ]
+
+from .structural import StructuralTokenError, observation_to_facts
+
+__all__ += ["StructuralTokenError", "observation_to_facts"]
