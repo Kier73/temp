@@ -8,3 +8,7 @@ __all__ = [
     "Layer", "SparseLayer", "ManualNetwork", "NetworkError", "ContextByteModel",
     "ArtifactError", "deserialize_network", "serialize_network",
 ]
+
+from .relations import Atom, Rule, Derivation, RelationalModel, RelationModelError, InferenceLimitError
+
+__all__ += ["Atom", "Rule", "Derivation", "RelationalModel", "RelationModelError", "InferenceLimitError"]
