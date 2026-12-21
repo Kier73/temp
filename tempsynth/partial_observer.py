@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections import deque
 from typing import Any, Mapping
 
-from .composition import CompositionError, EvaluatorRegistry, canonical_bytes
+from .composition import ComponentSpec, CompositionError, EvaluatorRegistry, Port, canonical_bytes, digest
 
 
 SCHEMA = "tempsynth.partial-observer.v1"
@@ -304,8 +304,117 @@ def register_partial_observer_evaluator(registry: EvaluatorRegistry) -> None:
     registry.register("partial_observer", "1", evaluate)
 
 
+def partial_observer_witness_component(component_id: str = "witness") -> ComponentSpec:
+    """Typed graph component that emits one pair's shortest distinguishing witness."""
+    return ComponentSpec(
+        component_id=component_id,
+        evaluator_id="partial_observer_witness",
+        evaluator_version="1",
+        inputs=(Port("system", "json"), Port("pair", "json")),
+        output=Port("witness", "json"),
+        config={"schema": "tempsynth.partial-observer-witness.v1"},
+    )
+
+
+def register_partial_observer_witness_evaluator(registry: EvaluatorRegistry) -> None:
+    if not isinstance(registry, EvaluatorRegistry):
+        raise PartialObserverError("registry must be an EvaluatorRegistry")
+
+    def evaluate(config, inputs):
+        if config != {"schema": "tempsynth.partial-observer-witness.v1"}:
+            raise PartialObserverError("partial witness component config mismatch")
+        if set(inputs) != {"system", "pair"}:
+            raise PartialObserverError("partial witness component input mismatch")
+        system = _normalize(inputs["system"])
+        pair = inputs["pair"]
+        if not isinstance(pair, list) or len(pair) != 2:
+            raise PartialObserverError("pair input must contain exactly two state IDs")
+        left, right = (_text(item, "pair state") for item in pair)
+        if left not in system["states"] or right not in system["states"] or left == right:
+            raise PartialObserverError("pair references invalid or identical states")
+        if (left, right) not in system["pairs"] and (right, left) not in system["pairs"]:
+            raise PartialObserverError("pair must be declared in the system's witness request")
+        return {
+            "schema": "tempsynth.partial-observer-witness-result.v1",
+            "system_id": system["system_id"],
+            "system_digest": digest({
+                "system_id": system["system_id"],
+                "states": list(system["states"]),
+                "actions": list(system["actions"]),
+                "observations": system["observations"],
+                "enabled_actions": {
+                    state: list(system["enabled_actions"][state])
+                    for state in system["states"]
+                },
+                "transitions": [
+                    {"state": state, "action": action, "next_state": target}
+                    for (state, action), target in sorted(system["transitions"].items())
+                ],
+            }),
+            "left": left,
+            "right": right,
+            "witness": _witness(system, left, right),
+        }
+
+    registry.register("partial_observer_witness", "1", evaluate)
+
+
+def partial_observer_challenge_partition(
+    partition_id: str,
+    context,
+    spec: Mapping[str, Any],
+):
+    """Turn declared state-pair witnesses into source-bound challenge cases."""
+    from .datasets import DatasetPartition
+    from .synthesis import ExperimentCase
+    from .composition import ExecutionContext
+
+    if not isinstance(context, ExecutionContext):
+        raise PartialObserverError("challenge partition requires an ExecutionContext")
+    system = _normalize(spec)
+    normalized_spec = {
+        "schema": SCHEMA,
+        "system_id": system["system_id"],
+        "states": list(system["states"]),
+        "actions": list(system["actions"]),
+        "transitions": [
+            {"state": state, "action": action, "next_state": target}
+            for (state, action), target in sorted(system["transitions"].items())
+        ],
+        "observations": system["observations"],
+        "enabled_actions": {
+            state: list(system["enabled_actions"][state])
+            for state in system["states"]
+        },
+        "candidate_states": list(system["candidate_states"]),
+        "pairs": [list(pair) for pair in system["pairs"]],
+    }
+    cases = tuple(
+        ExperimentCase(
+            case_id=f"{system['system_id']}:{left}:{right}",
+            external_inputs={
+                "witness": {
+                    "system": normalized_spec,
+                    "pair": [left, right],
+                }
+            },
+            critical=True,
+        )
+        for left, right in system["pairs"]
+    )
+    if not cases:
+        raise PartialObserverError("challenge system must declare at least one state pair")
+    return DatasetPartition(
+        partition_id=partition_id,
+        purpose="challenge",
+        context=context,
+        cases=cases,
+    )
+
+
 __all__ = [
     "SCHEMA", "RESULT_SCHEMA", "PartialObserverError",
     "common_enabled_actions", "minimize_partial_future_observer",
-    "register_partial_observer_evaluator",
+    "register_partial_observer_evaluator", "partial_observer_witness_component",
+    "register_partial_observer_witness_evaluator", "partial_observer_challenge_partition",
 ]
