@@ -118,3 +118,13 @@ The byte predictor uses illustrative, manually specified probabilities. It is no
 - Retained ExecutionContext source/Ground/Intention binding and delegated observer witness construction to the existing exact partial-observer challenge partition.
 - Added tests for callback compatibility, deterministic IDs, source-bound evidence and candidate/report identity checks.
 - CI validation pending.
+
+
+## 2026-12-21 — Structural Vision finite-Ground bridge
+
+- Added dependency-free conversion from Structural Vision FiniteGroundDocument-shaped objects to TEMP partial-observer systems.
+- Preserved source, Ground, DataGround and LensView identities in a provenance envelope.
+- Added exact rational serialization and refusal of unsupported values rather than lossy float conversion.
+- Added context-gated challenge partition creation that rejects source or Ground revision mismatches.
+- Added tests for conversion, exact provenance, challenge generation and invalid bindings.
+- CI validation pending.
