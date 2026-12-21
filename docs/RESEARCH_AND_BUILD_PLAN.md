@@ -85,7 +85,7 @@ Observer challenge integration: the pair-witness adapter now converts finite obs
 - [x] Verify every independent-oracle run and bind the complete multi-round trace.
 - [ ] Persist in-flight round state through E-CPU's existing committed-operation authority.
 
-Implementation: see COUNTEREXAMPLE_GUIDED_EVOLUTION_V0_1.md. Proposal and challenge generators remain externally supplied; model-generated code is never executed. This is bounded structural search, not a claim of general learning.
+Implementation: see COUNTEREXAMPLE_GUIDED_EVOLUTION_V0_1.md. PR #23 merged; latest CI passed 188 standard-suite tests (7 skipped), seven pinned Intelligent Emulation integration tests, and all demonstrations. Proposal and challenge generators remain externally supplied; model-generated code is never executed. This is bounded structural search, not a claim of general learning.
 
 ## Stage 4 — Prediction-driven refinement without assuming gradients
 - Maintain a held-out stream and a rolling error ledger.
