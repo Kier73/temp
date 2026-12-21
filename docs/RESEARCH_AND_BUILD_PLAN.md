@@ -18,27 +18,24 @@ The strategic measure is not parameter count. It is useful, verified capability 
 
 ## Stages
 
-### Stage 0 — Transparent construction substrate (current)
-- [x] Explicit dense layers and parameter manifests.
+### Stage 0 — Transparent construction substrate
+- [x] Explicit dense and sparse layers and parameter manifests.
 - [x] Deterministic forward execution and known-answer XOR circuit.
 - [x] Canonical content fingerprints.
-- [x] Tests for dimensions, activations, finite values, and identity stability.
-- [x] Explicit variable-order byte-context probabilities with uniform residual mass.
+- [x] Strict artifact serialization, fingerprint-checked loading, and tamper tests.
+- [x] Variable-order byte-context probabilities with uniform residual mass.
 - [x] Sequential bits-per-byte evaluation and byte-predictor tests.
 - [x] CI workflow for tests and executable demonstrations.
-- [x] Immutable model artifact serialization and strict loading.
-- [x] Sparse execution that skips absent connections rather than merely storing zeros.
 
-Exit gate: all tests pass; same manifest yields same fingerprint; known-answer cases pass; probability distributions normalize.
+**Evidence:** CI passed 24 tests for dense/sparse execution, artifacts, and byte prediction. Relational model tests were added subsequently and are awaiting the next CI run.
 
 ### Stage 1 — Model families built without training
-1. **Logic/circuit models:** manually wired Boolean functions, finite-state transitions, reversible transformations.
-2. **Relational models:** typed entities, role bindings, compositional rules, graph traversal and constraint propagation.
+1. **Logic/circuit models:** manually wired Boolean functions, finite-state transitions, reversible transformations. (Dense and sparse XOR examples implemented.)
+2. **Relational models:** typed entities, role bindings, compositional rules, graph traversal and constraint propagation. (Initial Horn-style forward-chaining model implemented; validation pending.)
 3. **Predictive models:** explicit context tables, n-gram/variable-order predictors, hand-specified priors, residual/error models. (Initial byte-context model implemented.)
-4. **Relational models:** typed entities, role bindings, compositional rules, graph traversal and constraint propagation. (Initial Horn-style forward-chaining model implemented.)
-5. **Structural/visual models:** consume typed structural tokens and region relations rather than committing to grayscale-only representations.
-6. **Mathematical models:** compile exact identities, finite-state laws, recurrences, and verified operators into executable components.
-7. **Byte/sequence models:** byte-level prediction and compression experiments with identical corpora and bit/byte accounting.
+4. **Structural/visual models:** consume typed structural tokens and region relations rather than committing to grayscale-only representations.
+5. **Mathematical models:** compile exact identities, finite-state laws, recurrences, and verified operators into executable components.
+6. **Byte/sequence models:** byte-level prediction and compression experiments with identical corpora and bit/byte accounting.
 
 Each family must ship with a minimal model, task fixtures, a reference implementation, metrics, and ablations.
 
@@ -80,11 +77,11 @@ This is search/engineering, not automatically gradient learning. Compare against
 
 ## Immediate next tasks
 
-1. Add immutable artifact serialization and strict loading.
-2. Add sparse edge execution and a declarative graph/circuit model.
-3. Add a relational rule model and a structural-token classifier using typed feature sets.
+1. Add strict relational artifact serialization and typed input/output contracts.
+2. Add a declarative model graph for composing neural, symbolic, and predictive components.
+3. Add structural-token classifiers using provenance-aware feature sets from In-Formation-Space and Structural-Vision.
 4. Add a common benchmark runner with deterministic fixtures and JSON reports.
-5. Add cross-model composition and content-addressed checkpoints.
+5. Add content-addressed evaluation receipts and resumable experiment checkpoints aligned with E-CPU.
 6. Add adversarial tests and independent reference implementations.
 
 ## Research questions
