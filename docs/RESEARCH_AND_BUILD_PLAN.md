@@ -49,7 +49,7 @@ Each family must ship with a minimal model, task fixtures, a reference implement
 - [ ] Add cancellation, parallel scheduling, and resumable execution checkpoints.
 - [ ] Keep numerical execution distinct from symbolic proofs and structural evidence.
 
-**Initial implementation:** see COMPOSITION_ENGINE_V0_1.md. It composes dense/sparse neural, relational, and byte-context model families through explicit adapters. The structural observation adapter extends this graph to source-linked visual evidence. Its CI validation is pending.
+**Initial implementation:** see COMPOSITION_ENGINE_V0_1.md. It composes dense/sparse neural, relational, and byte-context model families through explicit adapters. The structural observation adapter extends this graph to source-linked visual evidence. Active attention and adaptive-token verification are also implemented and validated.
 
 ### Stage 3 — Model synthesis agents
 - **Architect:** proposes candidate structures and parameter assignments.
