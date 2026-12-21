@@ -131,3 +131,11 @@ Partitioned experiment implementation: see PARTITIONED_EXPERIMENTS_V0_1.md. The 
 - No hidden mutation of model weights.
 - No model-generated proof accepted without independent checking.
 - No unbounded agent loop or autonomous promotion without evaluation gates.
+
+### Stage 3.8 — Deterministic mutation recipes
+- [x] Add typed failure signatures using only receipt-supported facts (criticality and missing versus mismatched output).
+- [x] Bind explicit, caller-authored signatures to declarative structural mutation recipes.
+- [x] Emit deterministic candidate IDs and exact parent lineage under recipe and mutation budgets.
+- [x] Preserve the epistemic boundary: signatures are not causal component attribution; independent oracle evaluation remains mandatory.
+
+Implementation: see DETERMINISTIC_MUTATION_RECIPES_V0_1.md. Recipe selection is deterministic and intentionally conservative; no matching recipe yields no proposal.
