@@ -36,6 +36,7 @@ The strategic measure is not parameter count. It is useful, verified capability 
 4. **Structural/visual models:** consume typed structural tokens and region relations rather than committing to grayscale-only representations. (Provenance-preserving Observation-to-facts adapter and relational composition implemented; active-attention adapter now added and awaiting CI.)
 5. **Mathematical models:** compile exact identities, finite-state laws, recurrences, and verified operators into executable components.
 6. **Byte/sequence models:** byte-level prediction and compression experiments with identical corpora and bit/byte accounting.
+7. **Finite observer models:** exact finite transition congruence, intention-specific action alphabets, future-observation quotients and shortest distinguishing witnesses. (Initial exact model implemented; CI pending.)
 
 Each family must ship with a minimal model, task fixtures, a reference implementation, metrics, and ablations.
 
@@ -49,7 +50,7 @@ Each family must ship with a minimal model, task fixtures, a reference implement
 - [ ] Add cancellation, parallel scheduling, and resumable execution checkpoints.
 - [ ] Keep numerical execution distinct from symbolic proofs and structural evidence.
 
-**Initial implementation:** see COMPOSITION_ENGINE_V0_1.md. It composes dense/sparse neural, relational, and byte-context model families through explicit adapters. The structural observation adapter extends this graph to source-linked visual evidence. Active attention and adaptive-token verification are also implemented and validated.
+**Initial implementation:** see COMPOSITION_ENGINE_V0_1.md. It composes dense/sparse neural, relational, and byte-context model families through explicit adapters. The structural observation adapter extends this graph to source-linked visual evidence. Active attention and adaptive-token verification are also implemented and validated. The finite-observer quotient is the next exact mathematical model and is awaiting CI.
 
 ### Stage 3 — Model synthesis agents
 - **Architect:** proposes candidate structures and parameter assignments.

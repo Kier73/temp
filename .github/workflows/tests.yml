@@ -24,3 +24,4 @@ jobs:
           python -m examples.structural_observation_graph
           python -m examples.structural_active_observer
           python -m examples.adaptive_token_reasoner
+          python -m examples.finite_observer_intentions
