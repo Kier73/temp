@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 
-from .network import Layer, ManualNetwork, NetworkError
+from .network import Layer, ManualNetwork, NetworkError, SparseLayer
 
 
 class ArtifactError(ValueError):
@@ -37,15 +37,33 @@ def deserialize_network(payload: bytes) -> ManualNetwork:
             raise ArtifactError("unsupported model schema")
         layers = []
         for item in spec["layers"]:
-            if set(item) != {"weights", "biases", "activation"}:
-                raise ArtifactError("unexpected layer fields")
-            layers.append(
-                Layer(
-                    weights=tuple(tuple(float(v) for v in row) for row in item["weights"]),
-                    biases=tuple(float(v) for v in item["biases"]),
-                    activation=item["activation"],
+            kind = item.get("kind", "dense")
+            if kind == "sparse":
+                if set(item) != {"kind", "input_size", "connections", "biases", "activation"}:
+                    raise ArtifactError("unexpected sparse-layer fields")
+                layers.append(
+                    SparseLayer(
+                        input_size=int(item["input_size"]),
+                        connections=tuple(
+                            tuple((int(index), float(weight)) for index, weight in row)
+                            for row in item["connections"]
+                        ),
+                        biases=tuple(float(v) for v in item["biases"]),
+                        activation=item["activation"],
+                    )
                 )
-            )
+            elif kind == "dense":
+                if set(item) != {"weights", "biases", "activation"}:
+                    raise ArtifactError("unexpected dense-layer fields")
+                layers.append(
+                    Layer(
+                        weights=tuple(tuple(float(v) for v in row) for row in item["weights"]),
+                        biases=tuple(float(v) for v in item["biases"]),
+                        activation=item["activation"],
+                    )
+                )
+            else:
+                raise ArtifactError(f"unsupported layer kind: {kind}")
         model = ManualNetwork(
             input_size=int(spec["input_size"]),
             layers=tuple(layers),
