@@ -18,7 +18,7 @@ SCHEMA = "tempsynth.model-graph.v1"
 ARTIFACT_SCHEMA = "tempsynth.model-graph-artifact.v1"
 _NAME = re.compile(r"[A-Za-z][A-Za-z0-9_.:-]{0,127}\Z")
 _VALUE_TYPES = {"json", "number", "number_vector", "text", "boolean", "facts"}
-_VERSION = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.+-]{0,63}\\Z")
+_VERSION = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.+-]{0,63}\Z")
 
 
 class CompositionError(ValueError):
