@@ -57,3 +57,17 @@ __all__ += ["ConfigMutation", "SearchError", "enumerate_candidates"]
 from .ecpu_bridge import ECPUBridgeExportError, export_neural_graph
 
 __all__ += ["ECPUBridgeExportError", "export_neural_graph"]
+
+from .emulation_bridge import (
+    EVALUATOR_ID as EMULATION_GENOME_EVALUATOR_ID,
+    GENOME_SCHEMA as EMULATION_GENOME_SCHEMA,
+    RESULT_SCHEMA as EMULATION_GENOME_RESULT_SCHEMA,
+    EmulationGenomeBridgeError, emulation_genome_component,
+    register_emulation_genome_evaluator,
+)
+
+__all__ += [
+    "EMULATION_GENOME_EVALUATOR_ID", "EMULATION_GENOME_SCHEMA",
+    "EMULATION_GENOME_RESULT_SCHEMA", "EmulationGenomeBridgeError",
+    "emulation_genome_component", "register_emulation_genome_evaluator",
+]

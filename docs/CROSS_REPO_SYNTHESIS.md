@@ -54,6 +54,10 @@ The new tempsynth.search module enumerates finite Cartesian grids of explicitly 
 
 TEMP now exports ModelGraph artifacts into the IFS Neural Graph IR consumed by E-CPU's neural_graph_bridge. This reuses E-CPU's content-addressed ComputationNode and NavigableComputationDAG for dependency scheduling while preserving the distinction that DAG projection does not perform model arithmetic. The exporter pins source provenance and labels its verification as structural-only. CI checks the actual E-CPU bridge at a fixed commit. See TEMP's ECpu Neural Graph bridge document.
 
+## TEMP and Intelligent Emulation Genome interoperability
+
+TEMP now wraps Intelligent Emulation's data-only EmulationGenome schema as a ModelGraph component. Intelligent Emulation retains ownership of its primitive language, invariant semantics and trusted interpreter; TEMP injects those trusted callbacks through its evaluator registry and verifies the Genome identity and receipt chain. CI exercises the actual pinned IE interpreter, including committed and invariant-rejected transitions. This avoids copying or silently forking Genome semantics. See INTELLIGENT_EMULATION_GENOME_BRIDGE_V0_1.md.
+
 ## Shared architectural invariant
 
 **Proposal is not admission.** A generator or agent proposes a model; a deterministic builder validates the schema; an independent verifier checks semantics and invariants; an evaluator measures task performance; a curator applies promotion policy. Each stage emits a distinct record.

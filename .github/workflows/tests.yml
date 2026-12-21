@@ -18,10 +18,20 @@ jobs:
           repository: Kier73/E-CPU
           ref: f01dcd0f1969c51b86b7955f16d9e6778ee59fc0
           path: E-CPU
+      - name: Checkout Intelligent Emulation at pinned revision
+        uses: actions/checkout@v4
+        with:
+          repository: Kier73/Intelligent-Emulation
+          ref: 5ec16a05e0b0536609f05f8a75e0d945a72691b2
+          path: Intelligent-Emulation
       - name: Run standard-library test suite
         env:
           PYTHONPATH: ${{ github.workspace }}/E-CPU
         run: python -m unittest discover -s tests -v
+      - name: Run Intelligent Emulation Genome interoperability tests
+        env:
+          PYTHONPATH: ${{ github.workspace }}/E-CPU:${{ github.workspace }}/Intelligent-Emulation
+        run: python -m unittest discover -s tests -p test_emulation_bridge.py -v
       - name: Run model demonstrations
         run: |
           python -m examples.manual_xor
