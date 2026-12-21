@@ -45,7 +45,7 @@ The byte predictor uses illustrative, manually specified probabilities. It is no
 
 - Added tempsynth.ecpu_bridge.export_neural_graph to map typed ModelGraph components, evaluator identities, configuration, component fingerprints, ports and edges into In-Formation-Space Neural Graph IR.
 - Export requires a pinned source repository and exact Git commit SHA. The emitted verification claim is structural-only; no semantic correctness or execution authority is implied.
-- Added integration tests against E-CPU mailcpu.neural_graph_bridge.compile_neural_graph_dag at pinned E-CPU revision f01dcd0f1969c51b86b7955f16d9e6778ee59fc0. CI validation pending.
+- Added integration tests against E-CPU mailcpu.neural_graph_bridge.compile_neural_graph_dag at pinned E-CPU revision f01dcd0f1969c51b86b7955f16d9e6778ee59fc0. CI passed 139 distinct tests across the standard suite and separately isolated Intelligent Emulation integration tests; all demonstrations passed; PR #17 merged.
 
 
 ## 2026-12-21 — Intelligent Emulation Genome adapter
