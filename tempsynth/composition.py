@@ -613,15 +613,27 @@ class ExecutionCheckpoint:
         if not isinstance(self.receipts, (tuple, list)):
             raise CompositionError("checkpoint receipts must be a sequence")
         receipts = tuple(self.receipts)
+        if any(not isinstance(receipt, ComponentReceipt) for receipt in receipts):
+            raise CompositionError("checkpoint contains an invalid receipt")
         receipt_ids = [receipt.component_id for receipt in receipts]
         if len(receipt_ids) != len(set(receipt_ids)) or set(receipt_ids) != set(outputs):
             raise CompositionError("checkpoint outputs and receipt IDs must match exactly")
         for receipt in receipts:
-            if not isinstance(receipt, ComponentReceipt):
-                raise CompositionError("checkpoint contains an invalid receipt")
+            _name(receipt.component_id, "receipt component ID")
+            _name(receipt.evaluator_id, "receipt evaluator ID")
+            _version(receipt.evaluator_version)
+            for field_name in ("component_fingerprint", "input_digest", "output_digest"):
+                value = getattr(receipt, field_name)
+                if not isinstance(value, str) or re.fullmatch(r"[0-9a-f]{64}\\Z", value) is None:
+                    raise CompositionError(f"receipt {field_name} must be lowercase SHA-256 hex")
             if receipt.context_digest != self.context_digest:
                 raise CompositionError("checkpoint receipt context mismatch")
-            if digest(outputs[receipt.component_id]) != receipt.output_digest:
+            _validate_json(receipt.output)
+            if (
+                digest(outputs[receipt.component_id]) != receipt.output_digest
+                or digest(receipt.output) != receipt.output_digest
+                or canonical_bytes(outputs[receipt.component_id]) != canonical_bytes(receipt.output)
+            ):
                 raise CompositionError("checkpoint output does not match receipt digest")
         object.__setattr__(self, "outputs", outputs)
         object.__setattr__(self, "receipts", receipts)
