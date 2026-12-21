@@ -77,6 +77,16 @@ Initial implementation: see MODEL_SYNTHESIS_LAB_V0_1.md. v0.1 evaluates explicit
 
 Observer challenge integration: the pair-witness adapter now converts finite observer distinctions into critical, source-bound ExperimentCases. A separately implemented pair-BFS reference is used in regression to verify the component; the external oracle remains independent and caller-supplied. See PARTIAL_ACTION_OBSERVER_V0_1.md.
 
+### Stage 3.7 — Counterexample-guided structural evolution
+- [x] Orchestrate bounded rounds of declarative candidate proposals.
+- [x] Preserve failed cases as digest-bound counterexample records.
+- [x] Require exact parent graph lineage for every evolved child.
+- [x] Expand subsequent rounds with fresh adversarial challenge cases.
+- [x] Verify every independent-oracle run and bind the complete multi-round trace.
+- [ ] Persist in-flight round state through E-CPU's existing committed-operation authority.
+
+Implementation: see COUNTEREXAMPLE_GUIDED_EVOLUTION_V0_1.md. Proposal and challenge generators remain externally supplied; model-generated code is never executed. This is bounded structural search, not a claim of general learning.
+
 ## Stage 4 — Prediction-driven refinement without assuming gradients
 - Maintain a held-out stream and a rolling error ledger.
 - Attribute errors to components and contexts.
