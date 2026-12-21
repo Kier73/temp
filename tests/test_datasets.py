@@ -119,6 +119,18 @@ class PartitionedDatasetTests(unittest.TestCase):
                 )),
             )
 
+    def test_rejects_partition_without_source_provenance(self):
+        original = context("train")
+        unbound = ExecutionContext(
+            source_refs=(), ground=original.ground, intention=original.intention,
+            resource_budget=original.resource_budget,
+        )
+        with self.assertRaises(DatasetError):
+            DatasetPartition(
+                "unbound", "train", unbound,
+                (ExperimentCase("case", {"predict": {"x": 1}}),),
+            )
+
     def test_requires_same_ground_across_partitions(self):
         changed = ExecutionContext(
             source_refs=context("validation").source_refs,
