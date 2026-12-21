@@ -16,6 +16,7 @@ The initial implementation provides:
 - A manually authored variable-order byte-context probability model.
 - A compositional relational rule model with deterministic forward chaining and derivation traces.
 - A typed, bounded model-composition DAG with strict artifacts, versioned evaluators, and per-component content-addressed receipts.
+- A provenance-preserving Structural Vision observation tokenizer that composes directly with relational inference.
 - Sequential bits-per-byte evaluation with uniform residual probability mass.
 - Tests for behavior, dimensions, activations, normalization, finite values, and identity stability.
 - GitHub Actions CI for tests and executable demonstrations.
