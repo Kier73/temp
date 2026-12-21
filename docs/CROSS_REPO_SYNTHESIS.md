@@ -83,3 +83,8 @@ TEMP ExecutionCheckpoint values can now be projected into E-CPU's content-addres
 - [Virtual-Layer-Observer](https://github.com/Kier73/Virtual-Layer-Observer)
 - [Algosolve](https://github.com/Kier73/Algosolve)
 - [formal-math](https://github.com/Kier73/math)
+
+
+## Structural evolution and held-out evaluation
+
+TEMP now has bounded declarative add/remove/rewire architecture operators with parent lineage and a measured eight-objective Pareto frontier. Runtime measurements carry environment/method identity; missing measurements are excluded. A separate partitioned evaluator binds train, validation and challenge sets to source/Ground/Intention identities, rejects exact cross-split duplicates, and allows only validation + challenge to gate admission. See STRUCTURAL_MODEL_EVOLUTION_V0_1.md and PARTITIONED_EXPERIMENTS_V0_1.md.
