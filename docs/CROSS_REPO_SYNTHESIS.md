@@ -88,3 +88,8 @@ TEMP ExecutionCheckpoint values can now be projected into E-CPU's content-addres
 ## Structural evolution and held-out evaluation
 
 TEMP now has bounded declarative add/remove/rewire architecture operators with parent lineage and a measured eight-objective Pareto frontier. Runtime measurements carry environment/method identity; missing measurements are excluded. A separate partitioned evaluator binds train, validation and challenge sets to source/Ground/Intention identities, rejects exact cross-split duplicates, and allows only validation + challenge to gate admission. See STRUCTURAL_MODEL_EVOLUTION_V0_1.md and PARTITIONED_EXPERIMENTS_V0_1.md.
+
+
+## Partial-action observer transfer from In-Formation-Space PIX-013
+
+TEMP now represents state-dependent action availability explicitly. The exact quotient includes enabled-action sets, and candidate actions are restricted to the intersection of actions admitted by all surviving hypotheses. Shortest witnesses can identify either a changed observation or an enabledness difference. The PIX-013-inspired finite fixture requires reveal then step to distinguish present-target direction, while absent-target direction remains unresolved. See PARTIAL_ACTION_OBSERVER_V0_1.md. This is a model of admitted actions, not an action executor or authority system.
