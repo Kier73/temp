@@ -39,3 +39,10 @@ The byte predictor uses illustrative, manually specified probabilities. It is no
 - Search cardinality is computed before generation; oversized grids are rejected rather than silently truncated or partially explored.
 - Expanded the synthesis demonstration to generate affine candidates from a declared scale grid, then submit the complete candidate set to the independent-oracle Curator pipeline.
 - Added 11 tests for complete enumeration, determinism, parent lineage, artifact round trips, invalid dimensions/values and budget rejection. CI validation pending.
+
+
+## 2026-12-21 — E-CPU Neural Graph interoperability
+
+- Added tempsynth.ecpu_bridge.export_neural_graph to map typed ModelGraph components, evaluator identities, configuration, component fingerprints, ports and edges into In-Formation-Space Neural Graph IR.
+- Export requires a pinned source repository and exact Git commit SHA. The emitted verification claim is structural-only; no semantic correctness or execution authority is implied.
+- Added integration tests against E-CPU mailcpu.neural_graph_bridge.compile_neural_graph_dag at pinned E-CPU revision f01dcd0f1969c51b86b7955f16d9e6778ee59fc0. CI validation pending.

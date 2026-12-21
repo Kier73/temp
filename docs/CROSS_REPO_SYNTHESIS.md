@@ -50,6 +50,10 @@ The first tempsynth.synthesis implementation now makes the proposal/admission bo
 
 The new tempsynth.search module enumerates finite Cartesian grids of explicitly declared component configuration values. This is intentionally narrower than the inverse architecture search in E-CPU IPS-002, which searches a finite relation palette and keeps hypothetical construction separate from native route qualification. TEMP likewise treats generated candidates as proposals only; execution and promotion remain separate gates. Intelligent Emulation's EmulationGenome offers a complementary data-only, allow-listed primitive language with declarative invariants; a future adapter should preserve its schema and use the IE interpreter as an independent reference rather than copy semantics casually. V.I.P's fixed-point certification and Merkle provenance provide a future model-genome verification target, not a reason to pretend TEMP's current float-capable graph format is zero-float certified.
 
+## TEMP to E-CPU graph interoperability
+
+TEMP now exports ModelGraph artifacts into the IFS Neural Graph IR consumed by E-CPU's neural_graph_bridge. This reuses E-CPU's content-addressed ComputationNode and NavigableComputationDAG for dependency scheduling while preserving the distinction that DAG projection does not perform model arithmetic. The exporter pins source provenance and labels its verification as structural-only. CI checks the actual E-CPU bridge at a fixed commit. See TEMP's ECpu Neural Graph bridge document.
+
 ## Shared architectural invariant
 
 **Proposal is not admission.** A generator or agent proposes a model; a deterministic builder validates the schema; an independent verifier checks semantics and invariants; an evaluator measures task performance; a curator applies promotion policy. Each stage emits a distinct record.

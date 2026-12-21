@@ -24,6 +24,7 @@ The initial implementation provides:
 - Content-addressed execution checkpoints that resume committed graph components without re-running their evaluators.
 - A deterministic model-synthesis laboratory separating Architect, Builder, Adversary, Verifier, Evaluator and Curator roles, with independent-oracle case receipts and explicit promotion gates.
 - Bounded Cartesian-grid search over explicitly declared component configuration values, with deterministic candidate identities, parent lineage and hard enumeration budgets.
+- A provenance-pinned exporter from TEMP ModelGraph to the In-Formation-Space Neural Graph IR, tested against E-CPU's actual DAG projection at a pinned source revision.
 - Sequential bits-per-byte evaluation with uniform residual probability mass.
 - Tests for behavior, dimensions, activations, normalization, finite values, and identity stability.
 - GitHub Actions CI for tests and executable demonstrations.

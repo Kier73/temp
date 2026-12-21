@@ -53,3 +53,7 @@ __all__ += [
 from .search import ConfigMutation, SearchError, enumerate_candidates
 
 __all__ += ["ConfigMutation", "SearchError", "enumerate_candidates"]
+
+from .ecpu_bridge import ECPUBridgeExportError, export_neural_graph
+
+__all__ += ["ECPUBridgeExportError", "export_neural_graph"]
