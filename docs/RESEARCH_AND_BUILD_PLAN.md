@@ -67,11 +67,14 @@ Each family must ship with a minimal model, task fixtures, a reference implement
 - [x] Evaluator: exact weighted accuracy in integer ppm, critical failures, component count, result bytes and per-case receipts.
 - [x] Curator: deterministic policy gates and ranking; promotion is report-level only.
 - [ ] Domain analyst: typed invariant/operator libraries and domain-specific candidate constraints.
-- [ ] Automatic bounded architecture mutation and candidate enumeration.
+- [x] Automatic bounded architecture mutation over explicit component add/remove/rewire operators, with parent fingerprints and graph validation.
+- [x] Exact multi-objective Pareto frontier over accuracy, graph complexity, artifact size, measured latency, peak memory, information retention and recovery cost; missing measurements remain excluded.
 
-Initial implementation: see MODEL_SYNTHESIS_LAB_V0_1.md. v0.1 evaluates explicit graph proposals and bounded, researcher-declared configuration grids; it does not train or generate candidate code. Candidate code is never imported or executed from artifacts. CI validation is pending.
+Initial implementation: see MODEL_SYNTHESIS_LAB_V0_1.md. v0.1 evaluates explicit graph proposals and bounded, researcher-declared configuration grids; structural evolution v0.1 adds explicit component-add, terminal-component-remove and edge-rewire operators. Pareto analysis uses independent-oracle reports and separately supplied resource measurements. It does not train or generate candidate code. Candidate code is never imported or executed from artifacts.
 
-### Stage 4 — Prediction-driven refinement without assuming gradients
+#Structural evolution implementation: see STRUCTURAL_MODEL_EVOLUTION_V0_1.md. The first operator set is one-step and declarative; resource measurements are not inferred or fabricated. Missing measurement records exclude candidates from the frontier.
+
+## Stage 4 — Prediction-driven refinement without assuming gradients
 - Maintain a held-out stream and a rolling error ledger.
 - Attribute errors to components and contexts.
 - Generate bounded candidate edits: rule addition, weight change, topology change, expert routing, or memory update.
@@ -92,7 +95,7 @@ This is search/engineering, not automatically gradient learning. Compare against
 
 1. [x] Add bounded Cartesian-grid candidate mutations over explicitly declared component configuration values; reject over-budget spaces before enumeration.
 2. Add separate train/validation/challenge partitions with dataset and source digests.
-3. Add exact benchmark receipts and Pareto metrics for accuracy, graph complexity, memory and measured latency.
+3. [x] Add exact benchmark receipts and a Pareto frontier over accuracy, graph complexity, artifact size, measured latency, peak memory, information retention and recovery cost. Resource measurements remain external and provenance-bound.
 4. Integrate E-CPU's existing committed-operation ledger for durable, replay-safe experiment recovery rather than creating a competing authority ledger.
 5. Build independent reference adapters from Intelligent Emulation and finite Ground models.
 6. Compile verified mathematical operators and vDNA-style declarative genomes into inspectable graph artifacts.
