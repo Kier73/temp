@@ -10,6 +10,7 @@
 - Added unit tests and a GitHub Actions workflow.
 - Added the research roadmap and cross-repository synthesis notes.
 - Added true sparse-layer execution, dense/sparse behavioral parity, and sparse artifact round-trip tests.
+- Added a deterministic relational rule engine with variable unification, fixed-point inference, bounded rounds, and derivation traces.
 
 ### Evidence status
 
