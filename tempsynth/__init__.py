@@ -121,3 +121,13 @@ __all__ += [
     "partial_observer_witness_component", "register_partial_observer_witness_evaluator",
     "partial_observer_challenge_partition",
 ]
+
+from .cegis import (
+    CEGISError, CEGISRun, Counterexample, CounterexampleGuidedEvolution,
+    EvolutionRound,
+)
+
+__all__ += [
+    "CEGISError", "CEGISRun", "Counterexample",
+    "CounterexampleGuidedEvolution", "EvolutionRound",
+]
