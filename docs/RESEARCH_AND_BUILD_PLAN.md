@@ -48,9 +48,10 @@ Each family must ship with a minimal model, task fixtures, a reference implement
 - [x] Strictly serialize and fingerprint-check graph artifacts.
 - [ ] Add lazy evaluation and memoization keyed by exact input and model identity.
 - [ ] Add cancellation, parallel scheduling, and resumable execution checkpoints.
+- [x] Bind graph runs to explicit source, Ground, Intention and resource-budget context identities.
 - [ ] Keep numerical execution distinct from symbolic proofs and structural evidence.
 
-**Initial implementation:** see COMPOSITION_ENGINE_V0_1.md. It composes dense/sparse neural, relational, and byte-context model families through explicit adapters. The structural observation adapter extends this graph to source-linked visual evidence. Active attention and adaptive-token verification are also implemented and validated. The finite-observer quotient is the next exact mathematical model and is awaiting CI.
+**Initial implementation:** see COMPOSITION_ENGINE_V0_1.md. It composes dense/sparse neural, relational, and byte-context model families through explicit adapters. The structural observation adapter extends this graph to source-linked visual evidence. Active attention and adaptive-token verification are implemented and validated. The finite-observer quotient is implemented and validated. Execution-context binding now attaches source/Ground/Intention identity to component receipts; CI pending.
 
 ### Stage 3 — Model synthesis agents
 - **Architect:** proposes candidate structures and parameter assignments.

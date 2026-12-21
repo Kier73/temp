@@ -74,6 +74,12 @@ def _version(value: str) -> str:
     return value
 
 
+def _nonempty_text(value: Any, label: str) -> str:
+    if not isinstance(value, str) or not value:
+        raise CompositionError(f"{label} must be non-empty text")
+    return value
+
+
 @dataclass(frozen=True, order=True)
 class Port:
     name: str
@@ -150,6 +156,103 @@ class Connection:
             "target_component": self.target_component,
             "target_port": self.target_port,
         }
+
+
+@dataclass(frozen=True)
+class ExecutionContext:
+    """Source, Ground, Intention and resource identities for one graph run."""
+
+    source_refs: tuple[Mapping[str, Any], ...]
+    ground: Mapping[str, Any]
+    intention: Mapping[str, Any]
+    resource_budget: Mapping[str, Any]
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.source_refs, (tuple, list)):
+            raise CompositionError("source_refs must be a sequence")
+        sources = []
+        seen = set()
+        for source in self.source_refs:
+            if not isinstance(source, Mapping) or set(source) != {
+                "source_id", "revision", "digest", "scope", "provenance"
+            }:
+                raise CompositionError("source reference fields do not match v1 contract")
+            source_id = _nonempty_text(source["source_id"], "source_id")
+            if source_id in seen:
+                raise CompositionError("source reference IDs must be unique")
+            seen.add(source_id)
+            revision = source["revision"]
+            if not isinstance(revision, int) or isinstance(revision, bool) or revision < 0:
+                raise CompositionError("source revision must be a non-negative integer")
+            if not isinstance(source["digest"], str) or re.fullmatch(r"[0-9a-f]{64}\Z", source["digest"]) is None:
+                raise CompositionError("source digest must be lowercase SHA-256 hex")
+            _nonempty_text(source["scope"], "source scope")
+            _nonempty_text(source["provenance"], "source provenance")
+            sources.append(dict(source))
+        sources.sort(key=lambda item: item["source_id"])
+
+        if not isinstance(self.ground, Mapping) or set(self.ground) != {
+            "ground_id", "revision", "digest"
+        }:
+            raise CompositionError("Ground fields do not match v1 contract")
+        _nonempty_text(self.ground["ground_id"], "ground_id")
+        if not isinstance(self.ground["revision"], int) or isinstance(self.ground["revision"], bool) or self.ground["revision"] < 0:
+            raise CompositionError("Ground revision must be a non-negative integer")
+        if not isinstance(self.ground["digest"], str) or re.fullmatch(r"[0-9a-f]{64}\Z", self.ground["digest"]) is None:
+            raise CompositionError("Ground digest must be lowercase SHA-256 hex")
+
+        if not isinstance(self.intention, Mapping) or set(self.intention) != {
+            "intention_id", "revision", "task", "actions", "required_predicates"
+        }:
+            raise CompositionError("Intention fields do not match v1 contract")
+        _nonempty_text(self.intention["intention_id"], "intention_id")
+        if not isinstance(self.intention["revision"], int) or isinstance(self.intention["revision"], bool) or self.intention["revision"] < 0:
+            raise CompositionError("Intention revision must be a non-negative integer")
+        _nonempty_text(self.intention["task"], "intention task")
+        for field_name in ("actions", "required_predicates"):
+            values = self.intention[field_name]
+            if not isinstance(values, (tuple, list)) or any(not isinstance(value, str) or not value for value in values):
+                raise CompositionError(f"Intention {field_name} must be an array of non-empty strings")
+            if len(values) != len(set(values)):
+                raise CompositionError(f"Intention {field_name} must not contain duplicates")
+
+        if not isinstance(self.resource_budget, Mapping) or set(self.resource_budget) != {"max_result_bytes"}:
+            raise CompositionError("resource budget fields do not match v1 contract")
+        limit = self.resource_budget["max_result_bytes"]
+        if not isinstance(limit, int) or isinstance(limit, bool) or limit < 1:
+            raise CompositionError("max_result_bytes must be a positive integer")
+
+        normalized = {
+            "schema": "tempsynth.execution-context.v1",
+            "source_refs": sources,
+            "ground": dict(self.ground),
+            "intention": {
+                "intention_id": self.intention["intention_id"],
+                "revision": self.intention["revision"],
+                "task": self.intention["task"],
+                "actions": sorted(self.intention["actions"]),
+                "required_predicates": sorted(self.intention["required_predicates"]),
+            },
+            "resource_budget": dict(self.resource_budget),
+        }
+        canonical_bytes(normalized)
+        object.__setattr__(self, "source_refs", tuple(sources))
+        object.__setattr__(self, "ground", normalized["ground"])
+        object.__setattr__(self, "intention", normalized["intention"])
+        object.__setattr__(self, "resource_budget", normalized["resource_budget"])
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "schema": "tempsynth.execution-context.v1",
+            "source_refs": [dict(source) for source in self.source_refs],
+            "ground": dict(self.ground),
+            "intention": dict(self.intention),
+            "resource_budget": dict(self.resource_budget),
+        }
+
+    @property
+    def fingerprint(self) -> str:
+        return digest(self.to_dict())
 
 
 class ModelGraph:
@@ -296,11 +399,17 @@ class ModelGraph:
         evaluators: "EvaluatorRegistry",
         *,
         max_result_bytes: int = 1_000_000,
+        context: ExecutionContext | None = None,
     ) -> "GraphExecution":
+        if context is not None and not isinstance(context, ExecutionContext):
+            raise CompositionError("context must be an ExecutionContext or null")
         if not isinstance(external_inputs, Mapping):
             raise CompositionError("external_inputs must be an object")
         if not isinstance(max_result_bytes, int) or isinstance(max_result_bytes, bool) or max_result_bytes < 1:
             raise CompositionError("max_result_bytes must be positive")
+        if context is not None:
+            max_result_bytes = min(max_result_bytes, context.resource_budget["max_result_bytes"])
+        context_digest = context.fingerprint if context is not None else None
         unknown_nodes = set(external_inputs) - set(self._by_id)
         if unknown_nodes:
             raise CompositionError("external inputs reference unknown components")
@@ -343,12 +452,15 @@ class ModelGraph:
                 component_fingerprint=component.fingerprint,
                 evaluator_id=component.evaluator_id,
                 evaluator_version=component.evaluator_version,
+                context_digest=context_digest,
                 input_digest=input_digest,
                 output_digest=digest(output),
                 output=values[component_id],
             ))
         return GraphExecution(
             graph_fingerprint=self.fingerprint,
+            context_digest=context_digest,
+            context=context.to_dict() if context is not None else None,
             outputs=values,
             receipts=tuple(receipts),
             result_bytes=total_bytes,
@@ -404,6 +516,7 @@ class ComponentReceipt:
     component_fingerprint: str
     evaluator_id: str
     evaluator_version: str
+    context_digest: str | None
     input_digest: str
     output_digest: str
     output: Any
@@ -414,6 +527,7 @@ class ComponentReceipt:
             "component_fingerprint": self.component_fingerprint,
             "evaluator_id": self.evaluator_id,
             "evaluator_version": self.evaluator_version,
+            "context_digest": self.context_digest,
             "input_digest": self.input_digest,
             "output_digest": self.output_digest,
             "output": self.output,
@@ -423,6 +537,8 @@ class ComponentReceipt:
 @dataclass(frozen=True)
 class GraphExecution:
     graph_fingerprint: str
+    context_digest: str | None
+    context: Mapping[str, Any] | None
     outputs: Mapping[str, Any]
     receipts: tuple[ComponentReceipt, ...]
     result_bytes: int
@@ -431,6 +547,8 @@ class GraphExecution:
         return {
             "schema": "tempsynth.graph-execution.v1",
             "graph_fingerprint": self.graph_fingerprint,
+            "context_digest": self.context_digest,
+            "context": dict(self.context) if self.context is not None else None,
             "outputs": dict(self.outputs),
             "receipts": [receipt.to_dict() for receipt in self.receipts],
             "result_bytes": self.result_bytes,
