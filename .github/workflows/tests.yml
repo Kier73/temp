@@ -46,3 +46,4 @@ jobs:
           python -m examples.resumable_model_graph
           python -m examples.synthesis_lab
           python -m examples.structural_evolution
+          python -m examples.partitioned_evaluation
