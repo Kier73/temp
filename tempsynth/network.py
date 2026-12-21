@@ -30,7 +30,7 @@ def _activate(name: str, value: float) -> float:
 
 @dataclass(frozen=True)
 class Layer:
-    """A fully specified layer; weights are rows (outputs) by columns (inputs)."""
+    """A dense layer; weights are rows (outputs) by columns (inputs)."""
 
     weights: tuple[tuple[float, ...], ...]
     biases: tuple[float, ...]
@@ -58,6 +58,14 @@ class Layer:
     def output_size(self) -> int:
         return len(self.weights)
 
+    @property
+    def parameter_count(self) -> int:
+        return sum(len(row) for row in self.weights) + len(self.biases)
+
+    @property
+    def nonzero_weight_count(self) -> int:
+        return sum(1 for row in self.weights for weight in row if weight != 0.0)
+
     def run(self, inputs: Sequence[float]) -> tuple[float, ...]:
         if len(inputs) != self.input_size:
             raise NetworkError(
@@ -78,11 +86,80 @@ class Layer:
 
 
 @dataclass(frozen=True)
-class ManualNetwork:
-    """A sequential composition of explicitly parameterized layers."""
+class SparseLayer:
+    """A sparse layer storing only declared non-zero input connections.
+
+    Each output row contains (input_index, weight) pairs. Missing connections
+    contribute exactly zero. Duplicate indices and explicit zero weights are
+    rejected so the representation has one canonical sparse form.
+    """
 
     input_size: int
-    layers: tuple[Layer, ...]
+    connections: tuple[tuple[tuple[int, float], ...], ...]
+    biases: tuple[float, ...]
+    activation: str = "linear"
+
+    def __post_init__(self) -> None:
+        if self.input_size < 1 or not self.connections or not self.biases:
+            raise NetworkError("sparse layer dimensions must be positive")
+        if len(self.connections) != len(self.biases):
+            raise NetworkError("one bias is required per output")
+        if self.activation not in {"linear", "relu", "step", "tanh"}:
+            raise NetworkError(f"unsupported activation: {self.activation}")
+        if not all(math.isfinite(float(v)) for v in self.biases):
+            raise NetworkError("biases must be finite")
+        for row in self.connections:
+            indices = [index for index, _ in row]
+            if len(indices) != len(set(indices)):
+                raise NetworkError("duplicate sparse input index")
+            for index, weight in row:
+                if not 0 <= index < self.input_size:
+                    raise NetworkError("sparse input index out of range")
+                if not math.isfinite(float(weight)) or weight == 0.0:
+                    raise NetworkError("sparse weights must be finite and non-zero")
+
+    @property
+    def output_size(self) -> int:
+        return len(self.connections)
+
+    @property
+    def parameter_count(self) -> int:
+        return sum(len(row) for row in self.connections) + len(self.biases)
+
+    @property
+    def nonzero_weight_count(self) -> int:
+        return sum(len(row) for row in self.connections)
+
+    def run(self, inputs: Sequence[float]) -> tuple[float, ...]:
+        if len(inputs) != self.input_size:
+            raise NetworkError(
+                f"expected {self.input_size} inputs, received {len(inputs)}"
+            )
+        outputs = []
+        for row, bias in zip(self.connections, self.biases):
+            total = math.fsum(weight * float(inputs[index]) for index, weight in row)
+            outputs.append(_activate(self.activation, total + bias))
+        return tuple(outputs)
+
+    def manifest(self) -> dict:
+        return {
+            "kind": "sparse",
+            "input_size": self.input_size,
+            "connections": [
+                [[index, weight] for index, weight in row]
+                for row in self.connections
+            ],
+            "biases": list(self.biases),
+            "activation": self.activation,
+        }
+
+
+@dataclass(frozen=True)
+class ManualNetwork:
+    """A sequential composition of explicitly parameterized dense/sparse layers."""
+
+    input_size: int
+    layers: tuple[Layer | SparseLayer, ...]
     name: str = "manual-network"
 
     def __post_init__(self) -> None:
@@ -106,16 +183,11 @@ class ManualNetwork:
 
     @property
     def parameter_count(self) -> int:
-        return sum(len(row) for layer in self.layers for row in layer.weights) + sum(
-            len(layer.biases) for layer in self.layers
-        )
+        return sum(layer.parameter_count for layer in self.layers)
 
     @property
     def nonzero_weight_count(self) -> int:
-        return sum(
-            1 for layer in self.layers for row in layer.weights for weight in row
-            if weight != 0.0
-        )
+        return sum(layer.nonzero_weight_count for layer in self.layers)
 
     def run(self, inputs: Iterable[float]) -> tuple[float, ...]:
         values = tuple(float(x) for x in inputs)
