@@ -12,7 +12,9 @@ The initial implementation provides:
 - Canonical model manifests and SHA-256 architecture/parameter fingerprints.
 - Strict, deterministic JSON artifact serialization with fingerprint-checked loading.
 - A manually wired dense and sparse XOR circuit as a known-answer demonstration.
+- A relational taxonomy model that composes transitivity and property inheritance.
 - A manually authored variable-order byte-context probability model.
+- A compositional relational rule model with deterministic forward chaining and derivation traces.
 - Sequential bits-per-byte evaluation with uniform residual probability mass.
 - Tests for behavior, dimensions, activations, normalization, finite values, and identity stability.
 - GitHub Actions CI for tests and executable demonstrations.
