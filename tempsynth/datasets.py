@@ -32,6 +32,8 @@ class DatasetPartition:
             raise DatasetError(f"purpose must be one of {_PURPOSES}")
         if not isinstance(self.context, ExecutionContext):
             raise DatasetError("partition requires a source/Ground/Intention ExecutionContext")
+        if not self.context.source_refs:
+            raise DatasetError("each partition must bind at least one immutable source reference")
         if not isinstance(self.cases, (tuple, list)) or not self.cases:
             raise DatasetError("each partition must contain at least one case")
         if any(not isinstance(case, ExperimentCase) for case in self.cases):
