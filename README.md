@@ -18,6 +18,7 @@ The initial implementation provides:
 - A typed, bounded model-composition DAG with strict artifacts, versioned evaluators, and per-component content-addressed receipts.
 - A provenance-preserving Structural Vision observation tokenizer that composes directly with relational inference.
 - A source-compatible active-attention selector for ranking follow-up observations from residual and uncertainty evidence.
+- A strict PIX-009 AdaptiveToken verifier that preserves source-member witnesses and composes verified adaptive tokens with relational reasoning.
 - Sequential bits-per-byte evaluation with uniform residual probability mass.
 - Tests for behavior, dimensions, activations, normalization, finite values, and identity stability.
 - GitHub Actions CI for tests and executable demonstrations.
