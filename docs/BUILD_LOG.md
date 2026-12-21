@@ -128,3 +128,6 @@ The byte predictor uses illustrative, manually specified probabilities. It is no
 - Added context-gated challenge partition creation that rejects source or Ground revision mismatches.
 - Added tests for conversion, exact provenance, challenge generation and invalid bindings.
 - CI validation pending.
+
+- Compatibility detail: TEMP ExecutionContext v1 uses integer revision fields. The bridge retains original Structural Vision textual revisions in the envelope and uses reversible revision-qualified projected IDs with the original content/specification digests in TEMP context.
+- CI passed after correcting the source/Ground identity projection: 201 standard-library tests passed with 7 skipped; pinned Intelligent Emulation interoperability tests and demonstrations passed.
