@@ -53,3 +53,11 @@ The byte predictor uses illustrative, manually specified probabilities. It is no
 - Added tempsynth.emulation_bridge: wraps an intelligent_emulation.genome.v1 data artifact as a typed ModelGraph component and registers a fixed evaluator ID through caller-injected trusted loader/compiler/runner callbacks.
 - The adapter verifies canonical Genome identity, compiled implementation digest, final state digest, per-step receipt digests, receipt predecessor chain, contract identity, revision continuity and final-state agreement. It preserves invariant rejection as an uncommitted result.
 - CI now checks out Intelligent Emulation at pinned revision 5ec16a05e0b0536609f05f8a75e0d945a72691b2 and tests against its actual Genome compiler and kernel. CI validation pending.
+
+
+## 2026-12-21 — TEMP / E-CPU checkpoint interchange
+
+- Added tempsynth.ecpu_checkpoint_bridge to project TEMP component specs and committed outputs into E-CPU ComputationNode and NavigableComputationDAG snapshots, then restore TEMP ExecutionCheckpoint from a verified E-CPU snapshot.
+- The projection binds graph/context identity, component/evaluator revisions, dependencies, config digests, output ports and original TEMP receipts. Full and partial dependency-closed commits are preserved.
+- Added seven cross-repository tests against the actual pinned E-CPU DAG implementation, including full/partial round trips, evaluator-free replay, unbound contexts and tamper rejection. CI validation pending.
+- This is DAG interchange only; E-CPU's receiver, route, retry, transport and durable checkpoint authority remain separate.
