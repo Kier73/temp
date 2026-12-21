@@ -38,7 +38,7 @@ The byte predictor uses illustrative, manually specified probabilities. It is no
 - Added tempsynth.search with explicit ConfigMutation dimensions and deterministic Cartesian enumeration. Every candidate is a new canonical ModelGraph with incremented component revisions, a stable candidate ID, and parent graph fingerprint.
 - Search cardinality is computed before generation; oversized grids are rejected rather than silently truncated or partially explored.
 - Expanded the synthesis demonstration to generate affine candidates from a declared scale grid, then submit the complete candidate set to the independent-oracle Curator pipeline.
-- Added 11 tests for complete enumeration, determinism, parent lineage, artifact round trips, invalid dimensions/values and budget rejection. CI validation pending.
+- Added 11 tests for complete enumeration, determinism, parent lineage, artifact round trips, invalid dimensions/values and budget rejection. CI passed 132 tests, including the actual E-CPU graph projection integration and all demonstrations; PR #16 merged.
 
 
 ## 2026-12-21 — E-CPU Neural Graph interoperability
