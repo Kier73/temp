@@ -18,6 +18,7 @@ SCHEMA = "tempsynth.model-graph.v1"
 ARTIFACT_SCHEMA = "tempsynth.model-graph-artifact.v1"
 _NAME = re.compile(r"[A-Za-z][A-Za-z0-9_.:-]{0,127}\Z")
 _VALUE_TYPES = {"json", "number", "number_vector", "text", "boolean", "facts"}
+_VERSION = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.+-]{0,63}\\Z")
 
 
 class CompositionError(ValueError):
@@ -67,6 +68,12 @@ def _name(value: str, label: str) -> str:
     return value
 
 
+def _version(value: str) -> str:
+    if not isinstance(value, str) or _VERSION.fullmatch(value) is None:
+        raise CompositionError("evaluator_version must be a non-empty version label")
+    return value
+
+
 @dataclass(frozen=True, order=True)
 class Port:
     name: str
@@ -94,7 +101,7 @@ class ComponentSpec:
     def __post_init__(self) -> None:
         _name(self.component_id, "component_id")
         _name(self.evaluator_id, "evaluator_id")
-        _name(self.evaluator_version, "evaluator_version")
+        _version(self.evaluator_version)
         if not isinstance(self.revision, int) or isinstance(self.revision, bool) or self.revision < 1:
             raise CompositionError("component revision must be a positive integer")
         if len({port.name for port in self.inputs}) != len(self.inputs):
@@ -375,7 +382,7 @@ class EvaluatorRegistry:
         self._evaluators: dict[tuple[str, str], Evaluator] = {}
 
     def register(self, evaluator_id: str, version: str, evaluator: Evaluator) -> None:
-        key = (_name(evaluator_id, "evaluator_id"), _name(version, "evaluator_version"))
+        key = (_name(evaluator_id, "evaluator_id"), _version(version))
         if key in self._evaluators:
             raise CompositionError("evaluator version is already registered")
         if not callable(evaluator):
