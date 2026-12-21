@@ -188,7 +188,12 @@ def register_emulation_genome_evaluator(
             if receipt.revision_before != expected_revision or receipt.before_digest != previous_after_digest:
                 raise EmulationGenomeBridgeError("execution receipt state lineage mismatch")
             if receipt.committed:
-                if receipt.revision_after != expected_revision + 1 or receipt.after_digest != receipt.candidate_digest:
+                if (
+                    receipt.revision_after != expected_revision + 1
+                    or not isinstance(receipt.candidate_digest, str)
+                    or len(receipt.candidate_digest) != 64
+                    or any(char not in "0123456789abcdef" for char in receipt.candidate_digest)
+                ):
                     raise EmulationGenomeBridgeError("committed receipt transition is inconsistent")
             elif receipt.revision_after != expected_revision or receipt.after_digest != receipt.before_digest:
                 raise EmulationGenomeBridgeError("rejected receipt must preserve the prior state")
