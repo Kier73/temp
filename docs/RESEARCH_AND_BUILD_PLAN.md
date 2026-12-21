@@ -48,11 +48,12 @@ Each family must ship with a minimal model, task fixtures, a reference implement
 - [x] Strictly serialize and fingerprint-check graph artifacts.
 - [ ] Add lazy evaluation and memoization keyed by exact input and model identity.
 - [x] Add content-addressed resumable execution checkpoints with dependency-closed validation and committed-operation replay.
-- [ ] Add cancellation, parallel scheduling and durable E-CPU OperationLedger integration.
+- [ ] Add cancellation and parallel scheduling.
+- [ ] Connect checkpoint snapshots to the E-CPU/FileVisor OperationLedger for durable atomic persistence and crash recovery.
 - [x] Bind graph runs to explicit source, Ground, Intention and resource-budget context identities.
 - [ ] Keep numerical execution distinct from symbolic proofs and structural evidence.
 
-**Initial implementation:** see COMPOSITION_ENGINE_V0_1.md. It composes dense/sparse neural, relational, and byte-context model families through explicit adapters. The structural observation adapter extends this graph to source-linked visual evidence. Active attention and adaptive-token verification are implemented and validated. The finite-observer quotient is implemented and validated. Execution-context binding now attaches source/Ground/Intention identity to component receipts. Content-addressed checkpoints now preserve committed component outputs and can resume without re-executing them; CI pending.
+**Initial implementation:** see COMPOSITION_ENGINE_V0_1.md. It composes dense/sparse neural, relational, and byte-context model families through explicit adapters. The structural observation adapter extends this graph to source-linked visual evidence. Active attention and adaptive-token verification are implemented and validated. The finite-observer quotient is implemented and validated. Execution-context binding now attaches source/Ground/Intention identity to component receipts. Content-addressed checkpoints preserve committed component outputs and resume without re-executing them. The checkpoint callback commits after each component, and replay validates graph/context identity, dependency closure, input/output digests and evaluator versions.
 
 ### Stage 3 — Model synthesis agents
 - **Architect:** proposes candidate structures and parameter assignments.
