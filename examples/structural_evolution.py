@@ -1,6 +1,6 @@
 """Demonstrate structural variants and measured Pareto selection."""
 from tempsynth import (
-    AddComponent, CandidateProposal, ComponentSpec, EvaluatorRegistry,
+    AddComponent, CandidateProposal, ComponentSpec, Connection, EvaluatorRegistry,
     ExperimentCase, ModelGraph, Port, SynthesisLab, SynthesisPolicy,
     apply_structural_mutations, benchmark_candidate, build_pareto_frontier,
 )
@@ -27,7 +27,10 @@ def main():
     )
     variants = apply_structural_mutations(
         seed,
-        (AddComponent(affine("unused-expert", 1)),),
+        (AddComponent(
+            affine("unused-expert", 1),
+            (Connection("predict", "unused-expert", "x"),),
+        ),),
         candidate_prefix="morph",
     )
     proposals = (
