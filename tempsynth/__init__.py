@@ -27,3 +27,7 @@ __all__ += [
 from .structural import StructuralTokenError, observation_to_facts
 
 __all__ += ["StructuralTokenError", "observation_to_facts"]
+
+from .attention import select_attention_targets
+
+__all__ += ["select_attention_targets"]
