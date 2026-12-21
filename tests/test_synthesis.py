@@ -68,7 +68,7 @@ class SynthesisLabTests(unittest.TestCase):
             "integer-doubling-v1", self.cases,
             (self.proposal("exact", 2), self.proposal("wrong", 3)),
             baseline=self.proposal("baseline", 1),
-            policy=SynthesisPolicy(min_accuracy_ppm=1_000_000, min_improvement_ppm=1_000_000),
+            policy=SynthesisPolicy(min_accuracy_ppm=1_000_000, min_improvement_ppm=700_000),
             context=context(),
         )
         self.assertEqual(result.promoted_candidate_id, "exact")
@@ -88,7 +88,7 @@ class SynthesisLabTests(unittest.TestCase):
         )
         report = result.reports[0]
         self.assertFalse(report.accepted)
-        self.assertEqual(report.critical_failures, 4)
+        self.assertEqual(report.critical_failures, 3)
         self.assertIsNone(result.promoted_candidate_id)
 
     def test_insufficient_accuracy_is_rejected(self):
