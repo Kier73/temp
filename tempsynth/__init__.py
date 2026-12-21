@@ -131,3 +131,11 @@ __all__ += [
     "CEGISError", "CEGISRun", "Counterexample",
     "CounterexampleGuidedEvolution", "EvolutionRound",
 ]
+
+from .recipes import (
+    DeterministicMutationPlanner, FailureSignature, MutationRecipe, RecipeError,
+)
+
+__all__ += [
+    "DeterministicMutationPlanner", "FailureSignature", "MutationRecipe", "RecipeError",
+]
