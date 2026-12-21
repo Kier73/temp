@@ -27,7 +27,7 @@ The strategic measure is not parameter count. It is useful, verified capability 
 - [x] Sequential bits-per-byte evaluation and byte-predictor tests.
 - [x] CI workflow for tests and executable demonstrations.
 
-**Evidence:** CI passed 24 tests for dense/sparse execution, artifacts, and byte prediction. Relational model tests were added subsequently and are awaiting the next CI run.
+**Evidence:** CI passed 30 tests covering dense/sparse execution, artifact round trips and tamper rejection, byte prediction, relational inference, and all executable demonstrations.
 
 ### Stage 1 — Model families built without training
 1. **Logic/circuit models:** manually wired Boolean functions, finite-state transitions, reversible transformations. (Dense and sparse XOR examples implemented.)
