@@ -61,3 +61,18 @@ The byte predictor uses illustrative, manually specified probabilities. It is no
 - The projection binds graph/context identity, component/evaluator revisions, dependencies, config digests, output ports and original TEMP receipts. Full and partial dependency-closed commits are preserved.
 - Added seven cross-repository tests against the actual pinned E-CPU DAG implementation, including full/partial round trips, evaluator-free replay, unbound contexts and tamper rejection. CI validation pending.
 - This is DAG interchange only; E-CPU's receiver, route, retry, transport and durable checkpoint authority remain separate.
+
+
+## 2026-12-21 — Structural evolution and measured Pareto frontier (PR #19)
+
+- Added declarative component addition, safe terminal removal and typed edge rewiring. Every candidate is rebuilt through ModelGraph validation and records parent graph identity.
+- Added exact eight-objective Pareto dominance: oracle accuracy, component/edge counts, graph artifact size, measured latency, Python-traced peak allocations, intention-relative information retention and checkpoint bytes.
+- Added benchmark_candidate with warm-ups/repetitions, median suite latency, tracemalloc peak, serialized checkpoint size and environment fingerprint. Information retention is supplied by a task-specific oracle; the demo measures pairwise distinction preservation.
+- CI passed 163 standard-suite tests (7 skipped in base discovery) plus 7 pinned IE integration tests; all demonstrations passed. PR #19 merged.
+
+## 2026-12-21 — Source-bound partitioned evaluation (PR #20)
+
+- Added immutable train/validation/challenge partitions bound to source references, Ground and Intention identity. Exact duplicate case IDs and input payloads across partitions are rejected.
+- Added PartitionedSynthesisLab: training metrics are diagnostic only; validation and challenge independently gate admission. Combined run digest binds all three partition runs.
+- An overfit demonstration succeeds on train and validation but fails the held-out challenge and is not promoted.
+- CI passed 173 standard-suite tests (7 skipped in base discovery) plus 7 pinned IE integration tests; all demonstrations passed. PR #20 merged.
