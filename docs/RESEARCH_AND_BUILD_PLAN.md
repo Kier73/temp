@@ -56,15 +56,16 @@ Each family must ship with a minimal model, task fixtures, a reference implement
 **Initial implementation:** see COMPOSITION_ENGINE_V0_1.md. It composes dense/sparse neural, relational, and byte-context model families through explicit adapters. The structural observation adapter extends this graph to source-linked visual evidence. Active attention and adaptive-token verification are implemented and validated. The finite-observer quotient is implemented and validated. Execution-context binding now attaches source/Ground/Intention identity to component receipts. Content-addressed checkpoints preserve committed component outputs and resume without re-executing them. The checkpoint callback commits after each component, and replay validates graph/context identity, dependency closure, input/output digests and evaluator versions.
 
 ### Stage 3 — Model synthesis agents
-- **Architect:** proposes candidate structures and parameter assignments.
-- **Domain analyst:** supplies constraints, invariants, and candidate operators.
-- **Builder:** materializes a candidate from a declarative specification.
-- **Adversary:** searches for counterexamples and distribution shifts.
-- **Verifier:** independently checks contracts and known-answer cases.
-- **Evaluator:** measures quality, latency, memory, and cost.
-- **Curator:** promotes only candidates whose evidence meets the task gate.
+- [x] Architect: explicit candidate proposals bind graph, target output, rationale and parent identity.
+- [x] Builder: strict graph artifact round-trip before execution.
+- [x] Adversary: fixed, declared ordinary and critical challenge cases.
+- [x] Verifier: compare graph outputs against a separately supplied, versioned reference oracle.
+- [x] Evaluator: exact weighted accuracy in integer ppm, critical failures, component count, result bytes and per-case receipts.
+- [x] Curator: deterministic policy gates and ranking; promotion is report-level only.
+- [ ] Domain analyst: typed invariant/operator libraries and domain-specific candidate constraints.
+- [ ] Automatic bounded architecture mutation and candidate enumeration.
 
-Agents may propose; only deterministic validators and explicit promotion policy admit.
+Initial implementation: see MODEL_SYNTHESIS_LAB_V0_1.md. v0.1 evaluates explicit graph proposals; it does not train or automatically generate models. Candidate code is never imported or executed from artifacts. CI validation is pending.
 
 ### Stage 4 — Prediction-driven refinement without assuming gradients
 - Maintain a held-out stream and a rolling error ledger.
@@ -85,12 +86,12 @@ This is search/engineering, not automatically gradient learning. Compare against
 
 ## Immediate next tasks
 
-1. Add strict relational artifact serialization and typed input/output contracts.
-2. Add a declarative model graph for composing neural, symbolic, and predictive components.
-3. Add structural-token classifiers using provenance-aware feature sets from In-Formation-Space and Structural-Vision.
-4. Add a common benchmark runner with deterministic fixtures and JSON reports.
-5. Add content-addressed evaluation receipts and resumable experiment checkpoints aligned with E-CPU.
-6. Add adversarial tests and independent reference implementations.
+1. Add bounded candidate mutations over explicitly declared model/evaluator templates.
+2. Add separate train/validation/challenge partitions with dataset and source digests.
+3. Add exact benchmark receipts and Pareto metrics for accuracy, graph complexity, memory and measured latency.
+4. Integrate E-CPU's existing committed-operation ledger for durable, replay-safe experiment recovery rather than creating a competing authority ledger.
+5. Build independent reference adapters from Intelligent Emulation and finite Ground models.
+6. Compile verified mathematical operators and vDNA-style declarative genomes into inspectable graph artifacts.
 
 ## Research questions
 

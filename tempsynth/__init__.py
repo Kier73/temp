@@ -39,3 +39,13 @@ __all__ += ["AdaptiveTokenError", "adaptive_token_to_facts", "verify_adaptive_to
 from .finite_observer import FiniteObserverError, minimize_future_observer
 
 __all__ += ["FiniteObserverError", "minimize_future_observer"]
+
+from .synthesis import (
+    CandidateProposal, CandidateReport, CaseReceipt, ExperimentCase,
+    SynthesisError, SynthesisLab, SynthesisPolicy, SynthesisRun,
+)
+
+__all__ += [
+    "CandidateProposal", "CandidateReport", "CaseReceipt", "ExperimentCase",
+    "SynthesisError", "SynthesisLab", "SynthesisPolicy", "SynthesisRun",
+]

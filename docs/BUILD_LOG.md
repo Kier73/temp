@@ -23,3 +23,11 @@
 ### Boundaries
 
 The byte predictor uses illustrative, manually specified probabilities. It is not trained, is not a benchmark result, and makes no claim about natural-language generalization.
+
+
+## 2026-12-21 — Evidence-gated model synthesis laboratory
+
+- Added tempsynth.synthesis: explicit candidate proposals, canonical graph rebuilding, fixed challenge cases, independent versioned reference oracle, per-case content-addressed receipts, exact weighted accuracy in ppm, critical-case gates, baseline improvement policy, deterministic curator ranking, and content-digested synthesis reports.
+- Added 12 synthesis tests covering exact promotion, critical counterexamples, accuracy thresholds, baseline comparisons, graph round trips, provenance receipts, evaluator failures, duplicate identities and invalid policy.
+- Added examples.synthesis_lab and included it in GitHub Actions.
+- The first implementation does not train, mutate parameters, generate candidate code or make claims beyond its supplied finite cases. CI result is pending.
