@@ -15,13 +15,13 @@ __all__ += ["Atom", "Rule", "Derivation", "RelationalModel", "RelationModelError
 
 from .composition import (
     ComponentSpec, CompositionError, Connection, EvaluatorRegistry,
-    ExecutionContext, ModelGraph, Port,
+    ExecutionCheckpoint, ExecutionContext, ModelGraph, Port,
 )
 from .adapters import register_core_evaluators
 
 __all__ += [
     "ComponentSpec", "CompositionError", "Connection", "EvaluatorRegistry",
-    "ExecutionContext", "ModelGraph", "Port", "register_core_evaluators",
+    "ExecutionCheckpoint", "ExecutionContext", "ModelGraph", "Port", "register_core_evaluators",
 ]
 
 from .structural import StructuralTokenError, observation_to_facts
