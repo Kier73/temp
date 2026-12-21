@@ -1,0 +1,65 @@
+# Cross-repository synthesis for TEMP
+
+This document records design transfers, not claims that TEMP already integrates the source repositories.
+
+## In-Formation-Space and Structural-Vision
+**Transfer:** treat observations as structured, typed tokens and preserve the distinction between source information and derived features. Use multi-field and relational representations, not only raw grayscale values. Predictive observation should be action/task-conditioned: retain information that changes a decision, and measure what is discarded.
+
+**TEMP consequence:** future visual models should accept token/region graphs with source identity, feature provenance, and explicit uncertainty. A derived token must not be described as newly observed source information.
+
+## Intelligent-Emulation and Virtual-Ground-Interpreter
+**Transfer:** models should be executable constructions with explicit semantics, typed operators, and inspectable state transitions. A candidate architecture can be represented as a finite graph and evaluated under declared constraints.
+
+**TEMP consequence:** the synthesis engine should search over bounded architecture spaces, produce a deterministic candidate manifest, and compare its execution against an independent reference.
+
+## E-CPU
+**Transfer:** distinguish committed computation from delivery/replay; use append-only evidence and checkpoints; retain dependency identities; resume from verified results rather than blindly repeating expensive work.
+
+**TEMP consequence:** model evaluation runs should eventually use content-addressed task IDs, immutable result receipts, and resumable experiment checkpoints. TEMP must not create a competing authority ledger if later integrated into E-CPU; it should adapt to the existing execution/recovery authorities.
+
+## R-CPU
+**Transfer:** explore state-transition models and reversible instruction-like transformations as a model family. Preserve exactness where possible; floating-point approximations must be identified as such.
+
+**TEMP consequence:** reversible circuits and finite-state transition systems become explicit model families, not cryptographic claims.
+
+## VL-I, VL-K, VL-64 and The Virtual Layer
+**Transfer:** model capabilities as composable roles, typed operators, and invariant-preserving transitions. Separate the abstract contract from a particular execution host.
+
+**TEMP consequence:** define stable component contracts and allow different execution backends only when parity is independently tested.
+
+## vDNA-Lang and VLD-Genomic-Algebra
+**Transfer:** investigate compact generative descriptions and reusable structural programs. The key opportunity is a program-like model genome whose operators have typed semantics and can be recombined.
+
+**TEMP consequence:** later candidate genomes should compile into ordinary inspectable model artifacts; compilation and evaluation must be deterministic.
+
+## Virtual-Layer-Observer
+**Transfer:** distinguish what a system observes from what it infers, and make measurements first-class evidence.
+
+**TEMP consequence:** every model report should separate raw observations, derived features, predictions, and evaluator judgments.
+
+## Algosolve and formal-math
+**Transfer:** exact mathematical structure can become executable utility when the preconditions and proof boundary are preserved.
+
+**TEMP consequence:** verified identities and recurrence operators may be compiled into model components, but only within the exact supported domain and assumptions.
+
+## Shared architectural invariant
+
+**Proposal is not admission.** A generator or agent proposes a model; a deterministic builder validates the schema; an independent verifier checks semantics and invariants; an evaluator measures task performance; a curator applies promotion policy. Each stage emits a distinct record.
+
+## Source pointers
+
+- [In-Formation-Space](https://github.com/Kier73/In-Formation-Space)
+- [Structural-Vision](https://github.com/Kier73/Structural-Vision)
+- [Intelligent-Emulation](https://github.com/Kier73/Intelligent-Emulation)
+- [E-CPU](https://github.com/Kier73/E-CPU)
+- [R-CPU](https://github.com/Kier73/R-CPU)
+- [VL-I](https://github.com/Kier73/VL-I)
+- [VL-K](https://github.com/Kier73/VL-K)
+- [VL-64](https://github.com/Kier73/VL-64)
+- [The-Virtual-Layer](https://github.com/Kier73/The-Virtual-Layer)
+- [Virtual-Ground-Interpreter](https://github.com/Kier73/Virtual-Ground-Interpreter)
+- [vDNA-Lang](https://github.com/Kier73/vDNA-Lang)
+- [VLD-Genomic-Algebra](https://github.com/Kier73/VLD-Genomic-Algebra)
+- [Virtual-Layer-Observer](https://github.com/Kier73/Virtual-Layer-Observer)
+- [Algosolve](https://github.com/Kier73/Algosolve)
+- [formal-math](https://github.com/Kier73/math)
