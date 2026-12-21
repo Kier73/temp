@@ -23,6 +23,7 @@ The initial implementation provides:
 - Source/Ground/Intention-bound execution contexts whose fingerprints are included in every component receipt and whose budgets constrain graph execution.
 - Content-addressed execution checkpoints that resume committed graph components without re-running their evaluators.
 - A deterministic model-synthesis laboratory separating Architect, Builder, Adversary, Verifier, Evaluator and Curator roles, with independent-oracle case receipts and explicit promotion gates.
+- An exact finite observer for partial action availability, with all-survivor action admission, shortest future-observation witnesses and explicit unresolved cases.
 - Source/Ground/Intention-bound train, validation and challenge partitions with cross-split case/input leakage rejection; training is diagnostic while validation and challenge jointly gate promotion.
 - Bounded Cartesian-grid search over explicitly declared component configuration values, with deterministic candidate identities, parent lineage and hard enumeration budgets.
 - A provenance-pinned exporter from TEMP ModelGraph to the In-Formation-Space Neural Graph IR, tested against E-CPU's actual DAG projection at a pinned source revision.
