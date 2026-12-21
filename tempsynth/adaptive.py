@@ -152,7 +152,7 @@ def verify_adaptive_token(token: Mapping[str, Any]) -> dict[str, Any]:
     if digest(body) != token_digest:
         raise AdaptiveTokenError("adaptive token content digest mismatch")
 
-    return body
+    return {**body, "token_digest": token_digest}
 
 
 def adaptive_token_to_facts(token: Mapping[str, Any]) -> list[dict[str, Any]]:
