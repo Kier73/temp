@@ -25,8 +25,8 @@ def counter_genome():
             "steps": [{
                 "op": "add",
                 "target": ["value"],
-                "left": {"input": "amount"},
-                "right": {"literal": 0},
+                "left": ["value"],
+                "right": {"input": "amount"},
             }],
         }],
         "invariants": [{
