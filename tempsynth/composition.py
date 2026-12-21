@@ -400,6 +400,8 @@ class ModelGraph:
         *,
         max_result_bytes: int = 1_000_000,
         context: ExecutionContext | None = None,
+        checkpoint: "ExecutionCheckpoint | None" = None,
+        checkpoint_sink: Callable[["ExecutionCheckpoint"], None] | None = None,
     ) -> "GraphExecution":
         if context is not None and not isinstance(context, ExecutionContext):
             raise CompositionError("context must be an ExecutionContext or null")
@@ -407,9 +409,36 @@ class ModelGraph:
             raise CompositionError("external_inputs must be an object")
         if not isinstance(max_result_bytes, int) or isinstance(max_result_bytes, bool) or max_result_bytes < 1:
             raise CompositionError("max_result_bytes must be positive")
+        if checkpoint is not None and not isinstance(checkpoint, ExecutionCheckpoint):
+            raise CompositionError("checkpoint must be an ExecutionCheckpoint or null")
+        if checkpoint_sink is not None and not callable(checkpoint_sink):
+            raise CompositionError("checkpoint_sink must be callable or null")
         if context is not None:
             max_result_bytes = min(max_result_bytes, context.resource_budget["max_result_bytes"])
         context_digest = context.fingerprint if context is not None else None
+        if checkpoint is not None:
+            if checkpoint.graph_fingerprint != self.fingerprint:
+                raise CompositionError("checkpoint belongs to another graph")
+            if checkpoint.context_digest != context_digest:
+                raise CompositionError("checkpoint execution context mismatch")
+            unknown_committed = set(checkpoint.outputs) - set(self._by_id)
+            if unknown_committed:
+                raise CompositionError("checkpoint contains unknown components")
+            receipt_by_id = {item.component_id: item for item in checkpoint.receipts}
+            for component_id in checkpoint.outputs:
+                component = self._by_id[component_id]
+                receipt = receipt_by_id[component_id]
+                if (
+                    receipt.component_fingerprint != component.fingerprint
+                    or receipt.evaluator_id != component.evaluator_id
+                    or receipt.evaluator_version != component.evaluator_version
+                    or receipt.context_digest != context_digest
+                ):
+                    raise CompositionError("checkpoint component/evaluator identity mismatch")
+                for port in component.inputs:
+                    source_id = self._incoming.get((component_id, port.name))
+                    if source_id is not None and source_id not in checkpoint.outputs:
+                        raise CompositionError("checkpoint is not dependency-closed")
         unknown_nodes = set(external_inputs) - set(self._by_id)
         if unknown_nodes:
             raise CompositionError("external inputs reference unknown components")
@@ -438,25 +467,46 @@ class ModelGraph:
                 inputs[port.name] = value
             if supplied:
                 raise CompositionError(f"unexpected external inputs for {component_id}: {sorted(supplied)}")
-            evaluator = evaluators.resolve(component.evaluator_id, component.evaluator_version)
             input_digest = digest(inputs)
-            output = evaluator(dict(component.config), inputs)
-            _validate_port_value(component.output, output)
-            output_payload = canonical_bytes(output)
+            receipt_by_id = {item.component_id: item for item in checkpoint.receipts} if checkpoint is not None else {}
+            if checkpoint is not None and component_id in checkpoint.outputs:
+                receipt = receipt_by_id[component_id]
+                output = checkpoint.outputs[component_id]
+                if receipt.input_digest != input_digest:
+                    raise CompositionError("checkpoint input digest mismatch")
+                _validate_port_value(component.output, output)
+                if digest(output) != receipt.output_digest:
+                    raise CompositionError("checkpoint output digest mismatch")
+                output_payload = canonical_bytes(output)
+                values[component_id] = json.loads(output_payload)
+                receipts.append(receipt)
+            else:
+                evaluator = evaluators.resolve(component.evaluator_id, component.evaluator_version)
+                output = evaluator(dict(component.config), inputs)
+                _validate_port_value(component.output, output)
+                output_payload = canonical_bytes(output)
+                values[component_id] = json.loads(output_payload)
+                receipt = ComponentReceipt(
+                    component_id=component_id,
+                    component_fingerprint=component.fingerprint,
+                    evaluator_id=component.evaluator_id,
+                    evaluator_version=component.evaluator_version,
+                    context_digest=context_digest,
+                    input_digest=input_digest,
+                    output_digest=digest(output),
+                    output=values[component_id],
+                )
+                receipts.append(receipt)
             total_bytes += len(output_payload)
             if total_bytes > max_result_bytes:
                 raise CompositionError("graph result budget exceeded")
-            values[component_id] = json.loads(output_payload)
-            receipts.append(ComponentReceipt(
-                component_id=component_id,
-                component_fingerprint=component.fingerprint,
-                evaluator_id=component.evaluator_id,
-                evaluator_version=component.evaluator_version,
-                context_digest=context_digest,
-                input_digest=input_digest,
-                output_digest=digest(output),
-                output=values[component_id],
-            ))
+            if checkpoint_sink is not None and (checkpoint is None or component_id not in checkpoint.outputs):
+                checkpoint_sink(ExecutionCheckpoint(
+                    graph_fingerprint=self.fingerprint,
+                    context_digest=context_digest,
+                    outputs=dict(values),
+                    receipts=tuple(receipts),
+                ))
         return GraphExecution(
             graph_fingerprint=self.fingerprint,
             context_digest=context_digest,
@@ -535,6 +585,103 @@ class ComponentReceipt:
 
 
 @dataclass(frozen=True)
+class ExecutionCheckpoint:
+    """Content-addressed committed component outputs for replay-safe graph recovery."""
+
+    graph_fingerprint: str
+    context_digest: str | None
+    outputs: Mapping[str, Any]
+    receipts: tuple[ComponentReceipt, ...]
+
+    SCHEMA = "tempsynth.execution-checkpoint.v1"
+    ARTIFACT_SCHEMA = "tempsynth.execution-checkpoint-artifact.v1"
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.graph_fingerprint, str) or re.fullmatch(r"[0-9a-f]{64}\Z", self.graph_fingerprint) is None:
+            raise CompositionError("checkpoint graph fingerprint must be lowercase SHA-256 hex")
+        if self.context_digest is not None and (
+            not isinstance(self.context_digest, str)
+            or re.fullmatch(r"[0-9a-f]{64}\Z", self.context_digest) is None
+        ):
+            raise CompositionError("checkpoint context digest must be lowercase SHA-256 hex or null")
+        if not isinstance(self.outputs, Mapping):
+            raise CompositionError("checkpoint outputs must be an object")
+        outputs = dict(self.outputs)
+        for component_id, output in outputs.items():
+            _name(component_id, "checkpoint component ID")
+            _validate_json(output)
+        if not isinstance(self.receipts, (tuple, list)):
+            raise CompositionError("checkpoint receipts must be a sequence")
+        receipts = tuple(self.receipts)
+        receipt_ids = [receipt.component_id for receipt in receipts]
+        if len(receipt_ids) != len(set(receipt_ids)) or set(receipt_ids) != set(outputs):
+            raise CompositionError("checkpoint outputs and receipt IDs must match exactly")
+        for receipt in receipts:
+            if not isinstance(receipt, ComponentReceipt):
+                raise CompositionError("checkpoint contains an invalid receipt")
+            if receipt.context_digest != self.context_digest:
+                raise CompositionError("checkpoint receipt context mismatch")
+            if digest(outputs[receipt.component_id]) != receipt.output_digest:
+                raise CompositionError("checkpoint output does not match receipt digest")
+        object.__setattr__(self, "outputs", outputs)
+        object.__setattr__(self, "receipts", receipts)
+
+    def body(self) -> dict[str, Any]:
+        return {
+            "schema": self.SCHEMA,
+            "graph_fingerprint": self.graph_fingerprint,
+            "context_digest": self.context_digest,
+            "outputs": dict(self.outputs),
+            "receipts": [receipt.to_dict() for receipt in self.receipts],
+        }
+
+    @property
+    def fingerprint(self) -> str:
+        return digest(self.body())
+
+    def serialize(self) -> bytes:
+        return canonical_bytes({
+            "artifact_schema": self.ARTIFACT_SCHEMA,
+            "checkpoint": self.body(),
+            "checkpoint_fingerprint": self.fingerprint,
+        })
+
+    @classmethod
+    def deserialize(cls, payload: bytes) -> "ExecutionCheckpoint":
+        try:
+            document = json.loads(payload.decode("utf-8"))
+            if set(document) != {"artifact_schema", "checkpoint", "checkpoint_fingerprint"}:
+                raise CompositionError("unexpected checkpoint artifact fields")
+            if document["artifact_schema"] != cls.ARTIFACT_SCHEMA:
+                raise CompositionError("unsupported checkpoint artifact schema")
+            body = document["checkpoint"]
+            if set(body) != {"schema", "graph_fingerprint", "context_digest", "outputs", "receipts"} or body["schema"] != cls.SCHEMA:
+                raise CompositionError("unsupported checkpoint body schema")
+            receipts = []
+            for item in body["receipts"]:
+                if set(item) != {
+                    "component_id", "component_fingerprint", "evaluator_id",
+                    "evaluator_version", "context_digest", "input_digest",
+                    "output_digest", "output",
+                }:
+                    raise CompositionError("unexpected checkpoint receipt fields")
+                receipts.append(ComponentReceipt(**item))
+            checkpoint = cls(
+                graph_fingerprint=body["graph_fingerprint"],
+                context_digest=body["context_digest"],
+                outputs=body["outputs"],
+                receipts=tuple(receipts),
+            )
+            if checkpoint.fingerprint != document["checkpoint_fingerprint"]:
+                raise CompositionError("checkpoint fingerprint mismatch")
+            return checkpoint
+        except CompositionError:
+            raise
+        except (UnicodeDecodeError, json.JSONDecodeError, TypeError, KeyError, ValueError) as exc:
+            raise CompositionError(f"invalid execution checkpoint: {exc}") from exc
+
+
+@dataclass(frozen=True)
 class GraphExecution:
     graph_fingerprint: str
     context_digest: str | None
@@ -542,6 +689,14 @@ class GraphExecution:
     outputs: Mapping[str, Any]
     receipts: tuple[ComponentReceipt, ...]
     result_bytes: int
+
+    def checkpoint(self) -> ExecutionCheckpoint:
+        return ExecutionCheckpoint(
+            graph_fingerprint=self.graph_fingerprint,
+            context_digest=self.context_digest,
+            outputs=dict(self.outputs),
+            receipts=self.receipts,
+        )
 
     def manifest(self) -> dict[str, Any]:
         return {
