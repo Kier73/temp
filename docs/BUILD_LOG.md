@@ -52,7 +52,7 @@ The byte predictor uses illustrative, manually specified probabilities. It is no
 
 - Added tempsynth.emulation_bridge: wraps an intelligent_emulation.genome.v1 data artifact as a typed ModelGraph component and registers a fixed evaluator ID through caller-injected trusted loader/compiler/runner callbacks.
 - The adapter verifies canonical Genome identity, compiled implementation digest, final state digest, per-step receipt digests, receipt predecessor chain, contract identity, revision continuity and final-state agreement. It preserves invariant rejection as an uncommitted result.
-- CI now checks out Intelligent Emulation at pinned revision 5ec16a05e0b0536609f05f8a75e0d945a72691b2 and tests against its actual Genome compiler and kernel. CI validation pending.
+- CI now checks out Intelligent Emulation at pinned revision 5ec16a05e0b0536609f05f8a75e0d945a72691b2 and tests against its actual Genome compiler and kernel. CI passed 146 distinct tests and all demonstrations, including full/partial E-CPU DAG checkpoint interchange, tamper rejection and evaluator-free replay; PR #18 merged.
 
 
 ## 2026-12-21 — TEMP / E-CPU checkpoint interchange
