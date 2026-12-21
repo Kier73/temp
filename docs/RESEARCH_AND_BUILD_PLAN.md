@@ -33,7 +33,7 @@ The strategic measure is not parameter count. It is useful, verified capability 
 1. **Logic/circuit models:** manually wired Boolean functions, finite-state transitions, reversible transformations. (Dense and sparse XOR examples implemented.)
 2. **Relational models:** typed entities, role bindings, compositional rules, graph traversal and constraint propagation. (Initial Horn-style forward-chaining model implemented and validated.)
 3. **Predictive models:** explicit context tables, n-gram/variable-order predictors, hand-specified priors, residual/error models. (Initial byte-context model implemented.)
-4. **Structural/visual models:** consume typed structural tokens and region relations rather than committing to grayscale-only representations.
+4. **Structural/visual models:** consume typed structural tokens and region relations rather than committing to grayscale-only representations. (Initial provenance-preserving Observation-to-facts adapter and relational composition implemented; CI pending.)
 5. **Mathematical models:** compile exact identities, finite-state laws, recurrences, and verified operators into executable components.
 6. **Byte/sequence models:** byte-level prediction and compression experiments with identical corpora and bit/byte accounting.
 
@@ -49,7 +49,7 @@ Each family must ship with a minimal model, task fixtures, a reference implement
 - [ ] Add cancellation, parallel scheduling, and resumable execution checkpoints.
 - [ ] Keep numerical execution distinct from symbolic proofs and structural evidence.
 
-**Initial implementation:** see COMPOSITION_ENGINE_V0_1.md. It composes the dense/sparse neural, relational, and byte-context model families through explicit adapters. CI validation is pending.
+**Initial implementation:** see COMPOSITION_ENGINE_V0_1.md. It composes dense/sparse neural, relational, and byte-context model families through explicit adapters. The structural observation adapter extends this graph to source-linked visual evidence. Its CI validation is pending.
 
 ### Stage 3 — Model synthesis agents
 - **Architect:** proposes candidate structures and parameter assignments.
