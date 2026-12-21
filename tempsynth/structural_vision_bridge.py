@@ -143,15 +143,15 @@ def structural_vision_challenge_partition(
     source = dict(envelope.source_ref)
     ground = dict(envelope.ground_ref)
     source_matches = any(
-        item.get("source_id") == source.get("source_id")
-        and item.get("revision") == source.get("revision")
-        and item.get("content_digest") == source.get("content_digest")
+        item.get("source_id") == f"sv:{source.get('source_id')}@{source.get('revision')}"
+        and item.get("revision") == 0
+        and item.get("digest") == source.get("content_digest")
         for item in context.source_refs
     )
     context_ground = dict(context.ground)
     ground_matches = (
-        context_ground.get("ground_id") == ground.get("ground_id")
-        and context_ground.get("revision") == ground.get("revision")
+        context_ground.get("ground_id") == f"sv:{ground.get('ground_id')}@{ground.get('revision')}"
+        and context_ground.get("revision") == 0
         and context_ground.get("digest") == ground.get("spec_digest")
     )
     if not source_matches or not ground_matches:
