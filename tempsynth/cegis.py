@@ -171,13 +171,16 @@ class CounterexampleGuidedEvolution:
             ids = [item.candidate_id for item in proposals]
             if len(ids) != len(set(ids)):
                 raise CEGISError("candidate IDs must be unique within a round")
-            if any(item.graph.fingerprint == parent.graph.fingerprint for item in proposals):
-                raise CEGISError("evolution round must not resubmit its parent graph")
-            if any(
-                item.parent_graph_fingerprint != parent.graph.fingerprint
-                for item in proposals
-            ):
-                raise CEGISError("every child must bind the current parent graph fingerprint")
+            if round_index > 0:
+                if any(item.graph.fingerprint == parent.graph.fingerprint for item in proposals):
+                    raise CEGISError("evolution round must not resubmit its parent graph")
+                if any(
+                    item.parent_graph_fingerprint != parent.graph.fingerprint
+                    for item in proposals
+                ):
+                    raise CEGISError("every child must bind the current parent graph fingerprint")
+            elif proposals[0].fingerprint != initial.fingerprint:
+                raise CEGISError("initial round must evaluate the exact initial proposal")
 
             run = self.lab.run(
                 task_id, cases, proposals, policy=policy, context=context
