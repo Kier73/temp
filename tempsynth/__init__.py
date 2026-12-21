@@ -111,9 +111,13 @@ __all__ += [
 from .partial_observer import (
     PartialObserverError, common_enabled_actions,
     minimize_partial_future_observer, register_partial_observer_evaluator,
+    partial_observer_witness_component, register_partial_observer_witness_evaluator,
+    partial_observer_challenge_partition,
 )
 
 __all__ += [
     "PartialObserverError", "common_enabled_actions",
     "minimize_partial_future_observer", "register_partial_observer_evaluator",
+    "partial_observer_witness_component", "register_partial_observer_witness_evaluator",
+    "partial_observer_challenge_partition",
 ]
