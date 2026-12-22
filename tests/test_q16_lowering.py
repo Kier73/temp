@@ -4,15 +4,16 @@ from __future__ import annotations
 import ast
 import importlib.util
 import json
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 
 from tempsynth import (
-    CEGISRun,
+    Q16_SCALE,
     CandidateProposal,
+    CEGISRun,
     ComponentSpec,
     CounterexampleGuidedEvolution,
     EvaluatorRegistry,
@@ -26,7 +27,6 @@ from tempsynth import (
     Q16Layer,
     Q16Network,
     Q16SparseLayer,
-    Q16_SCALE,
     SparseLayer,
     SynthesisLab,
     SynthesisPolicy,

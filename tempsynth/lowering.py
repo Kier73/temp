@@ -16,18 +16,18 @@
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
-from fractions import Fraction
 import hashlib
 import struct
-from typing import Any, Sequence
+from collections.abc import Sequence
+from dataclasses import dataclass
+from fractions import Fraction
+from typing import Any
 
 from .network import Layer, ManualNetwork, SparseLayer
 from .q16 import (
     Q16_HALF,
     Q16_SCALE,
     Q16_THREE_HALVES,
-    Q16Error,
     Q16Layer,
     Q16Network,
     Q16SparseLayer,

@@ -19,14 +19,14 @@ Zero floating-point literals, zero true divisions (/), zero float()/math imports
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
 import hashlib
 import json
 import re
-from typing import Any, Iterable, Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
+from typing import Any
 
 from .composition import CompositionError, EvaluatorRegistry
-
 
 Q16_SCALE: int = 65536
 Q16_HALF: int = 32768
@@ -148,21 +148,21 @@ def q16_activate(name: str, x: int) -> int:
     if name == "linear":
         return x
     if name == "relu":
-        return x if x > 0 else 0
+        return max(0, x)
     if name == "step":
         # Branchless identity for all int32: 65536 * min(1, max(0, clamp_i32(x + 1)))
         xp1 = clamp_i32(x + 1)
-        pos = xp1 if xp1 > 0 else 0
-        bit = pos if pos < 1 else 1
+        pos = max(0, xp1)
+        bit = min(1, pos)
         return bit * Q16_SCALE
     if name == "hard_tanh":
-        lo = x if x > -Q16_SCALE else -Q16_SCALE
-        return lo if lo < Q16_SCALE else Q16_SCALE
+        lo = max(-Q16_SCALE, x)
+        return min(Q16_SCALE, lo)
     if name == "pwl_tanh":
-        c1 = x if x > -Q16_HALF else -Q16_HALF
-        c1 = c1 if c1 < Q16_HALF else Q16_HALF
-        c2 = x if x > -Q16_THREE_HALVES else -Q16_THREE_HALVES
-        c2 = c2 if c2 < Q16_THREE_HALVES else Q16_THREE_HALVES
+        c1 = max(-Q16_HALF, x)
+        c1 = min(Q16_HALF, c1)
+        c2 = max(-Q16_THREE_HALVES, x)
+        c2 = min(Q16_THREE_HALVES, c2)
         return q16_add_sat(q16_mul_tie_even(c1, Q16_HALF), q16_mul_tie_even(c2, Q16_HALF))
     raise Q16Error(f"Unsupported Q16 activation: {name!r}")
 
