@@ -44,6 +44,7 @@ from tempsynth import (
     quantize_manual_network_to_q16,
     register_core_evaluators,
 )
+from tempsynth.q16 import I32_MAX, I32_MIN
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 WORKSPACE_ROOT = REPO_ROOT.parent
@@ -290,6 +291,28 @@ class TestQ16BackendAndLowering(unittest.TestCase):
         with self.assertRaises(LoweringError):
             lower_q16_to_vdna(wide_net)
 
+        # Extreme INT32_MIN / INT32_MAX / negative half-way tie-to-even 0-LSB parity against live vDNA ribosome
+        extreme_vals = (I32_MIN, I32_MIN + 1, -Q16_SCALE, -32768, -1, 0, 1, 32768, Q16_SCALE, I32_MAX - 1, I32_MAX)
+        for act in ("linear", "relu", "step", "hard_tanh", "pwl_tanh"):
+            enet = Q16Network(1, (Q16Layer(weights=((-32768,),), biases=(I32_MAX,), activation=act),), name=f"ext-{act}")
+            eart = lower_q16_to_vdna(enet, ecc_rs32_28=False)
+            for xv in extreme_vals:
+                er = vdna_ref.execute_strand(eart.strand_bytes, atp_budget=1_000_000, init_slots=[xv])
+                self.assertEqual(er.status, "OK")
+                self.assertEqual(er.stack, list(enet.run_q16([xv])))
+
+        # Invalid atp_bound (uint32 overflow / negative / bool / float) and ecc_rs32_28 fail closed
+        tiny_net = Q16Network(1, (Q16Layer(((Q16_SCALE,),), (0,), activation="linear"),), name="tiny")
+        for bad_atp in ((1 << 32) + 5, -1, True, 100.5):
+            with self.assertRaises(LoweringError):
+                lower_q16_to_vdna(tiny_net, atp_bound=bad_atp)  # type: ignore[arg-type]
+        with self.assertRaises(LoweringError):
+            lower_q16_to_vdna(tiny_net, ecc_rs32_28=1)  # type: ignore[arg-type]
+
+        # Bool scalar rejected by quantize_manual_network_to_q16
+        with self.assertRaises(LoweringError):
+            quantize_manual_network_to_q16(ManualNetwork(1, (Layer(((True,),), (0.0,), activation="linear"),), name="b"))
+
     def test_vlkc_affine_z32_lowering_and_dual_audited_procedural_genome(self) -> None:
         # Exact square integer affine network lowers cleanly to VLKC affine_z32
         affine_net = Q16Network(
@@ -325,6 +348,15 @@ class TestQ16BackendAndLowering(unittest.TestCase):
         )
         with self.assertRaises(LoweringError):
             lower_q16_to_vlkc_affine_z32_spec(frac, capsule_id="bad-frac")
+
+        # Empty/non-string capsule_id and dim > 4 (augmented dim > 5) fail closed cleanly
+        for bad_cid in ("", "   ", 123):
+            with self.assertRaises(LoweringError):
+                lower_q16_to_vlkc_affine_z32_spec(affine_net, capsule_id=bad_cid)  # type: ignore[arg-type]
+        dim5_w = tuple(tuple(Q16_SCALE if i == j else 0 for j in range(5)) for i in range(5))
+        dim5_net = Q16Network(5, (Q16Layer(weights=dim5_w, biases=(0,) * 5, activation="linear"),), name="dim5")
+        with self.assertRaises(LoweringError):
+            lower_q16_to_vlkc_affine_z32_spec(dim5_net, capsule_id="too-large")
 
         # Live integration with The Virtual Layer VLKC + dual zero-import auditors if sibling present
         vl_root = WORKSPACE_ROOT / "The Virtual Layer"

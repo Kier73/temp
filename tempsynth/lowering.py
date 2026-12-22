@@ -155,8 +155,13 @@ def _encode_vdnat(data: bytes, group_per_line: int = 16) -> str:
     )
 
 
-def _float_to_q16_exact(value: float) -> int:
-    frac = Fraction(value)
+def _float_to_q16_exact(value: Any) -> int:
+    if type(value) is bool or not isinstance(value, (int, float)):
+        raise LoweringError(f"Expected real numeric scalar for Q16 quantization, got {type(value).__name__}")
+    try:
+        frac = Fraction(value)
+    except (ValueError, OverflowError, TypeError) as exc:
+        raise LoweringError(f"Non-finite or invalid scalar for Q16 quantization: {value!r}") from exc
     return q16_from_rational(frac.numerator, frac.denominator)
 
 
@@ -321,8 +326,12 @@ def lower_q16_to_vdna(
         raise LoweringError(
             "Q16Network width exceeds 16-slot ping-pong register budget for 32-slot vDNA ribosome"
         )
+    if type(ecc_rs32_28) is not bool:
+        raise LoweringError("ecc_rs32_28 must be a strict bool")
     if type(motif_id) is not int or motif_id < 0 or motif_id > _MASK32:
         raise LoweringError("motif_id must be a uint32 strict int")
+    if type(atp_bound) is not int or atp_bound < 0 or atp_bound > _MASK32:
+        raise LoweringError("atp_bound must be a uint32 strict int in [0, 2^32 - 1]")
 
     body = bytearray()
     atp_cost = 0
@@ -372,8 +381,11 @@ def lower_q16_to_vdna(
         if not is_last:
             in_base, out_base = out_base, in_base
 
-    effective_atp_bound = max(int(atp_bound), atp_cost + 64)
-    orf_hdr = struct.pack("<IHHI", motif_id & _MASK32, 0x0001, 0x0001, effective_atp_bound & _MASK32)
+    min_required_atp = atp_cost + 64
+    if min_required_atp > _MASK32:
+        raise LoweringError(f"Lowered strand ATP requirement {min_required_atp} exceeds uint32 ORF header bound")
+    effective_atp_bound = max(atp_bound, min_required_atp)
+    orf_hdr = struct.pack("<IHHI", motif_id, 0x0001, 0x0001, effective_atp_bound)
     payload = bytes([_OP_ORF_START]) + orf_hdr + bytes(body) + bytes([_OP_ORF_STOP])
 
     ecc_mode = _VDNA_ECC_RS32_28 if ecc_rs32_28 else _VDNA_ECC_NONE
@@ -430,11 +442,17 @@ def lower_q16_to_vlkc_affine_z32_spec(
     """
     if not isinstance(network, Q16Network):
         raise LoweringError("Expected a Q16Network")
+    if type(capsule_id) is not str or not capsule_id.strip():
+        raise LoweringError("capsule_id must be a non-empty string")
     if network.input_size != network.output_size:
         raise LoweringError(
             f"VLKC affine_z32 requires square operator (in={network.input_size} != out={network.output_size})"
         )
     dim = network.input_size
+    if dim > 4:
+        raise LoweringError(
+            f"VLKC affine_z32 supports augmented dim <= 5 (network input_size <= 4), got input_size={dim}"
+        )
     # Compose exact integer affine map: y = M x + b (mod 2^32)
     cur_m: list[list[int]] = [[1 if i == j else 0 for j in range(dim)] for i in range(dim)]
     cur_b: list[int] = [0] * dim
