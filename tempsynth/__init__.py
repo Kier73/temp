@@ -157,3 +157,29 @@ __all__ += [
     "StructuralVisionBridgeError", "StructuralVisionGroundEnvelope",
     "structural_vision_challenge_partition", "structural_vision_finite_ground",
 ]
+
+from .q16 import (
+    Q16_HALF, Q16_NETWORK_SCHEMA, Q16_SCALE, SUPPORTED_Q16_ACTIVATIONS,
+    Q16Error, Q16Layer, Q16Network, Q16SparseLayer,
+    assert_zero_float_json, canonical_zero_float_json, domain_digest_zero_float,
+    q16_activate, q16_add_sat, q16_from_rational, q16_mac_tie_even,
+    q16_mul_ceil_nat, q16_mul_tie_even, q16_network_from_manifest, q16_sub_sat,
+    register_q16_evaluators,
+)
+from .lowering import (
+    LoweringError, VDNALoweringArtifact,
+    lower_q16_to_procedural_genome_cert, lower_q16_to_vdna,
+    lower_q16_to_vlkc_affine_z32_spec, quantize_manual_network_to_q16,
+)
+
+__all__ += [
+    "Q16_HALF", "Q16_NETWORK_SCHEMA", "Q16_SCALE", "SUPPORTED_Q16_ACTIVATIONS",
+    "Q16Error", "Q16Layer", "Q16Network", "Q16SparseLayer",
+    "assert_zero_float_json", "canonical_zero_float_json", "domain_digest_zero_float",
+    "q16_activate", "q16_add_sat", "q16_from_rational", "q16_mac_tie_even",
+    "q16_mul_ceil_nat", "q16_mul_tie_even", "q16_network_from_manifest", "q16_sub_sat",
+    "register_q16_evaluators",
+    "LoweringError", "VDNALoweringArtifact",
+    "lower_q16_to_procedural_genome_cert", "lower_q16_to_vdna",
+    "lower_q16_to_vlkc_affine_z32_spec", "quantize_manual_network_to_q16",
+]

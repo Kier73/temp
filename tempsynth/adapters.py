@@ -11,6 +11,7 @@ from .structural import register_structural_observation_evaluator
 from .attention import register_attention_evaluator
 from .adaptive import register_adaptive_token_evaluator
 from .finite_observer import register_finite_observer_evaluator
+from .q16 import register_q16_evaluators
 
 
 def _network_from_manifest(spec: Mapping[str, Any]) -> ManualNetwork:
@@ -130,3 +131,4 @@ def register_core_evaluators(registry: EvaluatorRegistry) -> None:
     register_attention_evaluator(registry)
     register_adaptive_token_evaluator(registry)
     register_finite_observer_evaluator(registry)
+    register_q16_evaluators(registry)
