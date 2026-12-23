@@ -1,6 +1,12 @@
 name: external-interpreter-cycle
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "tempsynth/external.py"
+      - "examples/external_interpreter_cycle.py"
+      - ".github/workflows/external-interpreter-cycle.yml"
   workflow_dispatch:
   schedule:
     - cron: "17 */6 * * *"
@@ -14,10 +20,17 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Kier73/FileVisor
+          ref: 84b1f313e3820c10d59a4dadf3baeb0efa8dc905
+          path: FileVisor
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Run bounded external interpreter experiment
+        env:
+          PYTHONPATH: ${{ github.workspace }}/FileVisor/src
         run: python -m examples.external_interpreter_cycle
       - name: Preserve source-bound experiment receipt
         uses: actions/upload-artifact@v4

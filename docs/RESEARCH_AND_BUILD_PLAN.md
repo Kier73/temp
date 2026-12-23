@@ -159,3 +159,19 @@ Implementation: see OBSERVER_RECIPE_CEGIS_PIPELINE_V0_1.md. The adapter supplies
 - [ ] Extend interchange to intention-specific projections, partial-action Grounds and weighted-residual certificates with explicit epistemic status.
 
 Implementation: see STRUCTURAL_VISION_GROUND_BRIDGE_V0_1.md. The bridge transfers declared state-pair obligations; it does not invent causal explanations or certify candidate correctness.
+
+
+### Stage 3.11 — External-data-first interpreter substrate
+
+- [x] Separate external source identity from transient observed bytes.
+- [x] Bind observations to source revision, byte-range scope, content digest and length.
+- [x] Compose typed interpreter operations with deterministic per-step receipts.
+- [x] Reuse FileVisor's admitted, revision-pinned range transport instead of duplicating network security policy.
+- [x] Separate read capability from explicit compare-and-swap write capability.
+- [x] Add a bounded live external metadata observation workflow; retain receipts and measurements, not the acquired source body.
+- [ ] Add source-neutral navigation/query adapters for FileVisor virtual handles and Structural Vision DataGrounds.
+- [ ] Add interpreter composition search, coverage accounting and counterexample-driven operation refinement.
+- [ ] Retain only validated structural abstractions and resumable inquiry state across runs; test recovery after the source changes.
+- [ ] Add cross-source relation formation with independent challenge verification.
+
+Implementation: `EXTERNAL_INTERPRETER_ARCHITECTURE_V0_1.md`. The initial live workflow is a bounded arXiv Atom metadata observation. It is an integration probe, not a general external-reality interpreter or a semantic discovery benchmark. It refuses partial feed observations and does not execute source content.

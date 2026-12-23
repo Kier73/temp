@@ -8,9 +8,11 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from pathlib import Path
 
+from filevisor.contracts import ResourceBudget
+from filevisor.http_range import RemoteHTTPSource
 from tempsynth.external import (
-    ExternalIOError, HTTPSAddressSpace, InterpreterRegistry, InterpreterSpec,
-    interpret, register_core_interpreters,
+    ExternalIOError, InterpreterRegistry, InterpreterSpec, interpret,
+    register_core_interpreters, snapshot_from_range_observation,
 )
 
 
@@ -63,9 +65,25 @@ def _register_atom_interpreter(registry):
 
 
 def main():
-    source = HTTPSAddressSpace(
-        ("export.arxiv.org",), max_bytes=2_000_000, timeout_seconds=20
-    ).read(ARXIV_URL)
+    remote = RemoteHTTPSource(
+        ARXIV_URL,
+        allowed_hosts={"export.arxiv.org"},
+        budget=ResourceBudget(
+            max_bytes=2_000_000, max_total_bytes=2_000_000,
+            max_requests=2, max_memory_bytes=2_000_000,
+            timeout_seconds=20,
+        ),
+    )
+    observation = remote.read_range(0, 2_000_000)
+    descriptor = remote.cached_descriptor
+    if descriptor is None:
+        raise ExternalIOError("FileVisor did not produce a source descriptor")
+    if observation.scope != "complete-object":
+        raise ExternalIOError("live feed exceeded the bounded full-object observation; refusing partial XML parse")
+    source = snapshot_from_range_observation(
+        ARXIV_URL, descriptor.revision_id,
+        descriptor.media_type or "application/atom+xml", observation,
+    )
     registry = InterpreterRegistry()
     register_core_interpreters(registry)
     _register_atom_interpreter(registry)
@@ -87,6 +105,7 @@ def main():
             "sha256": source.reference.sha256,
             "byte_length": source.reference.byte_length,
             "media_type": source.reference.media_type,
+            "scope": source.reference.scope,
             "fingerprint": source.reference.fingerprint,
         },
         "interpretation_fingerprint": result.fingerprint,
