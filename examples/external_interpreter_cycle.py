@@ -1,0 +1,129 @@
+"""Bounded live-source experiment; persist receipts, not acquired source bodies."""
+from __future__ import annotations
+
+import json
+import os
+import urllib.parse
+import xml.etree.ElementTree as ET
+from datetime import datetime, timezone
+from pathlib import Path
+
+from tempsynth.external import (
+    ExternalIOError, HTTPSAddressSpace, InterpreterRegistry, InterpreterSpec,
+    interpret, register_core_interpreters,
+)
+
+
+ARXIV_URL = (
+    "https://export.arxiv.org/api/query?"
+    + urllib.parse.urlencode({
+        "search_query": "all:world model",
+        "start": 0,
+        "max_results": 20,
+        "sortBy": "submittedDate",
+        "sortOrder": "descending",
+    })
+)
+ATOM = "{http://www.w3.org/2005/Atom}"
+
+
+def _register_atom_interpreter(registry):
+    def parse_feed(text, config):
+        if config != {"max_records": 20}:
+            raise ExternalIOError("unsupported Atom parser config")
+        root = ET.fromstring(text)
+        entries = []
+        for entry in root.findall(f"{ATOM}entry")[:20]:
+            def child(name):
+                node = entry.find(f"{ATOM}{name}")
+                return (node.text or "").strip() if node is not None else ""
+            entries.append({
+                "id": child("id"),
+                "title": " ".join(child("title").split()),
+                "published": child("published"),
+                "authors": [
+                    (node.findtext(f"{ATOM}name") or "").strip()
+                    for node in entry.findall(f"{ATOM}author")
+                ],
+                "categories": sorted({
+                    term for node in entry.findall(f"{ATOM}category")
+                    if (term := node.get("term"))
+                }),
+                "abstract_characters": len(child("summary")),
+            })
+        return {
+            "feed_updated": (root.findtext(f"{ATOM}updated") or "").strip(),
+            "entries": entries,
+        }
+
+    registry.register(
+        InterpreterSpec("atom.feed.metadata", "1", "text", "json"),
+        parse_feed,
+    )
+
+
+def main():
+    source = HTTPSAddressSpace(
+        ("export.arxiv.org",), max_bytes=2_000_000, timeout_seconds=20
+    ).read(ARXIV_URL)
+    registry = InterpreterRegistry()
+    register_core_interpreters(registry)
+    _register_atom_interpreter(registry)
+    result = interpret(source, (
+        ("utf8.decode.strict", {}),
+        ("atom.feed.metadata", {"max_records": 20}),
+    ), registry)
+    feed = result.value
+    entries = feed["entries"]
+    categories = sorted({
+        category for entry in entries for category in entry["categories"]
+    })
+    receipt = {
+        "schema": "tempsynth.external-interpreter-cycle.v1",
+        "observed_at": datetime.now(timezone.utc).isoformat(),
+        "source": {
+            "locator": source.reference.locator,
+            "revision": source.reference.revision,
+            "sha256": source.reference.sha256,
+            "byte_length": source.reference.byte_length,
+            "media_type": source.reference.media_type,
+            "fingerprint": source.reference.fingerprint,
+        },
+        "interpretation_fingerprint": result.fingerprint,
+        "interpreter_receipts": [
+            {
+                "index": item.index,
+                "interpreter_fingerprint": item.interpreter_fingerprint,
+                "input_sha256": item.input_sha256,
+                "output_sha256": item.output_sha256,
+            } for item in result.receipts
+        ],
+        "measurements": {
+            "records_interpreted": len(entries),
+            "unique_categories": len(categories),
+            "unique_authors": len({
+                author for entry in entries for author in entry["authors"]
+            }),
+            "retained_source_body_bytes": 0,
+        },
+        "category_terms": categories,
+        "epistemic_status": "live_source_observation_and_deterministic_parse; not semantic_validation",
+    }
+    Path("external-interpreter-receipt.json").write_text(
+        json.dumps(receipt, sort_keys=True, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary_path:
+        with open(summary_path, "a", encoding="utf-8") as stream:
+            stream.write("# External interpreter cycle\n\n")
+            stream.write(f"- Source digest: `{source.reference.sha256}`\n")
+            stream.write(f"- Records interpreted: {len(entries)}\n")
+            stream.write(f"- Unique categories: {len(categories)}\n")
+            stream.write("- Retained source-body bytes: 0\n")
+            stream.write("- Status: deterministic extraction; no semantic claim.\n")
+    print(json.dumps(receipt["measurements"], sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()

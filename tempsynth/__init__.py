@@ -191,3 +191,15 @@ __all__ += [
     "RTL_LOWERING_SCHEMA", "Q16VerilogArtifact",
     "audit_verilog_zero_float", "emit_q16_verilog_testbench", "lower_q16_to_verilog",
 ]
+
+from .external import (
+    ExternalIOError, HTTPSAddressSpace, Interpretation, InterpreterReceipt,
+    InterpreterRegistry, InterpreterSpec, SourceRef, SourceSnapshot, WriteReceipt,
+    interpret, register_core_interpreters, write_external,
+)
+
+__all__ += [
+    "ExternalIOError", "HTTPSAddressSpace", "Interpretation", "InterpreterReceipt",
+    "InterpreterRegistry", "InterpreterSpec", "SourceRef", "SourceSnapshot",
+    "WriteReceipt", "interpret", "register_core_interpreters", "write_external",
+]

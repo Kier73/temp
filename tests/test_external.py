@@ -1,0 +1,84 @@
+import hashlib
+import unittest
+
+from tempsynth.external import (
+    ExternalIOError, InterpreterRegistry, InterpreterSpec, SourceRef,
+    SourceSnapshot, interpret, register_core_interpreters, value_digest,
+    write_external,
+)
+
+
+class _CASStore:
+    def __init__(self):
+        self.revision = "r1"
+        self.payload = b"old"
+
+    def write(self, locator, payload, *, expected_revision):
+        if expected_revision != self.revision:
+            raise RuntimeError("revision conflict")
+        self.payload = payload
+        self.revision = "r2"
+        return self.revision
+
+
+class ExternalInterpreterTests(unittest.TestCase):
+    def snapshot(self, payload=b'{"answer":42}'):
+        return SourceSnapshot(SourceRef(
+            "fixture://external/object", "fixture-revision-1",
+            hashlib.sha256(payload).hexdigest(), len(payload), "application/json",
+        ), payload)
+
+    def test_source_reference_does_not_contain_source_body(self):
+        snapshot = self.snapshot()
+        self.assertNotIn("answer", repr(snapshot.reference))
+        self.assertEqual(snapshot.reference.sha256, hashlib.sha256(snapshot.payload).hexdigest())
+
+    def test_typed_interpreter_chain_is_reproducible_and_source_bound(self):
+        registry = InterpreterRegistry()
+        register_core_interpreters(registry)
+        first = interpret(self.snapshot(), (
+            ("utf8.decode.strict", {}),
+            ("json.parse.strict", {}),
+        ), registry)
+        second = interpret(self.snapshot(), (
+            ("utf8.decode.strict", {}),
+            ("json.parse.strict", {}),
+        ), registry)
+        self.assertEqual(first.value, {"answer": 42})
+        self.assertEqual(first.fingerprint, second.fingerprint)
+        self.assertEqual(len(first.receipts), 2)
+        self.assertEqual(first.receipts[0].source_fingerprint, self.snapshot().reference.fingerprint)
+
+    def test_chain_rejects_type_mismatch(self):
+        registry = InterpreterRegistry()
+        register_core_interpreters(registry)
+        with self.assertRaises(ExternalIOError):
+            interpret(self.snapshot(), (("json.parse.strict", {}),), registry)
+
+    def test_chain_rejects_unknown_interpreter(self):
+        with self.assertRaises(ExternalIOError):
+            interpret(self.snapshot(), (("missing", {}),), InterpreterRegistry())
+
+    def test_snapshot_rejects_digest_or_length_mismatch(self):
+        with self.assertRaises(ExternalIOError):
+            SourceSnapshot(SourceRef(
+                "fixture://x", "r1", "0" * 64, 3, "application/octet-stream"
+            ), b"bad")
+
+    def test_write_requires_expected_revision_and_returns_receipt(self):
+        store = _CASStore()
+        receipt = write_external(store, "fixture://object", b"new", expected_revision="r1")
+        self.assertEqual(receipt.new_revision, "r2")
+        self.assertEqual(receipt.payload_sha256, value_digest(b"new"))
+        with self.assertRaises(RuntimeError):
+            write_external(store, "fixture://object", b"stale", expected_revision="r1")
+
+    def test_interpreter_config_is_explicit(self):
+        registry = InterpreterRegistry()
+        register_core_interpreters(registry)
+        with self.assertRaises(ExternalIOError):
+            interpret(self.snapshot(), (("utf8.decode.strict", {"lossy": True}),), registry)
+
+
+if __name__ == "__main__":
+    unittest.main()
