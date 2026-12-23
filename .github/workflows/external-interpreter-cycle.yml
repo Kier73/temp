@@ -1,0 +1,28 @@
+name: external-interpreter-cycle
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 */6 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  interpret-external-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run bounded external interpreter experiment
+        run: python -m examples.external_interpreter_cycle
+      - name: Preserve source-bound experiment receipt
+        uses: actions/upload-artifact@v4
+        with:
+          name: external-interpreter-receipt-${{ github.run_id }}-${{ github.run_attempt }}
+          path: external-interpreter-receipt.json
+          if-no-files-found: error
+          retention-days: 30
