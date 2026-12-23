@@ -56,6 +56,14 @@ class ExternalInterpreterTests(unittest.TestCase):
                 "application/octet-stream", observation,
             )
 
+    def test_source_scope_is_part_of_source_identity(self):
+        full = self.snapshot().reference
+        partial = SourceRef(
+            full.locator, full.revision, full.sha256, full.byte_length,
+            full.media_type, scope="bytes:0-10/100",
+        )
+        self.assertNotEqual(full.fingerprint, partial.fingerprint)
+
     def test_source_reference_does_not_contain_source_body(self):
         snapshot = self.snapshot()
         self.assertNotIn("answer", repr(snapshot.reference))
