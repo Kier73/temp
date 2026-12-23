@@ -171,6 +171,10 @@ from .lowering import (
     lower_q16_to_procedural_genome_cert, lower_q16_to_vdna,
     lower_q16_to_vlkc_affine_z32_spec, quantize_manual_network_to_q16,
 )
+from .rtl_lowering import (
+    RTL_LOWERING_SCHEMA, Q16VerilogArtifact,
+    audit_verilog_zero_float, emit_q16_verilog_testbench, lower_q16_to_verilog,
+)
 
 __all__ += [
     "Q16_HALF", "Q16_NETWORK_SCHEMA", "Q16_SCALE", "SUPPORTED_Q16_ACTIVATIONS",
@@ -182,4 +186,6 @@ __all__ += [
     "LoweringError", "VDNALoweringArtifact",
     "lower_q16_to_procedural_genome_cert", "lower_q16_to_vdna",
     "lower_q16_to_vlkc_affine_z32_spec", "quantize_manual_network_to_q16",
+    "RTL_LOWERING_SCHEMA", "Q16VerilogArtifact",
+    "audit_verilog_zero_float", "emit_q16_verilog_testbench", "lower_q16_to_verilog",
 ]

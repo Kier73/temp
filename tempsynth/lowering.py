@@ -247,8 +247,13 @@ def _emit_imm32(buf: bytearray, val: int) -> int:
     return 2
 
 
-def _emit_activation_opcodes(buf: bytearray, activation: str) -> int:
-    """Emit exact 0-LSB branchless vDNA-Lang opcodes transforming top-of-stack Q16 value."""
+def _emit_activation_opcodes(buf: bytearray, activation: str, scratch_slot: int) -> int:
+    """Emit exact 0-LSB branchless vDNA-Lang opcodes transforming top-of-stack Q16 value.
+
+    Uses only Stage 1–3 core opcodes supported by both `vdna_ref.py` and the shipped 0-import
+    `vdna_vm_v3.wasm` micro-VM (no `OP_SWAP` dependency; `pwl_tanh` reuses `scratch_slot`,
+    which is the neuron's own disjoint target `out_slot` overwritten immediately afterward).
+    """
     if activation == "linear":
         return 0
     if activation == "relu":
@@ -276,12 +281,18 @@ def _emit_activation_opcodes(buf: bytearray, activation: str) -> int:
         buf.append(_OP_TROP_MIN_ADD)
         return cost + 2
     if activation == "pwl_tanh":
-        # Top of stack is x: DUP -> clamp(-32768, 32768) * 32768 -> swap into scratch?
-        # Even cleaner: DUP; clamp1; mul 32768; SWAP -> wait: we have SWAP (0x2C)!
-        # Stack: [x] -> DUP -> [x, x] -> clamp1 -> [x, c1] -> mul(0.5) -> [x, t1]
-        # -> SWAP -> [t1, x] -> clamp2 -> [t1, c2] -> mul(0.5) -> [t1, t2] -> Q16_ADD_SAT -> [t1+t2]
-        buf.append(_OP_DUP)
-        cost = 1
+        # SWAP-free 0-import WASM-compatible lowering using the neuron's own out_slot as scratch:
+        # Stack: [x] -> SLOT_SET scratch -> [] (slots[scratch] = x)
+        # -> SLOT_GET scratch -> [x] -> clamp(-32768, 32768) * 32768 -> [t1]
+        # -> SLOT_GET scratch -> [t1, x] -> clamp(-98304, 98304) * 32768 -> [t1, t2]
+        # -> Q16_ADD_SAT -> [t1 + t2] (out_slot is then immediately overwritten with t1 + t2).
+        s = scratch_slot & 31
+        buf.append(_OP_SLOT_SET)
+        buf.append(s)
+        cost = 2
+        buf.append(_OP_SLOT_GET)
+        buf.append(s)
+        cost += 2
         cost += _emit_imm32(buf, -Q16_HALF)
         buf.append(_OP_TROP_MAX_ADD)
         cost += 2
@@ -291,8 +302,9 @@ def _emit_activation_opcodes(buf: bytearray, activation: str) -> int:
         cost += _emit_imm32(buf, Q16_HALF)
         buf.append(_OP_Q16_MUL_TIE_EVEN)
         cost += 2
-        buf.append(0x2C)  # OP_SWAP
-        cost += 1
+        buf.append(_OP_SLOT_GET)
+        buf.append(s)
+        cost += 2
         cost += _emit_imm32(buf, -Q16_THREE_HALVES)
         buf.append(_OP_TROP_MAX_ADD)
         cost += 2
@@ -369,7 +381,7 @@ def lower_q16_to_vdna(
                 body.append(_OP_Q16_ADD_SAT)
                 atp_cost += 2
 
-            atp_cost += _emit_activation_opcodes(body, layer.activation)
+            atp_cost += _emit_activation_opcodes(body, layer.activation, out_base + out_idx)
 
             if is_last:
                 body.append(_OP_DUP)
