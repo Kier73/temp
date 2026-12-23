@@ -17,6 +17,8 @@ The initial implementation provides:
 - A compositional relational rule model with deterministic forward chaining and derivation traces.
 - A typed, bounded model-composition DAG with strict artifacts, versioned evaluators, and per-component content-addressed receipts.
 - A provenance-preserving Structural Vision observation tokenizer that composes directly with relational inference.
+- An external-data-first interpreter substrate: source-addressed observations, typed interpreter composition, per-step source-bound receipts, and explicit compare-and-swap write capabilities.
+- A FileVisor range-observation adapter that reuses FileVisor's bounded, revision-pinned transport rather than duplicating remote I/O policy.
 - A source-compatible active-attention selector for ranking follow-up observations from residual and uncertainty evidence.
 - A strict PIX-009 AdaptiveToken verifier that preserves source-member witnesses and composes verified adaptive tokens with relational reasoning.
 - An exact finite future-observation quotient model that computes intention-relative state classes and shortest distinguishing action words.
@@ -39,6 +41,7 @@ The initial implementation provides:
 python -m unittest discover -s tests -v
 python examples/manual_xor.py
 python examples/manual_byte_predictor.py
+python -m examples.external_interpreter_demo
 ```
 
 Python 3.10+; no numerical framework or third-party runtime dependency required.
@@ -56,6 +59,7 @@ Python 3.10+; no numerical framework or third-party runtime dependency required.
 ## Repository map
 
 - `docs/RESEARCH_AND_BUILD_PLAN.md` — staged research and implementation roadmap.
+- `docs/EXTERNAL_INTERPRETER_ARCHITECTURE_V0_1.md` — external-first interpreter architecture and experiment protocol.
 - `docs/CROSS_REPO_SYNTHESIS.md` — transferable design insights and boundaries.
 - `tempsynth/` — dependency-free model construction library.
 - `examples/` — executable manually specified models.
@@ -63,4 +67,4 @@ Python 3.10+; no numerical framework or third-party runtime dependency required.
 
 ## Current status
 
-**Current stage:** manual model families, typed composition, Structural Vision / adaptive-token adapters, intention-relative finite observation, source/Ground/Intention execution contexts, resumable graph checkpoints, and the first evidence-gated synthesis laboratory. CI verifies the synthesis laboratory, the E-CPU Neural Graph IR projection, and the Intelligent Emulation Genome adapter against pinned upstream implementations. The latest combined run passed 146 distinct tests and all demonstrations, including full/partial checkpoint round trips through E-CPU's actual DAG implementation. 
+**Current stage:** manual model families, typed composition, Structural Vision / adaptive-token adapters, intention-relative finite observation, source/Ground/Intention execution contexts, resumable graph checkpoints, and the first evidence-gated synthesis laboratory, and the external-first interpreter substrate. CI verifies the synthesis laboratory, the E-CPU Neural Graph IR projection, and the Intelligent Emulation Genome adapter against pinned upstream implementations. The latest combined run passed 146 distinct tests and all demonstrations, including full/partial checkpoint round trips through E-CPU's actual DAG implementation. 
