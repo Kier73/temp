@@ -78,6 +78,8 @@ def main():
     descriptor = remote.cached_descriptor
     if descriptor is None:
         raise ExternalIOError("FileVisor did not produce a source descriptor")
+    if observation.scope != "complete-object":
+        raise ExternalIOError("live feed exceeded the bounded full-object observation; refusing partial XML parse")
     source = snapshot_from_range_observation(
         ARXIV_URL, descriptor.revision_id,
         descriptor.media_type or "application/atom+xml", observation,
@@ -103,6 +105,7 @@ def main():
             "sha256": source.reference.sha256,
             "byte_length": source.reference.byte_length,
             "media_type": source.reference.media_type,
+            "scope": source.reference.scope,
             "fingerprint": source.reference.fingerprint,
         },
         "interpretation_fingerprint": result.fingerprint,
