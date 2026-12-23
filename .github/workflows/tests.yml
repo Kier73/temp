@@ -48,3 +48,4 @@ jobs:
           python -m examples.structural_evolution
           python -m examples.partitioned_evaluation
           python -m examples.partial_action_observer
+          python -m examples.external_interpreter_demo
