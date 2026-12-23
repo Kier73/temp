@@ -35,9 +35,19 @@ RTL_LOWERING_SCHEMA: str = "tempsynth.q16-verilog-rtl.v1"
 _FORBIDDEN_FP_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("verilog_real_type", re.compile(r"\b(?:real|realtime|shortreal)\b")),
     ("verilog_real_sysfn", re.compile(r"\$(?:bitstoreal|realtobits|itor|rtoi|shortrealtobits|bitstoshortreal)\b")),
-    ("verilog_float_literal", re.compile(r"(?<![A-Za-z0-9_'$])\d+\.\d+(?:[eE][+-]?\d+)?")),
+    ("verilog_float_literal", re.compile(r"(?<![A-Za-z0-9_'$])\d+(?:\.\d+(?:[eE][+-]?\d+)?|[eE][+-]?\d+)")),
     ("verilog_div_mod_op", re.compile(r"(?<!/)/(?![/*])|%")),
 )
+
+_VERILOG_KEYWORDS: frozenset[str] = frozenset({
+    "always", "and", "assign", "begin", "buf", "case", "casex", "casez", "default",
+    "defparam", "disable", "edge", "else", "end", "endcase", "endfunction", "endmodule",
+    "endtask", "event", "for", "force", "forever", "fork", "function", "generate",
+    "genvar", "if", "initial", "inout", "input", "integer", "join", "localparam",
+    "module", "nand", "negedge", "nor", "not", "or", "output", "parameter", "posedge",
+    "real", "realtime", "reg", "repeat", "signed", "task", "time", "tri", "unsigned",
+    "while", "wire", "xnor", "xor",
+})
 
 
 @dataclass(frozen=True)
@@ -77,11 +87,13 @@ class Q16VerilogArtifact:
 
 
 def _strip_verilog_comments_and_strings(src: str) -> str:
-    """Remove Verilog /* ... */, // ..., `timescale directives, and \"...\" literals before audit."""
+    """Remove Verilog /* ... */, // ..., `timescale directives, string literals, and integer based literals."""
     out = re.sub(r"/\*.*?\*/", " ", src, flags=re.DOTALL)
     out = re.sub(r"//[^\n]*", " ", out)
     out = re.sub(r"(?m)^\s*`timescale\s+\d+\s*[munpf]?s\s*/\s*\d+\s*[munpf]?s\s*$", " ", out)
     out = re.sub(r'"(?:\\.|[^"\\])*"', '""', out)
+    # Neutralize valid sized/unsized integer base literals (e.g. 32'sh0001E500) so hex 'e'/'E' is not misread as exponent
+    out = re.sub(r"\b\d*'[sS]?[hHbBoOdD][0-9a-fA-F_xXzZ?]+", "0", out)
     return out
 
 
@@ -106,7 +118,7 @@ def _sanitize_verilog_ident(name: str) -> str:
     cleaned = re.sub(r"[^A-Za-z0-9_]", "_", name.strip())
     if not cleaned:
         cleaned = "vl_q16_skill_tile"
-    if cleaned[0].isdigit():
+    if cleaned[0].isdigit() or cleaned in _VERILOG_KEYWORDS:
         cleaned = "m_" + cleaned
     return cleaned
 
@@ -275,32 +287,33 @@ def lower_q16_to_verilog(
     lines.append("    endfunction")
     lines.append("")
 
-    # Declare layer intermediate regs/wires
+    # Purely integer combinational datapath using continuous wire assignments (no always @(*)
+    # empty-sensitivity hazards even for all-zero-weight / constant Q16Networks!)
     total_macs = 0
     activations: list[str] = []
-    for l_idx, layer in enumerate(network.layers):
-        activations.append(layer.activation)
-        for n_idx in range(layer.output_size):
-            lines.append(f"    reg signed [31:0] l{l_idx}_n{n_idx};")
-    lines.append("")
     lines.append("    // Purely integer combinational datapath (identical MAC order to Python & vDNA-Lang)")
-    lines.append("    always @(*) begin")
     prev_prefix = "in_"
     for l_idx, layer in enumerate(network.layers):
+        activations.append(layer.activation)
         rows = _extract_layer_terms(layer)
         act_fn = f"q16_act_{layer.activation}"
         for n_idx, (terms, bias) in enumerate(zip(rows, layer.biases)):
             acc_var = f"l{l_idx}_n{n_idx}"
-            lines.append(f"        {acc_var} = {_i32_hex(bias)};")
-            for j, w in terms:
+            lines.append(f"    wire signed [31:0] {acc_var}_s0;")
+            lines.append(f"    assign {acc_var}_s0 = {_i32_hex(bias)};")
+            step_prev = f"{acc_var}_s0"
+            for t_idx, (j, w) in enumerate(terms, start=1):
                 total_macs += 1
+                step_cur = f"{acc_var}_s{t_idx}"
+                lines.append(f"    wire signed [31:0] {step_cur};")
                 lines.append(
-                    f"        {acc_var} = q16_add_sat({acc_var}, "
+                    f"    assign {step_cur} = q16_add_sat({step_prev}, "
                     f"q16_mul_tie_even({_i32_hex(w)}, {prev_prefix}{j}));"
                 )
-            lines.append(f"        {acc_var} = {act_fn}({acc_var});")
+                step_prev = step_cur
+            lines.append(f"    wire signed [31:0] {acc_var};")
+            lines.append(f"    assign {acc_var} = {act_fn}({step_prev});")
         prev_prefix = f"l{l_idx}_n"
-    lines.append("    end")
     lines.append("")
     lines.append("    // Synchronous 1-cycle register stage")
     lines.append("    always @(posedge clk) begin")

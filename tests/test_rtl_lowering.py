@@ -3,7 +3,15 @@ from __future__ import annotations
 
 import unittest
 
-from tempsynth.q16 import I32_MAX, I32_MIN, Q16_HALF, Q16_SCALE, Q16Layer, Q16Network, Q16SparseLayer
+from tempsynth.q16 import (
+    I32_MAX,
+    I32_MIN,
+    Q16_HALF,
+    Q16_SCALE,
+    Q16Layer,
+    Q16Network,
+    Q16SparseLayer,
+)
 from tempsynth.rtl_lowering import (
     RTL_LOWERING_SCHEMA,
     audit_verilog_zero_float,
@@ -57,11 +65,26 @@ class TestQ16VerilogRTLLowering(unittest.TestCase):
             "module m; wire [31:0] a = b / c; endmodule",
             "module m; wire [31:0] a = b % 3; endmodule",
             "module m; localparam X = 3.14; endmodule",
+            "module m; localparam X = 1e5; endmodule",
+            "module m; localparam X = 2E-3; endmodule",
         ):
             res = audit_verilog_zero_float(bad_src)
             self.assertEqual(res["status"], "FAIL_FLOAT_LEAK", msg=f"Failed to reject: {bad_src}")
             self.assertTrue(res["contains_float"])
             self.assertGreaterEqual(res["fp_violation_count"], 1)
+
+    def test_constant_all_zero_weight_network_and_keyword_module_name(self) -> None:
+        net = Q16Network(
+            input_size=1,
+            layers=(Q16Layer(weights=((0,),), biases=(Q16_SCALE,), activation="linear"),),
+            name="const_zero_w",
+        )
+        art = lower_q16_to_verilog(net, module_name="module")
+        self.assertEqual(art.module_name, "m_module")
+        self.assertEqual(art.total_macs, 0)
+        self.assertEqual(art.zero_float_audit["status"], "PASS")
+        self.assertIn("assign l0_n0_s0 = 32'sh00010000;", art.verilog_source)
+        self.assertNotIn("always @(*)", art.verilog_source)
 
 
 if __name__ == "__main__":
