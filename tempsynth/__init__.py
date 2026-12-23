@@ -193,13 +193,13 @@ __all__ += [
 ]
 
 from .external import (
-    ExternalIOError, HTTPSAddressSpace, Interpretation, InterpreterReceipt,
+    ExternalIOError, Interpretation, InterpreterReceipt,
     InterpreterRegistry, InterpreterSpec, SourceRef, SourceSnapshot, WriteReceipt,
-    interpret, register_core_interpreters, write_external,
+    interpret, register_core_interpreters, snapshot_from_range_observation, write_external,
 )
 
 __all__ += [
-    "ExternalIOError", "HTTPSAddressSpace", "Interpretation", "InterpreterReceipt",
+    "ExternalIOError", "Interpretation", "InterpreterReceipt",
     "InterpreterRegistry", "InterpreterSpec", "SourceRef", "SourceSnapshot",
-    "WriteReceipt", "interpret", "register_core_interpreters", "write_external",
+    "WriteReceipt", "interpret", "register_core_interpreters", "snapshot_from_range_observation", "write_external",
 ]
