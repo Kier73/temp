@@ -34,8 +34,8 @@ This is not "no prior structure". A bootstrap grammar is necessary:
 ## First implementation
 
 `tempsynth.external` adds:
-- `HTTPSAddressSpace`: HTTPS-only, exact-host allowlist, no redirects,
-  bounded response size, timeout, and content digest.
+- `snapshot_from_range_observation`: adapts FileVisor's verified range observations
+  into TEMP source snapshots without reimplementing network transport.
 - `SourceRef` / `SourceSnapshot`: source identity is separate from transient
   bytes; payload digest and byte length are verified.
 - `InterpreterRegistry`: injected operations with typed input/output kinds.
@@ -47,10 +47,16 @@ No learned model weights, safetensor registry, domain corpus, or automatic
 knowledge base is required by this substrate. The first interpreters are
 small deterministic transducers, not evidence of general intelligence.
 
+Remote transport is deliberately delegated to FileVisor rather than duplicated
+inside TEMP. The scheduled workflow pins FileVisor's `RemoteHTTPSource`,
+which performs public-IP resolution and pinning, explicit host admission,
+redirect rejection, byte-range validation, revision checks, and resource
+budgeting. TEMP consumes the verified observation and focuses on interpretation.
+
 ## Iterative research protocol
 
 Each scheduled Actions cycle should:
-1. fetch bounded external observations from allowlisted public sources;
+1. fetch bounded external observations through FileVisor's admitted range transport;
 2. interpret them using the current typed operation graph;
 3. emit source and per-step digests, coverage, uncertainty, and resource data;
 4. compare candidate interpreter compositions against frozen independent
