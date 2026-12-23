@@ -1,6 +1,12 @@
 name: external-interpreter-cycle
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "tempsynth/external.py"
+      - "examples/external_interpreter_cycle.py"
+      - ".github/workflows/external-interpreter-cycle.yml"
   workflow_dispatch:
   schedule:
     - cron: "17 */6 * * *"
