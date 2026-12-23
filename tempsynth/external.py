@@ -9,9 +9,6 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-import urllib.error
-import urllib.parse
-import urllib.request
 from dataclasses import dataclass
 from typing import Any, Callable, Mapping, Protocol, Sequence
 
@@ -51,11 +48,13 @@ class SourceRef:
     sha256: str
     byte_length: int
     media_type: str
+    scope: str = "complete-object"
 
     def __post_init__(self) -> None:
         _nonempty(self.locator, "locator")
         _nonempty(self.revision, "revision")
         _nonempty(self.media_type, "media_type")
+        _nonempty(self.scope, "scope")
         if re.fullmatch(r"[0-9a-f]{64}", self.sha256 or "") is None:
             raise ExternalIOError("sha256 must be lowercase SHA-256 hex")
         if not isinstance(self.byte_length, int) or isinstance(self.byte_length, bool) or self.byte_length < 0:
@@ -70,6 +69,7 @@ class SourceRef:
             "sha256": self.sha256,
             "byte_length": self.byte_length,
             "media_type": self.media_type,
+            "scope": self.scope,
         })
 
 
@@ -94,64 +94,41 @@ class ByteAddressSpace(Protocol):
         """Read a bounded byte representation from an externally held address."""
 
 
-class _RejectRedirects(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        return None
+def snapshot_from_range_observation(
+    locator: str, revision: str, media_type: str, observation: Any,
+) -> SourceSnapshot:
+    """Adapt a verified range observation (for example FileVisor) into TEMP.
 
-
-class HTTPSAddressSpace:
-    """Read-only HTTPS adapter with explicit host allowlist and strict byte limits."""
-
-    def __init__(
-        self, allowed_hosts: Sequence[str], *, max_bytes: int = 1_000_000,
-        timeout_seconds: float = 10.0,
-    ) -> None:
-        if not allowed_hosts:
-            raise ExternalIOError("at least one allowed host is required")
-        self.allowed_hosts = frozenset(_nonempty(host, "allowed host").lower() for host in allowed_hosts)
-        if not isinstance(max_bytes, int) or isinstance(max_bytes, bool) or max_bytes < 1:
-            raise ExternalIOError("max_bytes must be a positive integer")
-        if timeout_seconds <= 0:
-            raise ExternalIOError("timeout_seconds must be positive")
-        self.max_bytes = max_bytes
-        self.timeout_seconds = timeout_seconds
-        self._opener = urllib.request.build_opener(_RejectRedirects())
-
-    def read(self, locator: str) -> SourceSnapshot:
-        _nonempty(locator, "locator")
-        parsed = urllib.parse.urlsplit(locator)
-        if parsed.scheme != "https" or not parsed.hostname or parsed.hostname.lower() not in self.allowed_hosts:
-            raise ExternalIOError("locator must be HTTPS on an explicitly allowed host")
-        if parsed.username or parsed.password or parsed.fragment:
-            raise ExternalIOError("credentials and fragments are not allowed in source locators")
-        request = urllib.request.Request(
-            locator, headers={"User-Agent": "TEMP-External-Interpreter/0.1", "Accept": "*/*"}
-        )
-        try:
-            with self._opener.open(request, timeout=self.timeout_seconds) as response:
-                final = urllib.parse.urlsplit(response.geturl())
-                if final.scheme != "https" or final.hostname is None or final.hostname.lower() not in self.allowed_hosts:
-                    raise ExternalIOError("response escaped the HTTPS host allowlist")
-                declared = response.headers.get("Content-Length")
-                if declared is not None and int(declared) > self.max_bytes:
-                    raise ExternalIOError("source exceeds configured byte limit")
-                payload = response.read(self.max_bytes + 1)
-                if len(payload) > self.max_bytes:
-                    raise ExternalIOError("source exceeds configured byte limit")
-                media_type = response.headers.get_content_type() or "application/octet-stream"
-                revision = response.headers.get("ETag") or response.headers.get("Last-Modified")
-                if not revision:
-                    revision = "sha256:" + hashlib.sha256(payload).hexdigest()
-        except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
-            if isinstance(exc, ExternalIOError):
-                raise
-            raise ExternalIOError(f"external read failed: {exc}") from exc
-        reference = SourceRef(
-            locator=locator, revision=revision,
-            sha256=hashlib.sha256(payload).hexdigest(),
-            byte_length=len(payload), media_type=media_type,
-        )
-        return SourceSnapshot(reference, payload)
+    The reference identifies the observed range, not an implicit full copy of
+    the remote object. The source system remains responsible for transport,
+    host admission, revision pinning, range validation, and resource budgets.
+    """
+    _nonempty(locator, "locator")
+    _nonempty(revision, "revision")
+    _nonempty(media_type, "media_type")
+    try:
+        payload = observation.data
+        start, end, total = observation.start, observation.end, observation.total_length
+        digest = observation.content_digest
+    except AttributeError as exc:
+        raise ExternalIOError("observation does not satisfy the verified-range contract") from exc
+    if not isinstance(payload, bytes):
+        raise ExternalIOError("verified observation data must be bytes")
+    if (
+        not isinstance(start, int) or isinstance(start, bool) or start < 0
+        or not isinstance(end, int) or isinstance(end, bool) or end < start
+        or not isinstance(total, int) or isinstance(total, bool) or total <= end
+    ):
+        raise ExternalIOError("verified observation has invalid range coordinates")
+    actual = hashlib.sha256(payload).hexdigest()
+    if digest and digest != actual:
+        raise ExternalIOError("verified observation digest mismatch")
+    scope = f"bytes:{start}-{end}/{total}"
+    reference = SourceRef(
+        locator=locator, revision=revision, sha256=actual,
+        byte_length=len(payload), media_type=media_type, scope=scope,
+    )
+    return SourceSnapshot(reference, payload)
 
 
 @dataclass(frozen=True)
@@ -323,8 +300,8 @@ def interpret(
 
 
 __all__ = [
-    "ByteAddressSpace", "ExternalIOError", "HTTPSAddressSpace", "Interpretation",
+    "ByteAddressSpace", "ExternalIOError", "Interpretation",
     "InterpreterReceipt", "InterpreterRegistry", "InterpreterSpec", "SourceRef",
     "SourceSnapshot", "WritableAddressSpace", "WriteReceipt", "interpret",
-    "register_core_interpreters", "value_digest", "write_external",
+    "register_core_interpreters", "snapshot_from_range_observation", "value_digest", "write_external",
 ]
