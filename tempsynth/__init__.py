@@ -167,8 +167,9 @@ from .q16 import (
     register_q16_evaluators,
 )
 from .lowering import (
-    LoweringError, VDNALoweringArtifact,
-    lower_q16_to_procedural_genome_cert, lower_q16_to_vdna,
+    LoweringError, VDNALoweringArtifact, VDNATileSpec, VDNATiledLoweringArtifact,
+    execute_tiled_vdna_artifact,
+    lower_q16_to_procedural_genome_cert, lower_q16_to_vdna, lower_q16_to_vdna_tiled,
     lower_q16_to_vlkc_affine_z32_spec, quantize_manual_network_to_q16,
 )
 from .rtl_lowering import (
@@ -183,8 +184,9 @@ __all__ += [
     "q16_activate", "q16_add_sat", "q16_from_rational", "q16_mac_tie_even",
     "q16_mul_ceil_nat", "q16_mul_tie_even", "q16_network_from_manifest", "q16_sub_sat",
     "register_q16_evaluators",
-    "LoweringError", "VDNALoweringArtifact",
-    "lower_q16_to_procedural_genome_cert", "lower_q16_to_vdna",
+    "LoweringError", "VDNALoweringArtifact", "VDNATileSpec", "VDNATiledLoweringArtifact",
+    "execute_tiled_vdna_artifact",
+    "lower_q16_to_procedural_genome_cert", "lower_q16_to_vdna", "lower_q16_to_vdna_tiled",
     "lower_q16_to_vlkc_affine_z32_spec", "quantize_manual_network_to_q16",
     "RTL_LOWERING_SCHEMA", "Q16VerilogArtifact",
     "audit_verilog_zero_float", "emit_q16_verilog_testbench", "lower_q16_to_verilog",

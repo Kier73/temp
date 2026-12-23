@@ -349,14 +349,15 @@ class TestQ16BackendAndLowering(unittest.TestCase):
         with self.assertRaises(LoweringError):
             lower_q16_to_vlkc_affine_z32_spec(frac, capsule_id="bad-frac")
 
-        # Empty/non-string capsule_id and dim > 4 (augmented dim > 5) fail closed cleanly
+        # Empty/non-string capsule_id fails closed cleanly; arbitrary dim >= 5 now lowers cleanly (unwalled VLKC!)
         for bad_cid in ("", "   ", 123):
             with self.assertRaises(LoweringError):
                 lower_q16_to_vlkc_affine_z32_spec(affine_net, capsule_id=bad_cid)  # type: ignore[arg-type]
         dim5_w = tuple(tuple(Q16_SCALE if i == j else 0 for j in range(5)) for i in range(5))
-        dim5_net = Q16Network(5, (Q16Layer(weights=dim5_w, biases=(0,) * 5, activation="linear"),), name="dim5")
-        with self.assertRaises(LoweringError):
-            lower_q16_to_vlkc_affine_z32_spec(dim5_net, capsule_id="too-large")
+        dim5_net = Q16Network(5, (Q16Layer(weights=dim5_w, biases=(Q16_SCALE,) * 5, activation="linear"),), name="dim5")
+        dim5_spec = lower_q16_to_vlkc_affine_z32_spec(dim5_net, capsule_id="unwalled-dim5", init_state_z32=(1, 2, 3, 4, 5))
+        self.assertEqual(dim5_spec["dim"], 6)
+        self.assertEqual(dim5_spec["values"], [1, 2, 3, 4, 5, 1])
 
         # Live integration with The Virtual Layer VLKC + dual zero-import auditors if sibling present
         vl_root = WORKSPACE_ROOT / "The Virtual Layer"

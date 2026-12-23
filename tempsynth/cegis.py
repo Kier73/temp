@@ -116,13 +116,13 @@ class CounterexampleGuidedEvolution:
             raise CEGISError("lab must be a SynthesisLab")
         if not callable(proposal_generator) or not callable(challenge_generator):
             raise CEGISError("proposal and challenge generators must be callable")
-        for name, value, maximum in (
-            ("max_rounds", max_rounds, 32),
-            ("max_candidates_per_round", max_candidates_per_round, 128),
-            ("max_total_cases", max_total_cases, 10000),
+        for name, value in (
+            ("max_rounds", max_rounds),
+            ("max_candidates_per_round", max_candidates_per_round),
+            ("max_total_cases", max_total_cases),
         ):
-            if not isinstance(value, int) or isinstance(value, bool) or not 1 <= value <= maximum:
-                raise CEGISError(f"{name} must be an integer in [1, {maximum}]")
+            if not isinstance(value, int) or isinstance(value, bool) or value < 1:
+                raise CEGISError(f"{name} must be an integer >= 1")
         self.lab = lab
         self.proposal_generator = proposal_generator
         self.challenge_generator = challenge_generator

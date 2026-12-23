@@ -440,13 +440,246 @@ def lower_q16_to_vdna(
     )
 
 
+@dataclass(frozen=True)
+class VDNATileSpec:
+    """Single 32-slot vDNA Stage 1 micro-strand tile within an arbitrary-width tiled Q16 lowering."""
+
+    layer_index: int
+    neuron_index: int
+    tile_index: int
+    is_final_tile: bool
+    input_indices: tuple[int, ...]
+    strand_bytes: bytes
+    strand_sha256: str
+    estimated_atp: int
+
+
+@dataclass(frozen=True)
+class VDNATiledLoweringArtifact:
+    """Arbitrary-width 0-LSB tiled vDNA Stage 1 lowering for any Q16Network (no 16-wide wall)."""
+
+    network_fingerprint: str
+    input_size: int
+    output_size: int
+    layer_output_sizes: tuple[int, ...]
+    tiles: tuple[VDNATileSpec, ...]
+    ecc_rs32_28: bool
+    total_estimated_atp: int
+    zonotope_bound: dict[str, Any]
+
+    def manifest(self) -> dict[str, Any]:
+        body: dict[str, Any] = {
+            "contains_float": False,
+            "ecc_rs32_28": self.ecc_rs32_28,
+            "input_size": self.input_size,
+            "layer_output_sizes": list(self.layer_output_sizes),
+            "network_fingerprint": self.network_fingerprint,
+            "output_size": self.output_size,
+            "schema": "tempsynth.vdna-tiled-lowering.v1",
+            "tile_count": len(self.tiles),
+            "tile_digests": [t.strand_sha256 for t in self.tiles],
+            "total_estimated_atp": self.total_estimated_atp,
+            "zonotope_bound": self.zonotope_bound,
+        }
+        canonical_zero_float_json(body)
+        return {**body, "artifact_digest": domain_digest_zero_float("tempsynth.vdna-tiled-lowering.v1", body)}
+
+
+def _pack_vdna_orf_strand(
+    body: bytes,
+    *,
+    atp_cost: int,
+    ecc_rs32_28: bool,
+    motif_id: int,
+    atp_bound: int,
+) -> tuple[bytes, bytes]:
+    min_required_atp = atp_cost + 64
+    if min_required_atp > _MASK32:
+        raise LoweringError(f"Lowered strand ATP requirement {min_required_atp} exceeds uint32 ORF header bound")
+    effective_atp_bound = max(atp_bound, min_required_atp)
+    orf_hdr = struct.pack("<IHHI", motif_id & _MASK32, 0x0001, 0x0001, effective_atp_bound)
+    payload = bytes([_OP_ORF_START]) + orf_hdr + bytes(body) + bytes([_OP_ORF_STOP])
+
+    ecc_mode = _VDNA_ECC_RS32_28 if ecc_rs32_28 else _VDNA_ECC_NONE
+    wire_payload = payload
+    if ecc_rs32_28:
+        padded = bytearray(payload)
+        while len(padded) % 28 != 0:
+            padded.append(_OP_NOP_JUNK)
+        enc = bytearray()
+        for off in range(0, len(padded), 28):
+            enc.extend(_rs32_28_encode_block(bytes(padded[off : off + 28])))
+        wire_payload = bytes(enc)
+
+    payload_digest = hashlib.sha256(payload).digest()
+    syndrome = _compute_f2_syndrome_u64(payload)
+    header = struct.pack(
+        "<4sHBBII32sQQ",
+        _VDNA_MAGIC,
+        _VDNA_SPEC_VERSION,
+        _VDNA_PROFILE_SEQUENTIAL,
+        ecc_mode,
+        len(payload),
+        0,
+        payload_digest,
+        syndrome,
+        0,
+    )
+    return header + wire_payload, payload_digest
+
+
+def lower_q16_to_vdna_tiled(
+    network: Q16Network,
+    *,
+    ecc_rs32_28: bool = False,
+    motif_id: int = 1,
+    atp_bound: int = 1_000_000,
+    tile_width: int = 16,
+) -> VDNATiledLoweringArtifact:
+    """Lower an ARBITRARY-WIDTH multi-layer `Q16Network` (32, 64, 128, 1024+ neurons!) into
+    an exact 0-LSB sequence of 32-slot vDNA Stage 1 micro-strands preserving exact sequential
+    Q16.16 tie-to-even + saturating-add semantics."""
+    if not isinstance(network, Q16Network):
+        raise LoweringError("Expected a Q16Network")
+    if type(ecc_rs32_28) is not bool:
+        raise LoweringError("ecc_rs32_28 must be a strict bool")
+    if type(motif_id) is not int or motif_id < 0 or motif_id > _MASK32:
+        raise LoweringError("motif_id must be a uint32 strict int")
+    if type(atp_bound) is not int or atp_bound < 0 or atp_bound > _MASK32:
+        raise LoweringError("atp_bound must be a uint32 strict int in [0, 2^32 - 1]")
+    if type(tile_width) is not int or not (1 <= tile_width <= 30):
+        raise LoweringError("tile_width must be in [1, 30] for 32-slot vDNA ribosome tiles")
+
+    tiles: list[VDNATileSpec] = []
+    total_atp = 0
+    layer_out_sizes: list[int] = []
+    cur_motif = motif_id
+
+    for layer_idx, layer in enumerate(network.layers):
+        layer_out_sizes.append(layer.output_size)
+        if isinstance(layer, Q16Layer):
+            rows_iter = [
+                ([(j, w) for j, w in enumerate(row) if w != 0], bias)
+                for row, bias in zip(layer.weights, layer.biases)
+            ]
+        else:
+            rows_iter = [
+                (list(row), bias)
+                for row, bias in zip(layer.connections, layer.biases)
+            ]
+        for neuron_idx, (terms, bias) in enumerate(rows_iter):
+            chunks: list[list[tuple[int, int]]] = (
+                [terms[i : i + tile_width] for i in range(0, len(terms), tile_width)]
+                if terms
+                else [[]]
+            )
+            for t_idx, chunk in enumerate(chunks):
+                is_first = t_idx == 0
+                is_final = t_idx == len(chunks) - 1
+                body = bytearray()
+                atp_cost = 0
+                if is_first:
+                    atp_cost += _emit_imm32(body, bias)
+                else:
+                    # Running partial accumulator passed in slot `len(chunk)`!
+                    body.append(_OP_SLOT_GET)
+                    body.append(len(chunk) & 31)
+                    atp_cost += 2
+                for local_slot, (_j, w) in enumerate(chunk):
+                    atp_cost += _emit_imm32(body, w)
+                    body.append(_OP_SLOT_GET)
+                    body.append(local_slot & 31)
+                    atp_cost += 2
+                    body.append(_OP_Q16_MUL_TIE_EVEN)
+                    atp_cost += 2
+                    body.append(_OP_Q16_ADD_SAT)
+                    atp_cost += 2
+                if is_final:
+                    atp_cost += _emit_activation_opcodes(body, layer.activation, 31)
+                body.append(_OP_DUP)
+                atp_cost += 1
+                body.append(_OP_SLOT_SET)
+                body.append(31)
+                atp_cost += 2
+                strand_bytes, _ = _pack_vdna_orf_strand(
+                    bytes(body),
+                    atp_cost=atp_cost,
+                    ecc_rs32_28=ecc_rs32_28,
+                    motif_id=cur_motif,
+                    atp_bound=atp_bound,
+                )
+                cur_motif = (cur_motif + 1) & _MASK32
+                total_atp += atp_cost
+                tiles.append(
+                    VDNATileSpec(
+                        layer_index=layer_idx,
+                        neuron_index=neuron_idx,
+                        tile_index=t_idx,
+                        is_final_tile=is_final,
+                        input_indices=tuple(j for j, _ in chunk),
+                        strand_bytes=strand_bytes,
+                        strand_sha256=hashlib.sha256(strand_bytes).hexdigest(),
+                        estimated_atp=atp_cost,
+                    )
+                )
+
+    return VDNATiledLoweringArtifact(
+        network_fingerprint=network.fingerprint,
+        input_size=network.input_size,
+        output_size=network.output_size,
+        layer_output_sizes=tuple(layer_out_sizes),
+        tiles=tuple(tiles),
+        ecc_rs32_28=bool(ecc_rs32_28),
+        total_estimated_atp=total_atp,
+        zonotope_bound=network.certify_zonotope_bound(0),
+    )
+
+
+def execute_tiled_vdna_artifact(
+    artifact: VDNATiledLoweringArtifact,
+    x_q16: Sequence[int],
+    execute_strand_fn: Any,
+    *,
+    atp_budget: int = 1_000_000,
+) -> tuple[int, ...]:
+    """Execute a `VDNATiledLoweringArtifact` tile-by-tile on any real vDNA Stage 1 ribosome
+    (`vdna_ref.execute_strand`), returning exact 0-LSB Q16 outputs for arbitrary network widths."""
+    if len(x_q16) != artifact.input_size:
+        raise LoweringError(f"Expected {artifact.input_size} Q16 inputs, got {len(x_q16)}")
+    cur_vec = [int(v) for v in x_q16]
+    # Group tiles by layer_index in order
+    tiles_by_layer: dict[int, list[VDNATileSpec]] = {}
+    for t in artifact.tiles:
+        tiles_by_layer.setdefault(t.layer_index, []).append(t)
+    for l_idx, out_sz in enumerate(artifact.layer_output_sizes):
+        layer_tiles = tiles_by_layer.get(l_idx, [])
+        next_vec = [0] * out_sz
+        acc_by_neuron: dict[int, int] = {}
+        for tile in layer_tiles:
+            slots = [cur_vec[j] for j in tile.input_indices]
+            if tile.tile_index > 0:
+                slots.append(acc_by_neuron[tile.neuron_index])
+            res = execute_strand_fn(tile.strand_bytes, atp_budget=atp_budget, init_slots=slots)
+            if getattr(res, "status", None) != "OK" or not getattr(res, "stack", None):
+                raise LoweringError(
+                    f"Tiled vDNA execution failed at L{l_idx} N{tile.neuron_index} T{tile.tile_index}: {getattr(res, 'fault_code', res)}"
+                )
+            val = int(res.stack[-1])
+            if tile.is_final_tile:
+                next_vec[tile.neuron_index] = val
+            else:
+                acc_by_neuron[tile.neuron_index] = val
+        cur_vec = next_vec
+    return tuple(cur_vec)
+
+
 def lower_q16_to_vlkc_affine_z32_spec(
     network: Q16Network,
     *,
     capsule_id: str,
     init_state_z32: Sequence[int] | None = None,
 ) -> dict[str, Any]:
-    """Fold a square linear integer-weight `Q16Network` into exact `VLKC affine_z32` parameters.
+    """Fold a square linear integer-weight `Q16Network` of ARBITRARY dimension into exact `VLKC affine_z32` parameters.
 
     Fails closed (`LoweringError`) if any layer is non-linear, non-square overall, or has
     fractional Q16.16 weights/biases (not multiples of `Q16_SCALE = 65536`), so `VLKC affine_z32`
@@ -461,10 +694,8 @@ def lower_q16_to_vlkc_affine_z32_spec(
             f"VLKC affine_z32 requires square operator (in={network.input_size} != out={network.output_size})"
         )
     dim = network.input_size
-    if dim > 4:
-        raise LoweringError(
-            f"VLKC affine_z32 supports augmented dim <= 5 (network input_size <= 4), got input_size={dim}"
-        )
+    if dim < 1:
+        raise LoweringError(f"VLKC affine_z32 requires input_size >= 1, got input_size={dim}")
     # Compose exact integer affine map: y = M x + b (mod 2^32)
     cur_m: list[list[int]] = [[1 if i == j else 0 for j in range(dim)] for i in range(dim)]
     cur_b: list[int] = [0] * dim
