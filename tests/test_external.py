@@ -3,9 +3,18 @@ import unittest
 
 from tempsynth.external import (
     ExternalIOError, InterpreterRegistry, InterpreterSpec, SourceRef,
-    SourceSnapshot, interpret, register_core_interpreters, value_digest,
-    write_external,
+    SourceSnapshot, interpret, register_core_interpreters,
+    snapshot_from_range_observation, value_digest, write_external,
 )
+
+
+class _RangeObservation:
+    def __init__(self, data, start=0, total_length=None):
+        self.data = data
+        self.start = start
+        self.end = start + len(data) - 1
+        self.total_length = total_length if total_length is not None else len(data)
+        self.content_digest = hashlib.sha256(data).hexdigest()
 
 
 class _CASStore:
@@ -27,6 +36,25 @@ class ExternalInterpreterTests(unittest.TestCase):
             "fixture://external/object", "fixture-revision-1",
             hashlib.sha256(payload).hexdigest(), len(payload), "application/json",
         ), payload)
+
+    def test_verified_range_adapter_preserves_scope_and_digest(self):
+        payload = b"abc"
+        snapshot = snapshot_from_range_observation(
+            "https://example.org/data", "revision-7", "application/octet-stream",
+            _RangeObservation(payload, start=10, total_length=100),
+        )
+        self.assertEqual(snapshot.payload, payload)
+        self.assertEqual(snapshot.reference.scope, "bytes:10-12/100")
+        self.assertEqual(snapshot.reference.sha256, hashlib.sha256(payload).hexdigest())
+
+    def test_verified_range_adapter_rejects_digest_mismatch(self):
+        observation = _RangeObservation(b"abc")
+        observation.content_digest = "0" * 64
+        with self.assertRaises(ExternalIOError):
+            snapshot_from_range_observation(
+                "https://example.org/data", "revision-7",
+                "application/octet-stream", observation,
+            )
 
     def test_source_reference_does_not_contain_source_body(self):
         snapshot = self.snapshot()
