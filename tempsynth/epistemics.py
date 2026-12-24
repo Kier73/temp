@@ -20,7 +20,7 @@ class EpistemicError(ExternalIOError):
 _HEX = re.compile(r"[0-9a-f]{64}\\Z")
 _STATUSES = frozenset({
     "proposed", "observed", "inferred", "predicted",
-    "verified", "refuted", "unknown",
+    "verified", "refuted", "challenged", "unknown",
 })
 _OUTCOMES = frozenset({"supports", "refutes", "inconclusive"})
 
@@ -148,7 +148,7 @@ class StructuralClaim:
             object.__setattr__(self, label, tuple(values))
         if self.status != "proposed" and not self.evidence:
             raise EpistemicError("non-proposed claims require source-linked evidence")
-        if self.status in ("verified", "refuted"):
+        if self.status in ("verified", "refuted", "challenged"):
             if not isinstance(self.verification, VerificationReceipt):
                 raise EpistemicError("verified/refuted claims require a verification receipt")
         elif self.verification is not None:
@@ -205,10 +205,8 @@ def adjudicate_claim(
     elif receipt.outcome == "refutes":
         status = "refuted"
     else:
-        status = "unknown"
-    if status == "unknown":
-        # An inconclusive challenge is not a successful verification.
-        return replace(claim, status="unknown")
+        status = "challenged"
+    # An inconclusive challenge is retained as evidence, never upgraded to verified.
     return replace(claim, status=status, verification=receipt)
 
 
