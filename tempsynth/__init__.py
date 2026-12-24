@@ -254,3 +254,17 @@ __all__ += [
 from .writes import DurableWriteError, write_external_durable
 
 __all__ += ["DurableWriteError", "write_external_durable"]
+
+from .boolean_synthesis import (
+    ActiveBooleanInterpreterSynthesizer, AmbiguousModelError,
+    BooleanExpression, BooleanExpressionLibrary, BooleanQuerySelection,
+    BooleanSynthesisError, BooleanTransitionModel, NoConsistentModelError,
+    enumerate_boolean_expressions, evaluate_boolean_expression,
+)
+
+__all__ += [
+    "ActiveBooleanInterpreterSynthesizer", "AmbiguousModelError",
+    "BooleanExpression", "BooleanExpressionLibrary", "BooleanQuerySelection",
+    "BooleanSynthesisError", "BooleanTransitionModel", "NoConsistentModelError",
+    "enumerate_boolean_expressions", "evaluate_boolean_expression",
+]
