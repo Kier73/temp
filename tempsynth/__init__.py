@@ -235,3 +235,15 @@ __all__ += [
     "AcquisitionBudget", "AcquisitionError", "AcquisitionPlan", "AcquisitionQuery",
     "AcquisitionReceipt", "apply_acquisition_observation", "select_next_acquisition",
 ]
+
+from .structural_acquisition_bridge import (
+    StructuralAcquisitionError, StructuralRangeExecution, StructuralRangePlan,
+    StructuralRangeReceipt, StructuralRangeRequest, build_structural_range_plan,
+    execute_structural_range_plan,
+)
+
+__all__ += [
+    "StructuralAcquisitionError", "StructuralRangeExecution", "StructuralRangePlan",
+    "StructuralRangeReceipt", "StructuralRangeRequest", "build_structural_range_plan",
+    "execute_structural_range_plan",
+]
