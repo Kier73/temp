@@ -72,7 +72,10 @@ def write_external_durable(
         raise DurableWriteError("idempotency_key must be non-empty text")
     if not isinstance(logical_time, int) or isinstance(logical_time, bool) or logical_time < 0:
         raise DurableWriteError("logical_time must be a non-negative integer")
-    capability.authorize(source_address, operation, len(payload))
+    try:
+        capability.authorize(source_address, operation, len(payload))
+    except ExternalIOError as exc:
+        raise DurableWriteError(str(exc)) from exc
 
     descriptor = {
         "schema": "tempsynth.external-write-operation.v1",
