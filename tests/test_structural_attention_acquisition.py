@@ -99,7 +99,7 @@ class StructuralAttentionAcquisitionTests(unittest.TestCase):
     def test_attention_targets_become_exact_source_bound_range_queries(self):
         queries = acquisition_queries_from_structural_observation(
             self.observation, self.predictions, self.address, self.models,
-            top_k=2,
+            observation_revision=self.address.revision, top_k=2,
         )
         by_id = {item.query_id: item for item in queries}
         self.assertEqual(by_id["window-a"].byte_start, 0)
@@ -114,7 +114,7 @@ class StructuralAttentionAcquisitionTests(unittest.TestCase):
     def test_information_gain_can_override_residual_attention_rank(self):
         queries = acquisition_queries_from_structural_observation(
             self.observation, self.predictions, self.address, self.models,
-            top_k=2,
+            observation_revision=self.address.revision, top_k=2,
         )
         plan = select_next_acquisition(queries, AcquisitionBudget(max_bytes=16))
         self.assertEqual(plan.query_id, "window-b")
@@ -140,19 +140,19 @@ class StructuralAttentionAcquisitionTests(unittest.TestCase):
     def test_byte_end_is_exclusive(self):
         queries = acquisition_queries_from_structural_observation(
             self.observation, self.predictions, self.address, self.models,
-            top_k=1,
+            observation_revision=self.address.revision, top_k=1,
         )
         self.assertEqual(queries[0].byte_length, 8)
 
     def test_observation_fingerprint_changes_when_provenance_changes(self):
         first = acquisition_queries_from_structural_observation(
             self.observation, self.predictions, self.address, self.models,
-            top_k=2,
+            observation_revision=self.address.revision, top_k=2,
         )[0].structural_observation_fingerprint
         self.observation.units[0].provenance.byte_end = 7
         second = acquisition_queries_from_structural_observation(
             self.observation, self.predictions, self.address, self.models,
-            top_k=2,
+            observation_revision=self.address.revision, top_k=2,
         )[0].structural_observation_fingerprint
         self.assertNotEqual(first, second)
 
@@ -163,7 +163,7 @@ class StructuralAttentionAcquisitionTests(unittest.TestCase):
         with self.assertRaises(AcquisitionError):
             acquisition_queries_from_structural_observation(
                 self.observation, self.predictions, self.address, altered,
-                top_k=2,
+                observation_revision=self.address.revision, top_k=2,
             )
 
 
