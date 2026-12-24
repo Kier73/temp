@@ -6,6 +6,7 @@ on:
     paths:
       - "tempsynth/acquisition.py"
       - "tempsynth/external.py"
+      - "tempsynth/epistemics.py"
       - "examples/active_acquisition_cycle.py"
       - ".github/workflows/active-acquisition-cycle.yml"
   workflow_dispatch:
