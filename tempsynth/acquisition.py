@@ -9,9 +9,10 @@ from __future__ import annotations
 import math
 import re
 from dataclasses import dataclass
-from typing import Sequence
+from typing import Mapping, Sequence
 
-from .external import ExternalIOError, value_digest
+from .attention import select_attention_targets
+from .external import ExternalIOError, SourceAddress, value_digest
 
 
 class AcquisitionError(ExternalIOError):
@@ -71,6 +72,9 @@ class AcquisitionQuery:
     likelihoods: tuple[tuple[float, ...], ...]
     predictor_id: str
     predictor_version: str
+    structural_observation_fingerprint: str | None = None
+    attention_rank: int | None = None
+    attention_priority: float | None = None
 
     def __post_init__(self):
         _text(self.query_id, "query_id")
@@ -78,6 +82,16 @@ class AcquisitionQuery:
         _text(self.locator, "locator")
         _text(self.predictor_id, "predictor_id")
         _text(self.predictor_version, "predictor_version")
+        if self.structural_observation_fingerprint is not None:
+            _digest(self.structural_observation_fingerprint, "structural_observation_fingerprint")
+        if self.attention_rank is not None and (
+            not isinstance(self.attention_rank, int) or isinstance(self.attention_rank, bool)
+            or self.attention_rank < 1
+        ):
+            raise AcquisitionError("attention_rank must be a positive integer or null")
+        if self.attention_priority is not None:
+            priority = _nonnegative(self.attention_priority, "attention_priority")
+            object.__setattr__(self, "attention_priority", priority)
         for label, value in (("byte_start", self.byte_start), ("byte_length", self.byte_length)):
             if not isinstance(value, int) or isinstance(value, bool):
                 raise AcquisitionError(f"{label} must be an integer")
@@ -132,6 +146,9 @@ class AcquisitionQuery:
             "likelihoods": [list(row) for row in self.likelihoods],
             "predictor_id": self.predictor_id,
             "predictor_version": self.predictor_version,
+            "structural_observation_fingerprint": self.structural_observation_fingerprint,
+            "attention_rank": self.attention_rank,
+            "attention_priority": self.attention_priority,
         }
 
     @property
@@ -268,6 +285,152 @@ class AcquisitionReceipt:
 
     def to_dict(self):
         return {**self.body(), "receipt_fingerprint": self.fingerprint}
+
+
+
+def structural_observation_fingerprint(observation: Any) -> str:
+    """Canonical identity for a Structural Vision observation and its provenance."""
+    units = getattr(observation, "units", None)
+    relationships = getattr(observation, "relationships", ())
+    if not isinstance(units, (tuple, list)):
+        raise AcquisitionError("observation must expose a units sequence")
+    normalized_units = []
+    for unit in units:
+        try:
+            provenance = unit.provenance
+            normalized_units.append({
+                "id": unit.id,
+                "modality": unit.modality,
+                "kind": unit.kind,
+                "features": dict(unit.features),
+                "position": dict(unit.position),
+                "provenance": {
+                    "source": provenance.source,
+                    "locator": provenance.locator,
+                    "byte_start": provenance.byte_start,
+                    "byte_end": provenance.byte_end,
+                },
+                "metadata": dict(unit.metadata),
+            })
+        except AttributeError as exc:
+            raise AcquisitionError("observation unit does not satisfy the Structural Vision contract") from exc
+    normalized_relationships = []
+    for relation in relationships:
+        try:
+            normalized_relationships.append({
+                "source_id": relation.source_id,
+                "target_id": relation.target_id,
+                "kind": relation.kind,
+                "weight": relation.weight,
+            })
+        except AttributeError as exc:
+            raise AcquisitionError("observation relationship does not satisfy the Structural Vision contract") from exc
+    return value_digest({
+        "schema": "tempsynth.structural-observation.v1",
+        "source_id": getattr(observation, "source_id", None),
+        "modality": getattr(observation, "modality", None),
+        "units": normalized_units,
+        "relationships": normalized_relationships,
+    })
+
+
+def acquisition_queries_from_structural_observation(
+    observation: Any,
+    predictions: Sequence[Any],
+    source_address: SourceAddress,
+    hypothesis_models: Mapping[str, Mapping[str, Any]],
+    *,
+    top_k: int = 8,
+    max_range_bytes: int = 1_048_576,
+) -> tuple[AcquisitionQuery, ...]:
+    """Convert Structural Vision attention targets into source-bound read queries.
+
+    Observation provenance byte_end is interpreted as exclusive, matching
+    Structural Vision's BytesAdapter contract. Likelihood models are supplied
+    explicitly; residual and uncertainty scores do not fabricate probabilities.
+    """
+    if not isinstance(source_address, SourceAddress):
+        raise AcquisitionError("source_address must be a SourceAddress")
+    if not isinstance(hypothesis_models, Mapping):
+        raise AcquisitionError("hypothesis_models must be a mapping")
+    if not isinstance(top_k, int) or isinstance(top_k, bool) or not 1 <= top_k <= 64:
+        raise AcquisitionError("top_k must be in [1, 64]")
+    if not isinstance(max_range_bytes, int) or isinstance(max_range_bytes, bool) or max_range_bytes < 1:
+        raise AcquisitionError("max_range_bytes must be a positive integer")
+    if not isinstance(predictions, (tuple, list)):
+        raise AcquisitionError("predictions must be a sequence")
+
+    normalized_predictions = []
+    for item in predictions:
+        if isinstance(item, Mapping):
+            normalized_predictions.append({
+                "target_id": item.get("target_id"),
+                "residual": item.get("residual"),
+                "uncertainty": item.get("uncertainty"),
+            })
+        else:
+            try:
+                normalized_predictions.append({
+                    "target_id": item.target_id,
+                    "residual": item.residual,
+                    "uncertainty": item.uncertainty,
+                })
+            except AttributeError as exc:
+                raise AcquisitionError("prediction does not satisfy the attention contract") from exc
+    attention = select_attention_targets(normalized_predictions, top_k)
+    unit_index = {
+        item.id: item for item in getattr(observation, "units", ())
+        if isinstance(getattr(item, "id", None), str)
+    }
+    observation_fingerprint = structural_observation_fingerprint(observation)
+    queries = []
+    for target in attention["targets"]:
+        unit_id = target["unit_id"]
+        unit = unit_index.get(unit_id)
+        if unit is None:
+            raise AcquisitionError(f"attention target {unit_id} has no observation unit")
+        provenance = unit.provenance
+        if provenance.source != source_address.locator:
+            raise AcquisitionError("observation provenance belongs to a different source address")
+        start, end = provenance.byte_start, provenance.byte_end
+        if (
+            not isinstance(start, int) or isinstance(start, bool) or start < 0
+            or not isinstance(end, int) or isinstance(end, bool) or end <= start
+        ):
+            raise AcquisitionError("attention target has no valid end-exclusive byte range")
+        length = end - start
+        if length > max_range_bytes:
+            raise AcquisitionError("attention target range exceeds max_range_bytes")
+        if source_address.object_size is not None and end > source_address.object_size:
+            raise AcquisitionError("attention target range exceeds source size")
+        model = hypothesis_models.get(unit_id)
+        required = {
+            "hypotheses", "prior", "outcomes", "likelihoods",
+            "predictor_id", "predictor_version",
+        }
+        if not isinstance(model, Mapping) or set(model) != required:
+            raise AcquisitionError(f"missing or malformed likelihood model for target {unit_id}")
+        queries.append(AcquisitionQuery(
+            query_id=unit_id,
+            source_address_fingerprint=source_address.fingerprint,
+            locator=source_address.locator,
+            byte_start=start,
+            byte_length=length,
+            hypotheses=tuple(model["hypotheses"]),
+            prior=tuple(model["prior"]),
+            outcomes=tuple(model["outcomes"]),
+            likelihoods=tuple(tuple(row) for row in model["likelihoods"]),
+            predictor_id=model["predictor_id"],
+            predictor_version=model["predictor_version"],
+            structural_observation_fingerprint=observation_fingerprint,
+            attention_rank=target["rank"],
+            attention_priority=target["priority"],
+        ))
+    if queries:
+        first = queries[0]
+        if any(item.hypotheses != first.hypotheses or item.prior != first.prior for item in queries[1:]):
+            raise AcquisitionError("selected likelihood models must share one hypothesis prior")
+    return tuple(queries)
 
 
 def select_next_acquisition(
