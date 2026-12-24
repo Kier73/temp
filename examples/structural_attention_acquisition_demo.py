@@ -67,7 +67,7 @@ def main():
         "byte_start": plan.byte_start,
         "byte_length": plan.byte_length,
         "predicted_information_gain_bits": plan.predicted_information_gain_bits,
-        "structural_observation_fingerprint": plan.query_fingerprint,
+        "structural_observation_fingerprint": plan.structural_observation_fingerprint,
         "status": "structural-vision-provenance-fixture_not_live_read",
     }
     summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
