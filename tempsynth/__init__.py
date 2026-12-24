@@ -194,7 +194,7 @@ __all__ += [
 
 from .external import (
     ExternalIOError, Interpretation, InterpreterReceipt,
-    InterpreterRegistry, InterpreterSpec, SourceAddress, SourceRef, SourceSnapshot, WriteReceipt,
+    InterpreterRegistry, InterpreterSpec, SourceAddress, SourceRef, SourceSnapshot, WriteCapability, WriteReceipt,
     interpret, register_core_interpreters, snapshot_from_range_observation,
     source_address_from_descriptor, write_external,
 )
@@ -202,7 +202,7 @@ from .external import (
 __all__ += [
     "ExternalIOError", "Interpretation", "InterpreterReceipt",
     "InterpreterRegistry", "InterpreterSpec", "SourceAddress", "SourceRef", "SourceSnapshot",
-    "WriteReceipt", "interpret", "register_core_interpreters", "snapshot_from_range_observation",
+    "WriteCapability", "WriteReceipt", "interpret", "register_core_interpreters", "snapshot_from_range_observation",
     "source_address_from_descriptor", "write_external",
 ]
 
