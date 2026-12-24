@@ -243,3 +243,43 @@ The two acquisition objectives now coexist:
 
 Neither objective should be substituted for the other. Their optimality claims
 have different assumptions and scopes.
+
+
+## End-to-end polynomial active acquisition and held-out challenge
+
+A controlled experiment now composes the actual Structural Vision polynomial
+identification/acquisition engine with FileVisor range reads and TEMP's
+epistemic adjudication:
+
+1. Read one seed transition from a line-addressed external fixture through
+   FileVisor.
+2. Identify the remaining affine polynomial hypothesis family over
+   `GF(2)^3), with total degree at most one.
+3. Ask Structural Vision for a replay-verified minimum-cost acquisition set
+   that completes the declared coefficient-space rank.
+4. Map each selected action/state query through a compact sidecar index to
+   exact byte ranges.
+5. Acquire only those selected ranges through FileVisor.
+6. Reconstruct the model from the seed plus selected observations and verify
+   uniqueness inside the declared hypothesis class.
+7. Predict a state deliberately withheld from model fitting.
+8. Acquire that held-out transition through a separate range read and compare
+   the actual next state with the prediction.
+9. Emit a challenge-bound verification receipt and an epistemic claim.
+
+The successful CI experiment selected three training ranges (165 bytes),
+combined with a 55-byte seed, identified a unique model within the declared
+class, and correctly predicted a withheld transition. The held-out range
+required another 55 bytes, for 275 bytes transferred from a 440-byte source.
+The resulting claim was adjudicated `verified` against that one held-out
+transition. The compact receipt contains range digests and evidence lineage,
+not the source body.
+
+This is the first complete controlled demonstration of the central loop:
+external observation → exact acquisition → model construction → prediction →
+external challenge → verified claim. It is deliberately narrow: the source is
+a local FileVisor address space, the sidecar range index is supplied, the
+hypothesis class is known in advance, and one held-out transition does not
+establish generalization beyond the finite fixture. The next experiment must
+replace the local fixture with a revision-addressable remote trace source and
+test transfer to a different transition family.
