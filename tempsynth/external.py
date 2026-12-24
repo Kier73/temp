@@ -40,6 +40,55 @@ def value_digest(value: Any) -> str:
 
 
 @dataclass(frozen=True)
+class SourceAddress:
+    """Revision-scoped address metadata available before acquiring source bytes."""
+
+    locator: str
+    revision: str
+    media_type: str
+    revision_strength: str
+    object_size: int | None = None
+
+    def __post_init__(self) -> None:
+        _nonempty(self.locator, "locator")
+        _nonempty(self.revision, "revision")
+        _nonempty(self.media_type, "media_type")
+        if self.revision_strength not in ("strong", "weak", "unknown"):
+            raise ExternalIOError("revision_strength must be strong, weak, or unknown")
+        if self.object_size is not None and (
+            not isinstance(self.object_size, int) or isinstance(self.object_size, bool)
+            or self.object_size < 0
+        ):
+            raise ExternalIOError("object_size must be a non-negative integer or null")
+
+    @property
+    def fingerprint(self) -> str:
+        return value_digest({
+            "schema": "tempsynth.source-address.v1",
+            "locator": self.locator,
+            "revision": self.revision,
+            "media_type": self.media_type,
+            "revision_strength": self.revision_strength,
+            "object_size": self.object_size,
+        })
+
+
+def source_address_from_descriptor(locator: str, descriptor: Any) -> SourceAddress:
+    """Adapt a FileVisor-compatible descriptor without importing FileVisor."""
+    _nonempty(locator, "locator")
+    try:
+        revision = descriptor.revision_id
+        media_type = descriptor.media_type or "application/octet-stream"
+        revision_strength = descriptor.revision_strength
+        object_size = descriptor.size
+    except AttributeError as exc:
+        raise ExternalIOError("descriptor does not satisfy the source-address contract") from exc
+    return SourceAddress(
+        locator, revision, media_type, revision_strength, object_size,
+    )
+
+
+@dataclass(frozen=True)
 class SourceRef:
     """Identity of an externally held source revision; contains no source body."""
 
@@ -50,6 +99,7 @@ class SourceRef:
     media_type: str
     scope: str = "complete-object"
     revision_strength: str = "unknown"
+    source_size: int | None = None
 
     def __post_init__(self) -> None:
         _nonempty(self.locator, "locator")
@@ -62,6 +112,11 @@ class SourceRef:
             raise ExternalIOError("sha256 must be lowercase SHA-256 hex")
         if not isinstance(self.byte_length, int) or isinstance(self.byte_length, bool) or self.byte_length < 0:
             raise ExternalIOError("byte_length must be a non-negative integer")
+        if self.source_size is not None and (
+            not isinstance(self.source_size, int) or isinstance(self.source_size, bool)
+            or self.source_size < self.byte_length
+        ):
+            raise ExternalIOError("source_size must be at least byte_length or null")
 
     @property
     def content_fingerprint(self) -> str:
@@ -75,13 +130,18 @@ class SourceRef:
         })
 
     @property
+    def address_fingerprint(self) -> str:
+        return SourceAddress(
+            self.locator, self.revision, self.media_type,
+            self.revision_strength, self.source_size,
+        ).fingerprint
+
+    @property
     def fingerprint(self) -> str:
         """Identity of the source address, revision claim, and observed content."""
         return value_digest({
-            "schema": "tempsynth.source-ref.v2",
-            "locator": self.locator,
-            "revision": self.revision,
-            "revision_strength": self.revision_strength,
+            "schema": "tempsynth.source-ref.v3",
+            "address_fingerprint": self.address_fingerprint,
             "content_fingerprint": self.content_fingerprint,
         })
 
@@ -143,7 +203,7 @@ def snapshot_from_range_observation(
     reference = SourceRef(
         locator=locator, revision=revision, sha256=actual,
         byte_length=len(payload), media_type=media_type, scope=scope,
-        revision_strength=revision_strength,
+        revision_strength=revision_strength, source_size=total,
     )
     return SourceSnapshot(reference, payload)
 
@@ -336,8 +396,8 @@ def interpret(
 
 
 __all__ = [
-    "ByteAddressSpace", "ExternalIOError", "Interpretation",
+    "ByteAddressSpace", "ExternalIOError", "Interpretation", "SourceAddress",
     "InterpreterReceipt", "InterpreterRegistry", "InterpreterSpec", "SourceRef",
     "SourceSnapshot", "WritableAddressSpace", "WriteReceipt", "interpret",
-    "register_core_interpreters", "snapshot_from_range_observation", "value_digest", "write_external",
+    "register_core_interpreters", "snapshot_from_range_observation", "source_address_from_descriptor", "value_digest", "write_external",
 ]
