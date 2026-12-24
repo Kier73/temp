@@ -275,7 +275,7 @@ def enumerate_boolean_expressions(
                 continue
             for left in by_cost.get(left_cost, ()):
                 for right in by_cost.get(right_cost, ()):
-                    if left.fingerprint > right.fingerprint:
+                    if left_cost == right_cost and left.fingerprint > right.fingerprint:
                         continue
                     for op in binary_ops:
                         if op == "and":
