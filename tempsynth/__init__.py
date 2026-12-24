@@ -250,3 +250,7 @@ __all__ += [
     "StructuralRangeReceipt", "StructuralRangeRequest", "build_structural_range_plan",
     "execute_structural_range_plan",
 ]
+
+from .writes import DurableWriteError, write_external_durable
+
+__all__ += ["DurableWriteError", "write_external_durable"]
