@@ -221,6 +221,8 @@ class AcquisitionPlan:
     predictor_id: str
     predictor_version: str
     budget_fingerprint: str
+    attention_rank: int | None = None
+    attention_priority: float | None = None
 
     def body(self):
         return {
@@ -242,6 +244,8 @@ class AcquisitionPlan:
             "predictor_id": self.predictor_id,
             "predictor_version": self.predictor_version,
             "budget_fingerprint": self.budget_fingerprint,
+            "attention_rank": self.attention_rank,
+            "attention_priority": self.attention_priority,
             "status": "predicted",
         }
 
@@ -475,6 +479,7 @@ def select_next_acquisition(
         query.locator, query.byte_start, query.byte_length,
         gain, score, prior_entropy, posterior_entropy, outcome_probabilities,
         query.predictor_id, query.predictor_version, budget.fingerprint,
+        query.attention_rank, query.attention_priority,
     )
 
 
