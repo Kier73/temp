@@ -258,8 +258,8 @@ def synthesize_boolean_source_adaptive(
         raise BooleanSourceError("grammar_ladder must contain at least one stage")
     source = BooleanTransitionSource(remote, locator)
     states = tuple(itertools.product((0, 1), repeat=source.dimension))
-    if type(max_training_observations) is not int or not 1 <= max_training_observations <= len(states):
-        raise BooleanSourceError("max_training_observations is outside the finite domain")
+    if type(max_training_observations) is not int or not 1 <= max_training_observations <= 2**8:
+        raise BooleanSourceError("max_training_observations must be in [1, 256]")
 
     observations: dict[tuple[int, ...], tuple[int, ...]] = {}
     training_receipts = []
