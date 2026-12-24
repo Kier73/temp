@@ -228,12 +228,27 @@ __all__ += [
 
 from .acquisition import (
     AcquisitionBudget, AcquisitionError, AcquisitionPlan, AcquisitionQuery,
-    AcquisitionReceipt, apply_acquisition_observation, select_next_acquisition,
+    AcquisitionReceipt, apply_acquisition_observation,
+    acquisition_queries_from_structural_observation, select_next_acquisition,
+    structural_observation_fingerprint,
 )
 
 __all__ += [
     "AcquisitionBudget", "AcquisitionError", "AcquisitionPlan", "AcquisitionQuery",
     "AcquisitionReceipt", "apply_acquisition_observation", "select_next_acquisition",
+    "acquisition_queries_from_structural_observation", "structural_observation_fingerprint",
+]
+
+from .structural_acquisition_bridge import (
+    StructuralAcquisitionError, StructuralRangeExecution, StructuralRangePlan,
+    StructuralRangeReceipt, StructuralRangeRequest, build_structural_range_plan,
+    execute_structural_range_plan,
+)
+
+__all__ += [
+    "StructuralAcquisitionError", "StructuralRangeExecution", "StructuralRangePlan",
+    "StructuralRangeReceipt", "StructuralRangeRequest", "build_structural_range_plan",
+    "execute_structural_range_plan",
 ]
 
 from .structural_acquisition_bridge import (
