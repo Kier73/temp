@@ -69,7 +69,6 @@ class SourceAddress:
             "revision": self.revision,
             "media_type": self.media_type,
             "revision_strength": self.revision_strength,
-            "object_size": self.object_size,
         })
 
 
