@@ -24,7 +24,7 @@ The initial implementation provides:
 - Separate source-revision confidence from stable content identity, including explicit handling for sources with no stable version validator.
 - Budgeted active-observation selection using expected information gain per byte, with source-address-bound posterior update receipts and a live FileVisor-backed one-read experiment.
 - A bridge from Structural Vision's replay-verified exact acquisition selections to FileVisor range plans, preserving algebraic optimality scope and revision-strength limits.
-- A bridge from Structural Vision's attention rankings and byte provenance to probabilistic acquisition queries, keeping residual/uncertainty ranking separate from calibrated outcome likelihoods.
+- A bridge from Structural Vision's attention rankings and byte provenance to probabilistic acquisition queries, binding the exact source revision and keeping residual/uncertainty ranking separate from calibrated outcome likelihoods.
 - A source-compatible active-attention selector for ranking follow-up observations from residual and uncertainty evidence.
 - A strict PIX-009 AdaptiveToken verifier that preserves source-member witnesses and composes verified adaptive tokens with relational reasoning.
 - An exact finite future-observation quotient model that computes intention-relative state classes and shortest distinguishing action words.
