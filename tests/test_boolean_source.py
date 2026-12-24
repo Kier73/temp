@@ -116,10 +116,6 @@ class BooleanSourceGroundTests(unittest.TestCase):
             ).observe((0, 0, 0))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class AdaptiveGrammarTests(unittest.TestCase):
     def test_counterexample_refutes_small_grammar_then_expands_and_recovers(self):
         dimension = 2
@@ -176,3 +172,7 @@ class AdaptiveGrammarTests(unittest.TestCase):
             synthesize_boolean_source_adaptive(
                 FakeRemote(), "fixture://empty-ladder", grammar_ladder=(),
             )
+
+
+if __name__ == "__main__":
+    unittest.main()
