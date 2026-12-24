@@ -74,7 +74,7 @@ def main():
         "source_code_executed": False,
     }
     Path("intelligent-emulation-polynomial-interop.json").write_text(
-        json.dumps(result, sort_keys=True, indent=2) + "\\n",
+        json.dumps(result, sort_keys=True, indent=2) + "\n",
         encoding="utf-8",
     )
     if mismatches:
