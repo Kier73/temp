@@ -386,6 +386,11 @@ receipt without another sink call.
 
 This is a tested protocol using a reference idempotent CAS sink and FileVisor's
 real durable operation ledger. It is not yet a production remote-write adapter.
+The current `WriteCapability` is an explicit in-process authorization
+contract, not an unforgeable security token; production issuance must be
+controlled by a trusted authority and bound to the host's identity/permission
+system. The sink must independently guarantee idempotency for the operation
+ID. The ledger alone cannot make an arbitrary external effect exactly once.
 The next step is to bind a real FileVisor writable address space or external
 service to this contract, then use E-CPU's execution ledger for multi-step
 actions whose effects and recovery span several systems.
