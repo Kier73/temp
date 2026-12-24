@@ -86,6 +86,7 @@ def main():
     source = snapshot_from_range_observation(
         ARXIV_URL, descriptor.revision_id,
         descriptor.media_type or "application/atom+xml", observation,
+        revision_strength=descriptor.revision_strength,
     )
     registry = InterpreterRegistry()
     register_core_interpreters(registry)
@@ -145,6 +146,8 @@ def main():
             "media_type": source.reference.media_type,
             "scope": source.reference.scope,
             "fingerprint": source.reference.fingerprint,
+            "content_fingerprint": source.reference.content_fingerprint,
+            "revision_strength": source.reference.revision_strength,
             "revision_strength": descriptor.revision_strength,
             "observed_object_size": descriptor.size,
         },
