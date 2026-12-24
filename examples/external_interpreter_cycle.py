@@ -74,7 +74,7 @@ def main():
         budget=ResourceBudget(
             max_bytes=2_000_000, max_total_bytes=2_000_000,
             max_requests=2, max_memory_bytes=2_000_000,
-            timeout_seconds=20,
+            timeout_seconds=60,
         ),
     )
     observation = remote.read_range(0, 2_000_000)
@@ -145,6 +145,8 @@ def main():
             "media_type": source.reference.media_type,
             "scope": source.reference.scope,
             "fingerprint": source.reference.fingerprint,
+            "revision_strength": descriptor.revision_strength,
+            "observed_object_size": descriptor.size,
         },
         "interpretation_fingerprint": result.fingerprint,
         "composition_search": {
@@ -180,6 +182,10 @@ def main():
                 author for entry in entries for author in entry["authors"]
             }),
             "retained_source_body_bytes": 0,
+            "transient_source_bytes": len(source.payload),
+            "transport_requests": remote.request_count,
+            "transport_bytes_transferred": remote.bytes_transferred,
+            "range_reads": remote.range_read_count,
         },
         "category_terms": categories,
         "epistemic_status": "live_source_observation_and_deterministic_parse; not semantic_validation",
