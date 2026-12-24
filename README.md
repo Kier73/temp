@@ -25,6 +25,7 @@ The initial implementation provides:
 - Budgeted active-observation selection using expected information gain per byte, with source-address-bound posterior update receipts and a live FileVisor-backed one-read experiment.
 - A bridge from Structural Vision's replay-verified exact acquisition selections to FileVisor range plans, preserving algebraic optimality scope and revision-strength limits.
 - A controlled end-to-end polynomial acquisition experiment: construct a unique finite-field model from selected source ranges, predict a withheld transition, and verify it against a separately acquired observation.
+- A remote revision-addressability probe for immutable GitHub raw URLs, recording validator strength and whether FileVisor can safely perform multiple bounded range reads.
 - A bridge from Structural Vision's attention rankings and byte provenance to probabilistic acquisition queries, binding the exact source revision and keeping residual/uncertainty ranking separate from calibrated outcome likelihoods.
 - A source-compatible active-attention selector for ranking follow-up observations from residual and uncertainty evidence.
 - A strict PIX-009 AdaptiveToken verifier that preserves source-member witnesses and composes verified adaptive tokens with relational reasoning.
@@ -72,6 +73,7 @@ Python 3.10+; no numerical framework or third-party runtime dependency required.
 - `tempsynth/acquisition.py` — information-gain-driven next-observation planning, Structural Vision attention/provenance adaptation, and evidence-bound posterior updates.
 - `tempsynth/structural_acquisition_bridge.py` — maps verified Structural Vision acquisition selections to bounded FileVisor range reads.
 - `examples/polynomial_active_acquisition_cycle.py` — end-to-end model construction and held-out challenge through FileVisor.
+- `examples/remote_revision_probe.py` and `.github/workflows/remote-revision-addressability-probe.yml` — probe remote ETag/revision semantics and bounded range support.
 - `fixtures/polynomial_transitions.jsonl` and `fixtures/polynomial_transition_index.json` — controlled range-addressable transition source and sidecar index.
 - `examples/active_acquisition_cycle.py` and `.github/workflows/active-acquisition-cycle.yml` — live one-range selection and acquisition through pinned FileVisor transport.
 - `examples/structural_attention_acquisition_demo.py` — Structural Vision byte-window attention and provenance feeding TEMP's information-gain selector.
