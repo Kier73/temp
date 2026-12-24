@@ -164,7 +164,7 @@ actual FileVisor `RemoteHTTPSource` against an immutable public GitHub raw
 object. The successful hosted run
 [51674564962](https://github.com/Kier73/temp/actions/runs/51674564962)
 used real DNS/TLS, HEAD discovery, nine bounded byte-range reads, and a strong
-ETag revision pin. It transferred 12 source bytes over 10 HTTP requests
+ETag revision pin. It transferred 16 source bytes over 10 HTTP requests
 (one HEAD plus nine ranges).
 
 The three-bit nonlinear target first produced a unique but incorrect
