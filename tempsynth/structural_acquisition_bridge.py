@@ -140,7 +140,7 @@ class StructuralRangePlan:
             "total_bytes": self.total_bytes,
             "max_bytes": self.max_bytes,
             "max_reads": self.max_reads,
-            "status": "planned_not_acquired",
+            "status": "planned",
         }
 
     @property
@@ -216,6 +216,7 @@ class StructuralRangeExecution:
             "receipt_fingerprints": [item.fingerprint for item in self.receipts],
             "bytes_transferred": self.bytes_transferred,
             "raw_observation_bytes_retained_in_receipt": 0,
+            "status": "executed",
         }
 
 
