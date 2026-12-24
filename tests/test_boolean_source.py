@@ -7,6 +7,7 @@ from tempsynth.boolean_source import (
     BooleanSourceError,
     BooleanTransitionSource,
     synthesize_boolean_source,
+    synthesize_boolean_source_adaptive,
 )
 
 
@@ -117,3 +118,61 @@ class BooleanSourceGroundTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AdaptiveGrammarTests(unittest.TestCase):
+    def test_counterexample_refutes_small_grammar_then_expands_and_recovers(self):
+        dimension = 2
+        rows = []
+        for x0, x1 in itertools.product((0, 1), repeat=dimension):
+            output = (x0 & x1, (1 - x0) ^ x1)
+            rows.append(output[0] | (output[1] << 1))
+        payload = bytes((84, 66, 79, 79, 76, 49, 0, dimension)) + bytes(rows)
+
+        class Remote:
+            def __init__(self):
+                self.revision = "adaptive-revision-001"
+                self.media_type = "application/x-tbool1"
+            def describe(self):
+                return SimpleNamespace(
+                    revision_id=self.revision,
+                    revision_strength="strong",
+                    media_type=self.media_type,
+                    size=len(payload),
+                )
+            def read_range(self, start, length):
+                data = payload[start:start + length]
+                return SimpleNamespace(
+                    revision_id=self.revision,
+                    start=start,
+                    end=start + length - 1,
+                    total_length=len(payload),
+                    data=data,
+                    content_digest=hashlib.sha256(data).hexdigest(),
+                )
+
+        envelope = synthesize_boolean_source_adaptive(
+            Remote(),
+            "fixture://adaptive-grammar/nonlinear-two-bit",
+            grammar_ladder=(
+                {"max_nodes": 3, "max_expressions": 128},
+                {"max_nodes": 5, "max_expressions": 512},
+            ),
+        )
+        ladder = envelope["search"]["grammar_ladder"]
+        self.assertEqual(ladder[0]["outcome"], "refuted")
+        self.assertEqual(ladder[0]["candidate_counts"], [0, 0])
+        self.assertEqual(ladder[1]["outcome"], "identified")
+        self.assertEqual(ladder[1]["candidate_counts"], [1, 1])
+        self.assertEqual(envelope["search"]["selected_stage"], 1)
+        self.assertEqual(envelope["model"]["node_counts"], [3, 5])
+        self.assertTrue(envelope["verification"]["heldout_passed"])
+        self.assertTrue(envelope["verification"]["all_domain_states_observed"])
+        self.assertEqual(len(envelope["training_receipts"]) + len(envelope["heldout_receipts"]), 4)
+        self.assertEqual(envelope["search"]["strategy"], "counterexample_guided_grammar_ladder.v1")
+
+    def test_adaptive_grammar_ladder_requires_explicit_bounded_stages(self):
+        with self.assertRaisesRegex(BooleanSourceError, "at least one stage"):
+            synthesize_boolean_source_adaptive(
+                FakeRemote(), "fixture://empty-ladder", grammar_ladder=(),
+            )
