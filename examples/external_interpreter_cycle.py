@@ -148,7 +148,6 @@ def main():
             "fingerprint": source.reference.fingerprint,
             "content_fingerprint": source.reference.content_fingerprint,
             "revision_strength": source.reference.revision_strength,
-            "revision_strength": descriptor.revision_strength,
             "observed_object_size": descriptor.size,
         },
         "interpretation_fingerprint": result.fingerprint,
