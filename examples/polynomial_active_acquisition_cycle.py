@@ -286,7 +286,7 @@ def main():
     }
     verified_model["model_fingerprint"] = value_digest(verified_model)
     (ROOT / "verified-polynomial-model.json").write_text(
-        json.dumps(verified_model, sort_keys=True, indent=2) + "\\n",
+        json.dumps(verified_model, sort_keys=True, indent=2) + "\n",
         encoding="utf-8",
     )
 
