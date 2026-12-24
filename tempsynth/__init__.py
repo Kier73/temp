@@ -228,12 +228,15 @@ __all__ += [
 
 from .acquisition import (
     AcquisitionBudget, AcquisitionError, AcquisitionPlan, AcquisitionQuery,
-    AcquisitionReceipt, apply_acquisition_observation, select_next_acquisition,
+    AcquisitionReceipt, apply_acquisition_observation,
+    acquisition_queries_from_structural_observation, select_next_acquisition,
+    structural_observation_fingerprint,
 )
 
 __all__ += [
     "AcquisitionBudget", "AcquisitionError", "AcquisitionPlan", "AcquisitionQuery",
     "AcquisitionReceipt", "apply_acquisition_observation", "select_next_acquisition",
+    "acquisition_queries_from_structural_observation", "structural_observation_fingerprint",
 ]
 
 from .structural_acquisition_bridge import (
