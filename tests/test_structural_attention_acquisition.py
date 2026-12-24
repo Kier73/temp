@@ -128,13 +128,15 @@ class StructuralAttentionAcquisitionTests(unittest.TestCase):
         with self.assertRaises(AcquisitionError):
             acquisition_queries_from_structural_observation(
                 self.observation, self.predictions, wrong, self.models,
+                observation_revision=self.address.revision,
             )
 
     def test_missing_likelihood_model_is_not_replaced_by_residual_heuristic(self):
         with self.assertRaises(AcquisitionError):
             acquisition_queries_from_structural_observation(
                 self.observation, self.predictions, self.address,
-                {"window-a": self.models["window-a"]}, top_k=2,
+                {"window-a": self.models["window-a"]},
+                observation_revision=self.address.revision, top_k=2,
             )
 
     def test_observation_revision_must_match_source_address(self):
