@@ -103,6 +103,8 @@ class StructuralAcquisitionBridgeTests(unittest.TestCase):
         )
         self.assertEqual(source.calls, [(0, 8), (16, 8)])
         self.assertEqual(execution.bytes_transferred, 16)
+        self.assertEqual(plan.to_dict()["status"], "planned")
+        self.assertEqual(execution.to_dict()["status"], "executed")
         self.assertEqual(len(execution.receipts), 2)
         self.assertEqual(execution.to_dict()["raw_observation_bytes_retained_in_receipt"], 0)
 
