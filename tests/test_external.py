@@ -4,8 +4,17 @@ import unittest
 from tempsynth.external import (
     ExternalIOError, InterpreterRegistry, InterpreterSpec, SourceRef,
     SourceSnapshot, interpret, register_core_interpreters,
-    snapshot_from_range_observation, value_digest, write_external,
+    snapshot_from_range_observation, source_address_from_descriptor,
+    value_digest, write_external,
 )
+
+
+class _Descriptor:
+    source_id = "source-1"
+    revision_id = "revision-1"
+    media_type = "application/octet-stream"
+    revision_strength = "strong"
+    size = 100
 
 
 class _RangeObservation:
@@ -36,6 +45,38 @@ class ExternalInterpreterTests(unittest.TestCase):
             "fixture://external/object", "fixture-revision-1",
             hashlib.sha256(payload).hexdigest(), len(payload), "application/json",
         ), payload)
+
+    def test_source_address_is_available_before_content_acquisition(self):
+        address = source_address_from_descriptor(
+            "https://example.org/data", _Descriptor(),
+        )
+        self.assertEqual(address.revision, "revision-1")
+        self.assertEqual(address.object_size, 100)
+        self.assertEqual(address.revision_strength, "strong")
+        self.assertEqual(len(address.fingerprint), 64)
+
+    def test_source_ref_address_fingerprint_matches_pre_read_address(self):
+        address = source_address_from_descriptor(
+            "https://example.org/data", _Descriptor(),
+        )
+        payload = b"abc"
+        source = SourceRef(
+            address.locator, address.revision,
+            hashlib.sha256(payload).hexdigest(), len(payload),
+            address.media_type, scope="bytes:0-2/100",
+            revision_strength=address.revision_strength,
+            source_size=address.object_size,
+        )
+        self.assertEqual(source.address_fingerprint, address.fingerprint)
+
+    def test_source_size_must_cover_observed_byte_length(self):
+        payload = b"abc"
+        with self.assertRaises(ExternalIOError):
+            SourceRef(
+                "https://example.org/data", "r1",
+                hashlib.sha256(payload).hexdigest(), len(payload),
+                "application/octet-stream", source_size=2,
+            )
 
     def test_verified_range_adapter_preserves_scope_and_digest(self):
         payload = b"abc"
