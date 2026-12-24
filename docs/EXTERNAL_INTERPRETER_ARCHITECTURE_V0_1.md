@@ -382,15 +382,20 @@ The tests simulate process loss after the sink effect but before ledger commit,
 and after commit but before publish. In both cases, retrying with the same
 operation ID lets the idempotent sink return the original result without
 applying the write twice. A fully published replay returns the committed
-receipt without another sink call.
+receipt without another sink call. A cross-repository integration test now
+composes TEMP's durable coordinator with FileVisor's actual
+`LocalFileCASAddressSpace` and real `OperationLedger`.
 
-This is a tested protocol using a reference idempotent CAS sink and FileVisor's
-real durable operation ledger. It is not yet a production remote-write adapter.
+FileVisor now provides a local reference sink with root confinement,
+content-addressed strong revisions, atomic whole-file replacement, and its own
+durable idempotency journal. This is not yet a remote HTTP write adapter.
 The current `WriteCapability` is an explicit in-process authorization
 contract, not an unforgeable security token; production issuance must be
 controlled by a trusted authority and bound to the host's identity/permission
 system. The sink must independently guarantee idempotency for the operation
 ID. The ledger alone cannot make an arbitrary external effect exactly once.
+The local adapter's lock coordinates cooperating FileVisor writers; its root
+must be controlled so unrelated processes cannot bypass the CAS protocol.
 The next step is to bind a real FileVisor writable address space or external
 service to this contract, then use E-CPU's execution ledger for multi-step
 actions whose effects and recovery span several systems.
