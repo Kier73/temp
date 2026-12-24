@@ -63,3 +63,4 @@ jobs:
           python -m examples.external_interpreter_demo
           python -m examples.active_acquisition_demo
           python -m examples.structural_acquisition_bridge_demo
+          python -m examples.structural_attention_acquisition_demo
