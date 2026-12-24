@@ -208,35 +208,152 @@ def snapshot_from_range_observation(
 
 
 @dataclass(frozen=True)
+class WriteCapability:
+    """Explicit, source-revision-scoped authority for bounded external writes."""
+
+    capability_id: str
+    source_address_fingerprint: str
+    allowed_operations: tuple[str, ...]
+    max_bytes: int
+
+    def __post_init__(self) -> None:
+        _nonempty(self.capability_id, "capability_id")
+        if re.fullmatch(r"[0-9a-f]{64}", self.source_address_fingerprint or "") is None:
+            raise ExternalIOError("source_address_fingerprint must be SHA-256 hex")
+        if not isinstance(self.allowed_operations, (tuple, list)) or not self.allowed_operations:
+            raise ExternalIOError("allowed_operations must be a non-empty sequence")
+        operations = tuple(_nonempty(item, "allowed operation") for item in self.allowed_operations)
+        if len(set(operations)) != len(operations):
+            raise ExternalIOError("allowed_operations must be unique")
+        object.__setattr__(self, "allowed_operations", operations)
+        if not isinstance(self.max_bytes, int) or isinstance(self.max_bytes, bool) or self.max_bytes < 1:
+            raise ExternalIOError("max_bytes must be a positive integer")
+
+    @property
+    def fingerprint(self) -> str:
+        return value_digest({
+            "schema": "tempsynth.write-capability.v1",
+            "capability_id": self.capability_id,
+            "source_address_fingerprint": self.source_address_fingerprint,
+            "allowed_operations": list(self.allowed_operations),
+            "max_bytes": self.max_bytes,
+        })
+
+    def authorize(self, source_address: SourceAddress, operation: str, byte_length: int) -> None:
+        if not isinstance(source_address, SourceAddress):
+            raise ExternalIOError("source_address must be a SourceAddress")
+        if source_address.revision_strength == "unknown":
+            raise ExternalIOError("writes require a strong or weak revision-bound source address")
+        if source_address.fingerprint != self.source_address_fingerprint:
+            raise ExternalIOError("write capability is scoped to a different source address")
+        if operation not in self.allowed_operations:
+            raise ExternalIOError(f"write capability does not authorize operation {operation!r}")
+        if not isinstance(byte_length, int) or isinstance(byte_length, bool) or byte_length < 0:
+            raise ExternalIOError("write byte length must be a non-negative integer")
+        if byte_length > self.max_bytes:
+            raise ExternalIOError("write payload exceeds capability byte limit")
+
+
+@dataclass(frozen=True)
 class WriteReceipt:
     locator: str
     previous_revision: str
     new_revision: str
     payload_sha256: str
     byte_length: int
+    source_address_fingerprint: str
+    capability_fingerprint: str
+    idempotency_key: str
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "schema": "tempsynth.write-receipt.v1",
+            "locator": self.locator,
+            "previous_revision": self.previous_revision,
+            "new_revision": self.new_revision,
+            "payload_sha256": self.payload_sha256,
+            "byte_length": self.byte_length,
+            "source_address_fingerprint": self.source_address_fingerprint,
+            "capability_fingerprint": self.capability_fingerprint,
+            "idempotency_key": self.idempotency_key,
+        }
+
+    @property
+    def fingerprint(self) -> str:
+        return value_digest(self.to_dict())
+
+    @classmethod
+    def from_dict(cls, value: Mapping[str, Any]) -> "WriteReceipt":
+        expected = {
+            "schema", "locator", "previous_revision", "new_revision",
+            "payload_sha256", "byte_length", "source_address_fingerprint",
+            "capability_fingerprint", "idempotency_key",
+        }
+        if not isinstance(value, Mapping) or set(value) != expected:
+            raise ExternalIOError("write receipt schema mismatch")
+        if value["schema"] != "tempsynth.write-receipt.v1":
+            raise ExternalIOError("unsupported write receipt schema")
+        if re.fullmatch(r"[0-9a-f]{64}", value["payload_sha256"] or "") is None:
+            raise ExternalIOError("write receipt payload digest is invalid")
+        for field_name in ("source_address_fingerprint", "capability_fingerprint"):
+            if re.fullmatch(r"[0-9a-f]{64}", value[field_name] or "") is None:
+                raise ExternalIOError(f"write receipt {field_name} is invalid")
+        if not isinstance(value["byte_length"], int) or isinstance(value["byte_length"], bool) or value["byte_length"] < 0:
+            raise ExternalIOError("write receipt byte_length is invalid")
+        return cls(
+            _nonempty(value["locator"], "locator"),
+            _nonempty(value["previous_revision"], "previous_revision"),
+            _nonempty(value["new_revision"], "new_revision"),
+            value["payload_sha256"], value["byte_length"],
+            value["source_address_fingerprint"], value["capability_fingerprint"],
+            _nonempty(value["idempotency_key"], "idempotency_key"),
+        )
 
 
 class WritableAddressSpace(Protocol):
-    def write(self, locator: str, payload: bytes, *, expected_revision: str) -> str:
-        """Write only if the externally held revision still matches; return new revision."""
+    def write(
+        self, locator: str, payload: bytes, *,
+        expected_revision: str, idempotency_key: str,
+    ) -> str:
+        """CAS write with sink-side deduplication by idempotency_key."""
 
 
 def write_external(
-    address_space: WritableAddressSpace, locator: str, payload: bytes,
-    *, expected_revision: str,
+    address_space: WritableAddressSpace,
+    source_address: SourceAddress,
+    payload: bytes,
+    *,
+    capability: WriteCapability,
+    idempotency_key: str,
+    operation: str = "write",
 ) -> WriteReceipt:
-    """Perform an explicit compare-and-swap write; never infer write authority."""
-    _nonempty(locator, "locator")
-    _nonempty(expected_revision, "expected_revision")
+    """Perform a capability-authorized, revision-fenced, idempotent CAS write."""
+    if not isinstance(source_address, SourceAddress):
+        raise ExternalIOError("source_address must be a SourceAddress")
+    if not isinstance(capability, WriteCapability):
+        raise ExternalIOError("an explicit WriteCapability is required")
     if not isinstance(payload, bytes):
         raise ExternalIOError("write payload must be bytes")
+    _nonempty(idempotency_key, "idempotency_key")
+    _nonempty(operation, "operation")
+    capability.authorize(source_address, operation, len(payload))
     new_revision = _nonempty(
-        address_space.write(locator, payload, expected_revision=expected_revision),
+        address_space.write(
+            source_address.locator, payload,
+            expected_revision=source_address.revision,
+            idempotency_key=idempotency_key,
+        ),
         "new revision",
     )
     return WriteReceipt(
-        locator, expected_revision, new_revision,
-        hashlib.sha256(payload).hexdigest(), len(payload),
+        locator=source_address.locator,
+        previous_revision=source_address.revision,
+        new_revision=new_revision,
+        payload_sha256=hashlib.sha256(payload).hexdigest(),
+        byte_length=len(payload),
+        source_address_fingerprint=source_address.fingerprint,
+        capability_fingerprint=capability.fingerprint,
+        idempotency_key=idempotency_key,
     )
 
 
@@ -397,6 +514,6 @@ def interpret(
 __all__ = [
     "ByteAddressSpace", "ExternalIOError", "Interpretation", "SourceAddress",
     "InterpreterReceipt", "InterpreterRegistry", "InterpreterSpec", "SourceRef",
-    "SourceSnapshot", "WritableAddressSpace", "WriteReceipt", "interpret",
+    "SourceSnapshot", "WritableAddressSpace", "WriteCapability", "WriteReceipt", "interpret",
     "register_core_interpreters", "snapshot_from_range_observation", "source_address_from_descriptor", "value_digest", "write_external",
 ]

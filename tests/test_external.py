@@ -3,7 +3,7 @@ import unittest
 
 from tempsynth.external import (
     ExternalIOError, InterpreterRegistry, InterpreterSpec, SourceAddress, SourceRef,
-    SourceSnapshot, interpret, register_core_interpreters,
+    SourceSnapshot, WriteCapability, interpret, register_core_interpreters,
     snapshot_from_range_observation, source_address_from_descriptor,
     value_digest, write_external,
 )
@@ -30,12 +30,20 @@ class _CASStore:
     def __init__(self):
         self.revision = "r1"
         self.payload = b"old"
+        self.operations = {}
 
-    def write(self, locator, payload, *, expected_revision):
+    def write(self, locator, payload, *, expected_revision, idempotency_key):
+        digest = hashlib.sha256(payload).hexdigest()
+        existing = self.operations.get(idempotency_key)
+        if existing is not None:
+            if existing[:2] != (expected_revision, digest):
+                raise RuntimeError("idempotency key reused with different write")
+            return existing[2]
         if expected_revision != self.revision:
             raise RuntimeError("revision conflict")
         self.payload = payload
         self.revision = "r2"
+        self.operations[idempotency_key] = (expected_revision, digest, self.revision)
         return self.revision
 
 
@@ -199,13 +207,65 @@ class ExternalInterpreterTests(unittest.TestCase):
                 "fixture://x", "r1", "0" * 64, 3, "application/octet-stream"
             ), b"bad")
 
-    def test_write_requires_expected_revision_and_returns_receipt(self):
+    def test_write_requires_capability_and_returns_source_bound_receipt(self):
         store = _CASStore()
-        receipt = write_external(store, "fixture://object", b"new", expected_revision="r1")
+        address = SourceAddress(
+            "fixture://object", "r1", "application/octet-stream", "strong", 100,
+        )
+        capability = WriteCapability(
+            "cap-write-1", address.fingerprint, ("write",), max_bytes=16,
+        )
+        receipt = write_external(
+            store, address, b"new", capability=capability, idempotency_key="op-1",
+        )
         self.assertEqual(receipt.new_revision, "r2")
-        self.assertEqual(receipt.payload_sha256, value_digest(b"new"))
-        with self.assertRaises(RuntimeError):
-            write_external(store, "fixture://object", b"stale", expected_revision="r1")
+        self.assertEqual(receipt.payload_sha256, hashlib.sha256(b"new").hexdigest())
+        self.assertEqual(receipt.source_address_fingerprint, address.fingerprint)
+        self.assertEqual(receipt.capability_fingerprint, capability.fingerprint)
+        self.assertEqual(receipt.idempotency_key, "op-1")
+        replay = write_external(
+            store, address, b"new", capability=capability, idempotency_key="op-1",
+        )
+        self.assertEqual(replay.to_dict(), receipt.to_dict())
+        self.assertEqual(len(store.operations), 1)
+
+    def test_write_rejects_wrong_source_operation_and_size(self):
+        store = _CASStore()
+        address = SourceAddress(
+            "fixture://object", "r1", "application/octet-stream", "strong", 100,
+        )
+        capability = WriteCapability(
+            "cap-write-1", address.fingerprint, ("write",), max_bytes=2,
+        )
+        with self.assertRaises(ExternalIOError):
+            write_external(
+                store, address, b"new", capability=capability, idempotency_key="op-1",
+            )
+        wrong_address = SourceAddress(
+            "fixture://other", "r1", "application/octet-stream", "strong", 100,
+        )
+        with self.assertRaises(ExternalIOError):
+            write_external(
+                store, wrong_address, b"x", capability=capability, idempotency_key="op-2",
+            )
+        with self.assertRaises(ExternalIOError):
+            write_external(
+                store, address, b"x", capability=capability,
+                idempotency_key="op-3", operation="delete",
+            )
+
+    def test_write_rejects_unknown_revision_strength(self):
+        store = _CASStore()
+        address = SourceAddress(
+            "fixture://object", "session-1", "application/octet-stream", "unknown", 100,
+        )
+        capability = WriteCapability(
+            "cap-write-1", address.fingerprint, ("write",), max_bytes=16,
+        )
+        with self.assertRaises(ExternalIOError):
+            write_external(
+                store, address, b"x", capability=capability, idempotency_key="op-1",
+            )
 
     def test_interpreter_config_is_explicit(self):
         registry = InterpreterRegistry()

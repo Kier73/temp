@@ -355,3 +355,42 @@ polynomial families and unverified envelopes are rejected.
 This is a first end-to-end model transfer between repositories: Structural
 Vision identifies, FileVisor acquires, TEMP verifies and exports, and
 Intelligent Emulation emulates the verified model.
+
+
+## Capability-scoped external writes and durable recovery
+
+The external I/O contract now distinguishes read addressability from write
+authority. A `WriteCapability` is scoped to one exact source-address
+fingerprint, a finite set of permitted operations, and a maximum payload size.
+Writes are refused for unknown-revision sources, stale or mismatched source
+addresses, unauthorized operations, and payloads over the declared limit.
+
+`write_external` requires that capability and a stable idempotency key. The
+sink contract requires compare-and-swap against the expected source revision
+and deduplication by idempotency key. A successful write returns a receipt
+binding the old/new revisions, payload digest, capability fingerprint, source
+identity, and operation identity.
+
+`write_external_durable` coordinates the effect with FileVisor's
+prepare/commit/publish operation ledger:
+- prepare the operation with a canonical descriptor;
+- deliver the CAS write using the ledger's stable operation ID;
+- commit the write receipt;
+- publish only after the sink has acknowledged delivery.
+
+The tests simulate process loss after the sink effect but before ledger commit,
+and after commit but before publish. In both cases, retrying with the same
+operation ID lets the idempotent sink return the original result without
+applying the write twice. A fully published replay returns the committed
+receipt without another sink call.
+
+This is a tested protocol using a reference idempotent CAS sink and FileVisor's
+real durable operation ledger. It is not yet a production remote-write adapter.
+The current `WriteCapability` is an explicit in-process authorization
+contract, not an unforgeable security token; production issuance must be
+controlled by a trusted authority and bound to the host's identity/permission
+system. The sink must independently guarantee idempotency for the operation
+ID. The ledger alone cannot make an arbitrary external effect exactly once.
+The next step is to bind a real FileVisor writable address space or external
+service to this contract, then use E-CPU's execution ledger for multi-step
+actions whose effects and recovery span several systems.
