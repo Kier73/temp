@@ -268,3 +268,14 @@ __all__ += [
     "BooleanSynthesisError", "BooleanTransitionModel", "NoConsistentModelError",
     "enumerate_boolean_expressions", "evaluate_boolean_expression",
 ]
+
+
+from .boolean_source import (
+    BooleanSourceError, BooleanTransitionSource,
+    synthesize_boolean_source, synthesize_boolean_source_adaptive,
+)
+
+__all__ += [
+    "BooleanSourceError", "BooleanTransitionSource",
+    "synthesize_boolean_source", "synthesize_boolean_source_adaptive",
+]
