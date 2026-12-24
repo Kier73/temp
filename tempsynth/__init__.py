@@ -203,3 +203,13 @@ __all__ += [
     "InterpreterRegistry", "InterpreterSpec", "SourceRef", "SourceSnapshot",
     "WriteReceipt", "interpret", "register_core_interpreters", "snapshot_from_range_observation", "write_external",
 ]
+
+from .epistemics import (
+    EpistemicError, EvidenceLink, StructuralClaim, VerificationReceipt,
+    adjudicate_claim,
+)
+
+__all__ += [
+    "EpistemicError", "EvidenceLink", "StructuralClaim",
+    "VerificationReceipt", "adjudicate_claim",
+]
