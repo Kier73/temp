@@ -307,3 +307,21 @@ hypothesis class is known in advance, and one held-out transition does not
 establish generalization beyond the finite fixture. The next experiment must
 replace the local fixture with a revision-addressable remote trace source and
 test transfer to a different transition family.
+
+
+## Remote revision-addressability probe
+
+A manual workflow now probes the same transition fixture through its immutable
+`raw.githubusercontent.com` commit URL. It asks FileVisor to describe the
+source, reads a bounded prefix, and reads a second bounded range only when the
+HTTP descriptor supplies a strong or weak revision validator. It records the
+revision-strength classification, exact range digests, request count, and
+bytes transferred without retaining source bytes.
+
+The commit-addressed URL is itself an immutable locator, but this probe does
+not silently promote that URL property into an HTTP validator. The next design
+decision is whether FileVisor should accept an explicit, verified
+content-addressed revision anchor as a separate source of revision authority.
+That would allow multiple ranges from an immutable commit URL even when the
+server omits ETag, without weakening the conservative policy for ordinary
+mutable URLs.
