@@ -13,7 +13,7 @@ from tempsynth.boolean_source import synthesize_boolean_source_adaptive
 URL = (
     "https://raw.githubusercontent.com/Kier73/temp/"
     "a4d58aea4e7590cdb3c6e99e3ec2e9c6a77b9d45/"
-    "fixtures/nonlinear-two-bit.tbool"
+    "fixtures/nonlinear-three-bit.tbool"
 )
 
 source = RemoteHTTPSource(URL, allowed_hosts={"raw.githubusercontent.com"})
@@ -27,6 +27,8 @@ envelope = synthesize_boolean_source_adaptive(
 )
 assert envelope["verification"]["all_domain_states_observed"]
 assert envelope["verification"]["heldout_passed"]
+assert len(envelope["training_receipts"]) + len(envelope["heldout_receipts"]) == 8
+assert len(envelope["heldout_receipts"]) > 0
 assert envelope["source"]["revision_strength"] in ("strong", "weak")
 assert envelope["search"]["grammar_ladder"][0]["outcome"] == "refuted"
 assert envelope["search"]["grammar_ladder"][-1]["outcome"] == "identified"
