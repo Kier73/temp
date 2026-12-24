@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "tempsynth/external.py"
+      - "tempsynth/epistemics.py"
+      - "tempsynth/planning.py"
       - "examples/external_interpreter_cycle.py"
       - ".github/workflows/external-interpreter-cycle.yml"
   workflow_dispatch:
