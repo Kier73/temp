@@ -245,6 +245,30 @@ Neither objective should be substituted for the other. Their optimality claims
 have different assumptions and scopes.
 
 
+## Structural Vision attention-to-acquisition bridge
+
+The active acquisition planner can now consume Structural Vision observation
+units and prediction outputs directly. It:
+- applies the existing residual/uncertainty attention ranking;
+- resolves each selected unit's provenance to an end-exclusive byte range;
+- requires the provenance source to match the planned FileVisor source address;
+- requires the caller to bind the observation to the exact source revision;
+- requires an explicit hypothesis prior and outcome-likelihood model for each
+  selected unit;
+- binds the query and final acquisition plan to the exact source revision,
+  Structural Vision observation fingerprint, and attention rank.
+
+Residual and uncertainty are used only to prioritize candidate units. They are
+not converted into probabilities. The likelihood model must be supplied
+separately and is responsible for its own calibration. The subsequent
+information-gain selector can choose a lower attention-ranked target when its
+predicted information gain per byte is higher.
+
+This connects Structural Vision's active inspection with FileVisor's external
+address spaces and TEMP's probabilistic query planner without collapsing their
+different meanings.
+
+
 ## End-to-end polynomial active acquisition and held-out challenge
 
 A controlled experiment now composes the actual Structural Vision polynomial
@@ -254,7 +278,7 @@ epistemic adjudication:
 1. Read one seed transition from a line-addressed external fixture through
    FileVisor.
 2. Identify the remaining affine polynomial hypothesis family over
-   `GF(2)^3), with total degree at most one.
+   `GF(2)^3`, with total degree at most one.
 3. Ask Structural Vision for a replay-verified minimum-cost acquisition set
    that completes the declared coefficient-space rank.
 4. Map each selected action/state query through a compact sidecar index to
