@@ -83,3 +83,19 @@ counterexample.
 The ladder is deliberately explicit and bounded. It does not prove that the
 final grammar is complete, that the source is stationary beyond its declared
 revision, or that the model generalizes outside the finite input domain.
+
+
+### Held-out counterexamples also drive refinement
+
+A uniquely identified candidate is not assumed correct merely because the
+candidate set has size one. The adaptive synthesizer now challenges that
+candidate with the next unobserved source state. If the prediction fails, the
+mismatching observation is retained as a counterexample and promoted into the
+fitting set. Earlier matching challenges from the same stage are also promoted,
+so no acquired observation is discarded. The current grammar is then refit;
+if it has no consistent candidate, the next declared grammar stage is tried.
+
+Only challenges from the final accepted stage remain labelled held out. The
+stage history distinguishes training-time refutation from refutation by a
+held-out counterexample. This makes model-class error an input to the next
+learning step, rather than a terminal exception.
