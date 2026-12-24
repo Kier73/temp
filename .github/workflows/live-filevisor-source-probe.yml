@@ -23,5 +23,5 @@ jobs:
           git -C /tmp/filevisor checkout --detach FETCH_HEAD
       - name: Exercise real HTTPS HEAD, Range, and revision pinning
         env:
-          PYTHONPATH: /tmp/filevisor/src
+          PYTHONPATH: ${{ github.workspace }}:/tmp/filevisor/src
         run: python examples/live_filevisor_boolean_source_probe.py
