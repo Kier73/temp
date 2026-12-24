@@ -49,27 +49,40 @@ class SourceRef:
     byte_length: int
     media_type: str
     scope: str = "complete-object"
+    revision_strength: str = "unknown"
 
     def __post_init__(self) -> None:
         _nonempty(self.locator, "locator")
         _nonempty(self.revision, "revision")
         _nonempty(self.media_type, "media_type")
         _nonempty(self.scope, "scope")
+        if self.revision_strength not in ("strong", "weak", "unknown"):
+            raise ExternalIOError("revision_strength must be strong, weak, or unknown")
         if re.fullmatch(r"[0-9a-f]{64}", self.sha256 or "") is None:
             raise ExternalIOError("sha256 must be lowercase SHA-256 hex")
         if not isinstance(self.byte_length, int) or isinstance(self.byte_length, bool) or self.byte_length < 0:
             raise ExternalIOError("byte_length must be a non-negative integer")
 
     @property
-    def fingerprint(self) -> str:
+    def content_fingerprint(self) -> str:
+        """Identity of observed bytes and representation, independent of URL/revision."""
         return value_digest({
-            "schema": "tempsynth.source-ref.v1",
-            "locator": self.locator,
-            "revision": self.revision,
+            "schema": "tempsynth.source-content.v1",
             "sha256": self.sha256,
             "byte_length": self.byte_length,
             "media_type": self.media_type,
             "scope": self.scope,
+        })
+
+    @property
+    def fingerprint(self) -> str:
+        """Identity of the source address, revision claim, and observed content."""
+        return value_digest({
+            "schema": "tempsynth.source-ref.v2",
+            "locator": self.locator,
+            "revision": self.revision,
+            "revision_strength": self.revision_strength,
+            "content_fingerprint": self.content_fingerprint,
         })
 
 
@@ -96,6 +109,7 @@ class ByteAddressSpace(Protocol):
 
 def snapshot_from_range_observation(
     locator: str, revision: str, media_type: str, observation: Any,
+    *, revision_strength: str = "unknown",
 ) -> SourceSnapshot:
     """Adapt a verified range observation (for example FileVisor) into TEMP.
 
@@ -121,12 +135,15 @@ def snapshot_from_range_observation(
     ):
         raise ExternalIOError("verified observation has invalid range coordinates")
     actual = hashlib.sha256(payload).hexdigest()
-    if digest and digest != actual:
+    if not isinstance(digest, str) or not digest:
+        raise ExternalIOError("verified observation must provide a content digest")
+    if digest != actual:
         raise ExternalIOError("verified observation digest mismatch")
     scope = f"bytes:{start}-{end}/{total}"
     reference = SourceRef(
         locator=locator, revision=revision, sha256=actual,
         byte_length=len(payload), media_type=media_type, scope=scope,
+        revision_strength=revision_strength,
     )
     return SourceSnapshot(reference, payload)
 
