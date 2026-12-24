@@ -61,7 +61,7 @@ class AcquisitionQuery:
     """A proposed byte-range observation and its predicted hypothesis likelihoods."""
 
     query_id: str
-    source_fingerprint: str
+    source_address_fingerprint: str
     locator: str
     byte_start: int
     byte_length: int
@@ -74,7 +74,7 @@ class AcquisitionQuery:
 
     def __post_init__(self):
         _text(self.query_id, "query_id")
-        _digest(self.source_fingerprint, "source_fingerprint")
+        _digest(self.source_address_fingerprint, "source_address_fingerprint")
         _text(self.locator, "locator")
         _text(self.predictor_id, "predictor_id")
         _text(self.predictor_version, "predictor_version")
@@ -122,7 +122,7 @@ class AcquisitionQuery:
         return {
             "schema": "tempsynth.acquisition-query.v1",
             "query_id": self.query_id,
-            "source_fingerprint": self.source_fingerprint,
+            "source_address_fingerprint": self.source_address_fingerprint,
             "locator": self.locator,
             "byte_start": self.byte_start,
             "byte_length": self.byte_length,
@@ -192,7 +192,7 @@ class AcquisitionBudget:
 class AcquisitionPlan:
     query_id: str
     query_fingerprint: str
-    source_fingerprint: str
+    source_address_fingerprint: str
     locator: str
     byte_start: int
     byte_length: int
@@ -210,7 +210,7 @@ class AcquisitionPlan:
             "schema": "tempsynth.acquisition-plan.v1",
             "query_id": self.query_id,
             "query_fingerprint": self.query_fingerprint,
-            "source_fingerprint": self.source_fingerprint,
+            "source_address_fingerprint": self.source_address_fingerprint,
             "locator": self.locator,
             "byte_start": self.byte_start,
             "byte_length": self.byte_length,
@@ -240,7 +240,7 @@ class AcquisitionPlan:
 class AcquisitionReceipt:
     plan_fingerprint: str
     query_fingerprint: str
-    source_fingerprint: str
+    source_address_fingerprint: str
     observation_digest: str
     observed_outcome: str
     outcome_probability: float
@@ -251,7 +251,7 @@ class AcquisitionReceipt:
             "schema": "tempsynth.acquisition-receipt.v1",
             "plan_fingerprint": self.plan_fingerprint,
             "query_fingerprint": self.query_fingerprint,
-            "source_fingerprint": self.source_fingerprint,
+            "source_address_fingerprint": self.source_address_fingerprint,
             "observation_digest": self.observation_digest,
             "observed_outcome": self.observed_outcome,
             "outcome_probability": self.outcome_probability,
@@ -308,7 +308,7 @@ def select_next_acquisition(
     candidates.sort(key=lambda item: (-item[0], -item[1], item[2], item[3]))
     score, gain, length, _, query, prior_entropy, posterior_entropy, outcome_probabilities = candidates[0]
     return AcquisitionPlan(
-        query.query_id, query.fingerprint, query.source_fingerprint,
+        query.query_id, query.fingerprint, query.source_address_fingerprint,
         query.locator, query.byte_start, query.byte_length,
         gain, score, prior_entropy, posterior_entropy, outcome_probabilities,
         query.predictor_id, query.predictor_version, budget.fingerprint,
@@ -319,7 +319,7 @@ def apply_acquisition_observation(
     plan: AcquisitionPlan,
     query: AcquisitionQuery,
     *,
-    source_fingerprint: str,
+    source_address_fingerprint: str,
     observation_digest: str,
     observed_outcome: str,
 ) -> AcquisitionReceipt:
@@ -328,7 +328,7 @@ def apply_acquisition_observation(
         raise AcquisitionError("plan and query are required")
     if plan.query_fingerprint != query.fingerprint or plan.query_id != query.query_id:
         raise AcquisitionError("plan does not refer to this query")
-    if plan.source_fingerprint != query.source_fingerprint or source_fingerprint != query.source_fingerprint:
+    if plan.source_address_fingerprint != query.source_address_fingerprint or source_address_fingerprint != query.source_address_fingerprint:
         raise AcquisitionError("observed source revision differs from planned source")
     _digest(observation_digest, "observation_digest")
     _text(observed_outcome, "observed_outcome")
@@ -347,7 +347,7 @@ def apply_acquisition_observation(
         for h, name in enumerate(query.hypotheses)
     )
     return AcquisitionReceipt(
-        plan.fingerprint, query.fingerprint, query.source_fingerprint,
+        plan.fingerprint, query.fingerprint, query.source_address_fingerprint,
         observation_digest, observed_outcome, probability, posterior,
     )
 
