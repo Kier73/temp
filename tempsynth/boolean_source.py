@@ -21,7 +21,7 @@ from .external import (
     value_digest,
 )
 
-_MAGIC = b"TBOOL1\\x00"
+_MAGIC = bytes((84, 66, 79, 79, 76, 49, 0))
 _HEADER_BYTES = 8
 
 
