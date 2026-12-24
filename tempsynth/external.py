@@ -170,9 +170,10 @@ class InterpreterSpec:
     version: str
     input_kind: str
     output_kind: str
+    config_contract: str = "empty"
 
     def __post_init__(self) -> None:
-        for name in ("interpreter_id", "version", "input_kind", "output_kind"):
+        for name in ("interpreter_id", "version", "input_kind", "output_kind", "config_contract"):
             _nonempty(getattr(self, name), name)
 
     @property
@@ -183,6 +184,7 @@ class InterpreterSpec:
             "version": self.version,
             "input_kind": self.input_kind,
             "output_kind": self.output_kind,
+            "config_contract": self.config_contract,
         })
 
 
@@ -293,6 +295,8 @@ def interpret(
         if not isinstance(config, Mapping):
             raise ExternalIOError("interpreter config must be a mapping")
         spec, operation = registry.resolve(interpreter_id)
+        if spec.config_contract == "empty" and config != {}:
+            raise ExternalIOError(f"{interpreter_id} accepts only empty configuration")
         if spec.input_kind != current_kind:
             raise ExternalIOError(
                 f"{interpreter_id} expects {spec.input_kind}, received {current_kind}"
