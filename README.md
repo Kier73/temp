@@ -26,7 +26,7 @@ The initial implementation provides:
 - A bridge from Structural Vision's replay-verified exact acquisition selections to FileVisor range plans, preserving algebraic optimality scope and revision-strength limits.
 - A remote end-to-end polynomial acquisition experiment: fetch a revision-pinned range index and transition source through FileVisor, construct a unique finite-field model from selected ranges, predict a withheld transition, and verify it against a separately acquired observation.
 - A verified model handoff to Intelligent Emulation, where the affine GF(2) model is compiled into trusted XOR genome primitives and checked over the complete finite state space.
-- Explicit source-revision-scoped write capabilities and a durable CAS write coordinator integrated with FileVisor's prepare/commit/publish operation ledger.
+- Explicit source-revision-scoped write capabilities and a durable CAS write coordinator integrated with FileVisor's prepare/commit/publish operation ledger and local atomic writable address space.
 - A remote revision-addressability probe for immutable GitHub raw URLs, recording validator strength and whether FileVisor can safely perform multiple bounded range reads.
 - A bridge from Structural Vision's attention rankings and byte provenance to probabilistic acquisition queries, binding the exact source revision and keeping residual/uncertainty ranking separate from calibrated outcome likelihoods.
 - A source-compatible active-attention selector for ranking follow-up observations from residual and uncertainty evidence.
