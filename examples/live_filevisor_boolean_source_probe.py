@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 
 from filevisor.http_range import RemoteHTTPSource
+from filevisor.contracts import ResourceBudget
 from tempsynth.boolean_source import synthesize_boolean_source_adaptive
 
 URL = (
@@ -16,7 +17,11 @@ URL = (
     "fixtures/nonlinear-three-bit.tbool"
 )
 
-source = RemoteHTTPSource(URL, allowed_hosts={"raw.githubusercontent.com"})
+source = RemoteHTTPSource(
+    URL,
+    allowed_hosts={"raw.githubusercontent.com"},
+    budget=ResourceBudget(max_requests=16, max_total_bytes=4096),
+)
 envelope = synthesize_boolean_source_adaptive(
     source,
     URL,
