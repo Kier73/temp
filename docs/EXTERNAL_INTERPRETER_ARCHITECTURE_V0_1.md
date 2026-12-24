@@ -328,3 +328,30 @@ content-addressed revision anchor as a separate source of revision authority.
 That would allow multiple ranges from an immutable commit URL even when the
 server omits ETag, without weakening the conservative policy for ordinary
 mutable URLs.
+
+
+## Verified model handoff to Intelligent Emulation
+
+After TEMP's held-out challenge adjudicates the polynomial claim as verified,
+the experiment exports a canonical
+`tempsynth.verified-polynomial-model.v1` envelope. It contains the affine
+coefficients, source-address fingerprint, training range digests, and the
+challenge-bound verification receipt. The envelope is written as data; it
+contains no executable source.
+
+Intelligent Emulation's
+`polynomial_model_adapter.py` validates the model fingerprint, source
+identity, training evidence digests, and verification receipt. It then
+compiles the supported affine GF(2) subset into the existing allowlisted
+`set_literal` and `xor` Genome primitives with explicit state-dimension and
+bit-domain invariants.
+
+The TEMP CI workflow checks out Intelligent Emulation at a pinned commit,
+imports the model artifact produced earlier in the same run, and compares the
+compiled genome against a separate polynomial evaluator for every state in
+the finite `GF(2)^3` state space. No imported code is executed. Unsupported
+polynomial families and unverified envelopes are rejected.
+
+This is a first end-to-end model transfer between repositories: Structural
+Vision identifies, FileVisor acquires, TEMP verifies and exports, and
+Intelligent Emulation emulates the verified model.
