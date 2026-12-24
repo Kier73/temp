@@ -24,7 +24,7 @@ The initial implementation provides:
 - Separate source-revision confidence from stable content identity, including explicit handling for sources with no stable version validator.
 - Budgeted active-observation selection using expected information gain per byte, with source-address-bound posterior update receipts and a live FileVisor-backed one-read experiment.
 - A bridge from Structural Vision's replay-verified exact acquisition selections to FileVisor range plans, preserving algebraic optimality scope and revision-strength limits.
-- A controlled end-to-end polynomial acquisition experiment: construct a unique finite-field model from selected source ranges, predict a withheld transition, and verify it against a separately acquired observation.
+- A remote end-to-end polynomial acquisition experiment: fetch a revision-pinned range index and transition source through FileVisor, construct a unique finite-field model from selected ranges, predict a withheld transition, and verify it against a separately acquired observation.
 - A remote revision-addressability probe for immutable GitHub raw URLs, recording validator strength and whether FileVisor can safely perform multiple bounded range reads.
 - A bridge from Structural Vision's attention rankings and byte provenance to probabilistic acquisition queries, binding the exact source revision and keeping residual/uncertainty ranking separate from calibrated outcome likelihoods.
 - A source-compatible active-attention selector for ranking follow-up observations from residual and uncertainty evidence.
