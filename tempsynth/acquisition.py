@@ -223,6 +223,7 @@ class AcquisitionPlan:
     budget_fingerprint: str
     attention_rank: int | None = None
     attention_priority: float | None = None
+    structural_observation_fingerprint: str | None = None
 
     def body(self):
         return {
@@ -246,6 +247,7 @@ class AcquisitionPlan:
             "budget_fingerprint": self.budget_fingerprint,
             "attention_rank": self.attention_rank,
             "attention_priority": self.attention_priority,
+            "structural_observation_fingerprint": self.structural_observation_fingerprint,
             "status": "predicted",
         }
 
@@ -480,6 +482,7 @@ def select_next_acquisition(
         gain, score, prior_entropy, posterior_entropy, outcome_probabilities,
         query.predictor_id, query.predictor_version, budget.fingerprint,
         query.attention_rank, query.attention_priority,
+        query.structural_observation_fingerprint,
     )
 
 
