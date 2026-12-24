@@ -14,11 +14,22 @@ from pathlib import Path
 import sys
 
 ROOT = Path.cwd()
+SOURCE_COMMIT = "b093e71ac0a4e8c9cac99f94380d385819c4fe87"
+SOURCE_URL = (
+    "https://raw.githubusercontent.com/Kier73/temp/"
+    + SOURCE_COMMIT
+    + "/fixtures/polynomial_transitions.jsonl"
+)
+INDEX_URL = (
+    "https://raw.githubusercontent.com/Kier73/temp/"
+    + SOURCE_COMMIT
+    + "/fixtures/polynomial_transition_index.json"
+)
 sys.path.insert(0, str(ROOT / "Structural-Vision" / "src"))
 sys.path.insert(0, str(ROOT / "FileVisor" / "src"))
 
 from filevisor.contracts import ResourceBudget
-from filevisor.runtime import LocalFileRangeSource
+from filevisor.http_range import RemoteHTTPSource
 from structural_vision.data_ground import DataGround
 from structural_vision.polynomial_acquisition import minimum_cost_polynomial_acquisitions
 from structural_vision.polynomial_trace_ground import (
@@ -56,21 +67,49 @@ def make_document(samples, address):
 
 
 def main():
-    index = json.loads(
-        (ROOT / "fixtures" / "polynomial_transition_index.json").read_text(encoding="utf-8")
+    index_source = RemoteHTTPSource(
+        INDEX_URL,
+        allowed_hosts={"raw.githubusercontent.com"},
+        budget=ResourceBudget(
+            max_bytes=4096,
+            max_total_bytes=4096,
+            max_requests=2,
+            max_memory_bytes=4096,
+            timeout_seconds=60,
+        ),
     )
-    records = index["records"]
-    source_path = ROOT / "fixtures" / "polynomial_transitions.jsonl"
-    budget = ResourceBudget(
-        max_bytes=55,
-        max_total_bytes=440,
-        max_requests=8,
-        max_memory_bytes=55,
-        timeout_seconds=10,
+    index_descriptor = index_source.describe()
+    if not isinstance(index_descriptor.size, int) or index_descriptor.size > 4096:
+        raise RuntimeError("remote range index size is missing or exceeds budget")
+    index_observation = index_source.read_range(0, index_descriptor.size)
+    if index_observation.revision_id != index_descriptor.revision_id:
+        raise RuntimeError("range index revision mismatch")
+    index_snapshot = snapshot_from_range_observation(
+        INDEX_URL, index_descriptor.revision_id,
+        index_descriptor.media_type or "application/json",
+        index_observation,
+        revision_strength=index_descriptor.revision_strength,
     )
-    source = LocalFileRangeSource(source_path, budget=budget)
+    index = json.loads(index_observation.data.decode("utf-8"))
+    if index.get("schema") != "temp.transition-range-index.v1":
+        raise RuntimeError("unsupported remote transition range index")
+    if index.get("source") != "fixtures/polynomial_transitions.jsonl":
+        raise RuntimeError("range index points to an unexpected source")
+
+    source = RemoteHTTPSource(
+        SOURCE_URL,
+        allowed_hosts={"raw.githubusercontent.com"},
+        budget=ResourceBudget(
+            max_bytes=55,
+            max_total_bytes=440,
+            max_requests=8,
+            max_memory_bytes=55,
+            timeout_seconds=60,
+        ),
+    )
     descriptor = source.describe()
-    address = source_address_from_descriptor(descriptor.locator, descriptor)
+    address = source_address_from_descriptor(SOURCE_URL, descriptor)
+    records = index["records"]
 
     # Read one seed transition; all remaining raw records stay in the source.
     initial_entry = records["step|0,0,0"]
