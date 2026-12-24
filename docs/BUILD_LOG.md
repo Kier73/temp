@@ -155,3 +155,27 @@ This is a bounded counterexample-guided model-class expansion experiment, not
 an unrestricted self-modifying learner. The source remains revision-pinned;
 the grammar ladder and observation budgets are explicit; finite-domain
 coverage is not generalized beyond its declared domain.
+
+
+## 2026-12-24 — Live FileVisor source grounding and held-out model-class refutation
+
+A separate `workflow_dispatch` / commit-triggered probe now exercises the
+actual FileVisor `RemoteHTTPSource` against an immutable public GitHub raw
+object. The successful hosted run
+[51674564962](https://github.com/Kier73/temp/actions/runs/51674564962)
+used real DNS/TLS, HEAD discovery, nine bounded byte-range reads, and a strong
+ETag revision pin. It transferred 12 source bytes over 10 HTTP requests
+(one HEAD plus nine ranges).
+
+The three-bit nonlinear target first produced a unique but incorrect
+three-node model. The next held-out observation refuted it; TEMP retained that
+counterexample, expanded to the five-node grammar, and then passed the
+remaining held-out challenge. Final evidence recorded seven fitting
+observations and one held-out observation, with all eight finite-domain states
+covered. The grammar history distinguishes the rejected stage from the
+accepted stage.
+
+This is a real hosted FileVisor-to-TEMP read path, not a mocked transport.
+It establishes a revision-pinned finite transition observation from a public
+Internet source. It does not establish generalization outside the declared
+three-bit domain or arbitrary remote-system emulation.
