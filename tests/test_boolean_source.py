@@ -71,6 +71,9 @@ class BooleanSourceGroundTests(unittest.TestCase):
         self.assertTrue(envelope["verification"]["heldout_passed"])
         self.assertTrue(envelope["verification"]["all_domain_states_observed"])
         self.assertEqual(envelope["retention"]["raw_source_bytes_retained"], 0)
+        self.assertEqual(envelope["source"]["media_type"], "application/x-tbool")
+        self.assertEqual(envelope["source"]["header_range"]["scope"], "bytes:0-7/16")
+        self.assertEqual(len(envelope["source"]["header_range"]["sha256"]), 64)
         self.assertNotIn("payload", repr(envelope))
         self.assertEqual(remote.reads, 9)  # header + six training + two held-out rows
 
