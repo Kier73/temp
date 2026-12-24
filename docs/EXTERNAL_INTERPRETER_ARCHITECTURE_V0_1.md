@@ -25,10 +25,16 @@ This is not "no prior structure". A bootstrap grammar is necessary:
    arbitrary code.
 4. **Interpretation receipts** bind every operation to the exact source
    revision, source digest, input digest, output digest, and interpreter identity.
-5. **Structural memory** may retain verified relations, invariants, interpreter
+5. **Epistemic records** distinguish proposed, observed, inferred, predicted,
+   challenged, verified, refuted, and unknown claims. Each evidence link binds
+   a source fingerprint, interpretation fingerprint, observation digest, and
+   locator. A verification receipt binds an adjudication to a verifier identity,
+   challenge-set digest, and exact evidence fingerprints. A digest is an
+   integrity binding, not proof of truth or verifier independence.
+6. **Structural memory** may retain verified relations, invariants, interpreter
    definitions, and receipts. The final interpreted value remains transient
    unless a caller deliberately persists it.
-6. **Write capabilities** are separate from read capabilities. A write requires
+7. **Write capabilities** are separate from read capabilities. A write requires
    an explicit writer and expected revision, making stale writes detectable.
 
 ## First implementation
@@ -44,7 +50,14 @@ This is not "no prior structure". A bootstrap grammar is necessary:
 - `write_external`: explicit compare-and-swap write interface and receipt.
 
 No learned model weights, safetensor registry, domain corpus, or automatic
-knowledge base is required by this substrate. The first interpreters are
+knowledge base is required by this substrate.
+
+The `tempsynth.epistemics` module prevents parser output from silently becoming
+semantic truth. The live cycle now emits source-linked `observed` claims for
+measured feed properties. Only a challenge-bound receipt from an explicitly
+identified verifier can move a claim to `verified` or `refuted`; an
+inconclusive challenge remains `challenged`. The receipt records the
+independence basis but cannot cryptographically establish that independence. The first interpreters are
 small deterministic transducers, not evidence of general intelligence.
 
 Remote transport is deliberately delegated to FileVisor rather than duplicated
@@ -78,3 +91,25 @@ external sources or promote its own unverified interpreter.
   than by maintaining a global fact registry.
 
 These remain hypotheses until evaluated on held-out, changing external sources.
+
+
+## Epistemic contract milestone
+
+The first live cycle now emits compact source-linked claim records for
+deterministic measurements (such as parsed entry count and distinct category
+count). They remain `observed`, not `verified`. This is deliberate: repeating
+the same parser or hashing its output is not independent corroboration.
+
+The evidence model is designed to make later cross-source verification
+auditable:
+- source fingerprint and revision/scope identity;
+- interpreter-chain fingerprint;
+- digest of the exact observed structure;
+- precise structural locator;
+- claim assumptions and limitations;
+- verifier identity/version and frozen challenge-set digest;
+- exact evidence fingerprints checked by the verifier.
+
+An independent verification receipt is a record of an adjudication, not a
+mathematical proof. Trust in verifier independence must come from the
+experiment's separately governed verifier implementation and data partition.
