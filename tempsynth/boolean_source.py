@@ -245,14 +245,17 @@ def synthesize_boolean_source_adaptive(
     ),
     max_training_observations: int = 2**8,
 ) -> dict[str, Any]:
-    """Refine a bounded grammar when observations refute its current model class.
+    """Run bounded counterexample-guided synthesis over a revision-pinned source.
 
-    Each stage reuses the same revision-pinned source and accumulated
-    observations. A stage is abandoned only when an observed transition leaves
-    no consistent candidate; the next stage expands representational capacity.
-    Once one candidate remains per output, every unobserved domain state is
-    acquired as a held-out challenge. The returned ladder records both
-    successful identification and explicit grammar refutations.
+    A grammar stage may appear uniquely identifying while still selecting the
+    wrong model because the target function is absent from that bounded class.
+    Held-out observations therefore act as active counterexamples: a mismatch
+    is retained, promoted into the fitting set, and used to refute or refine the
+    current stage before the next declared grammar budget is considered.
+
+    Matched challenges remain held out for the accepted stage. If a later
+    challenge refutes a stage, all earlier challenges from that stage are
+    promoted to training evidence so no acquired observation is discarded.
     """
     if not isinstance(grammar_ladder, (tuple, list)) or not grammar_ladder:
         raise BooleanSourceError("grammar_ladder must contain at least one stage")
@@ -264,11 +267,11 @@ def synthesize_boolean_source_adaptive(
     observations: dict[tuple[int, ...], tuple[int, ...]] = {}
     training_receipts = []
     heldout_receipts = []
+    ladder_receipts = []
     seed = tuple(0 for _ in range(source.dimension))
     first = source.observe(seed)
     observations[seed] = tuple(first["output"])
     training_receipts.append(first)
-    ladder_receipts = []
     selected = None
 
     for stage_index, stage in enumerate(grammar_ladder):
@@ -283,19 +286,58 @@ def synthesize_boolean_source_adaptive(
         except (TypeError, ValueError) as exc:
             raise BooleanSourceError(f"invalid grammar stage {stage_index}: {exc}") from exc
         synthesizer = ActiveBooleanInterpreterSynthesizer(library)
-        outcome = "refuted"
-        while len(training_receipts) < max_training_observations:
+        stage_challenges = []
+        counterexample = None
+        outcome = "budget_exhausted"
+
+        while True:
             try:
                 candidates = library.candidate_sets(observations)
             except NoConsistentModelError:
-                outcome = "refuted"
+                outcome = "refuted_by_observation"
                 break
-            if all(len(items) == 1 for items in candidates):
-                outcome = "identified"
-                selected = (library, synthesizer)
+
+            candidate_counts = [len(items) for items in candidates]
+            if all(count == 1 for count in candidate_counts):
+                model = synthesizer.synthesize(observations)
+                next_state = next((state for state in states if state not in observations), None)
+                if next_state is None:
+                    outcome = "identified_and_heldout_passed"
+                    selected = (library, model, stage_index)
+                    heldout_receipts = stage_challenges
+                    break
+
+                receipt = source.observe(next_state)
+                predicted = model.predict(next_state)
+                actual = tuple(receipt["output"])
+                receipt["predicted_output"] = list(predicted)
+                receipt["matches_model"] = actual == predicted
+                receipt["challenge_stage"] = stage_index
+                observations[next_state] = actual
+                if actual == predicted:
+                    stage_challenges.append(receipt)
+                    continue
+
+                counterexample = {
+                    "state": list(next_state),
+                    "predicted_output": list(predicted),
+                    "observed_output": list(actual),
+                    "source_ref_fingerprint": receipt["range"]["source_ref_fingerprint"],
+                }
+                for prior in stage_challenges:
+                    prior["challenge_promoted_to_training"] = True
+                    training_receipts.append(prior)
+                stage_challenges.clear()
+                receipt["challenge_promoted_to_training"] = True
+                training_receipts.append(receipt)
+                continue
+
+            if len(training_receipts) >= max_training_observations:
+                outcome = "training_budget_exhausted"
                 break
             selection = synthesizer.select_next_query(observations)
             if selection is None:
+                outcome = "candidate_ambiguity_unresolved"
                 break
             receipt = source.observe(selection.state)
             if selection.state in observations:
@@ -304,11 +346,16 @@ def synthesize_boolean_source_adaptive(
             receipt["selection"] = selection.to_dict()
             receipt["grammar_stage"] = stage_index
             training_receipts.append(receipt)
+
         try:
-            candidate_counts = [len(items) for items in library.candidate_sets(observations)]
+            candidate_counts = [
+                len(items) for items in library.candidate_sets(observations)
+            ]
         except NoConsistentModelError:
             candidate_counts = [0] * source.dimension
-            outcome = "refuted"
+            if outcome == "budget_exhausted":
+                outcome = "refuted_by_observation"
+
         ladder_receipts.append({
             "stage": stage_index,
             "max_nodes": library.max_nodes,
@@ -318,6 +365,8 @@ def synthesize_boolean_source_adaptive(
             "library_truncated": library.truncated,
             "observation_count": len(training_receipts),
             "candidate_counts": candidate_counts,
+            "counterexample": counterexample,
+            "challenge_count": len(stage_challenges),
             "outcome": outcome,
         })
         if selected is not None:
@@ -327,19 +376,9 @@ def synthesize_boolean_source_adaptive(
         raise BooleanSourceError(
             "all grammar stages were refuted, ambiguous, or exhausted their observation budget"
         )
-    library, synthesizer = selected
-    model = synthesizer.synthesize(observations)
-    for state in states:
-        if state in observations:
-            continue
-        receipt = source.observe(state)
-        predicted = model.predict(state)
-        actual = tuple(receipt["output"])
-        receipt["predicted_output"] = list(predicted)
-        receipt["matches_model"] = actual == predicted
-        heldout_receipts.append(receipt)
-        if actual != predicted:
-            raise BooleanSourceError(f"held-out challenge failed at state {state}")
+    library, model, selected_stage = selected
+    if len(observations) != len(states):
+        raise BooleanSourceError("accepted model did not observe the complete finite domain")
 
     body = {
         "schema": "tempsynth.boolean-source-ground.v1",
@@ -375,7 +414,7 @@ def synthesize_boolean_source_adaptive(
             "candidate_counts": [1] * source.dimension,
             "strategy": "counterexample_guided_grammar_ladder.v1",
             "grammar_ladder": ladder_receipts,
-            "selected_stage": ladder_receipts[-1]["stage"],
+            "selected_stage": selected_stage,
         },
         "model": model.to_dict(),
         "training_receipts": training_receipts,
@@ -383,15 +422,17 @@ def synthesize_boolean_source_adaptive(
         "verification": {
             "heldout_count": len(heldout_receipts),
             "heldout_passed": all(item["matches_model"] for item in heldout_receipts),
-            "all_domain_states_observed": len(observations) + len(heldout_receipts) == len(states),
+            "all_domain_states_observed": len(observations) == len(states),
         },
         "retention": {
             "raw_source_bytes_retained": 0,
-            "retained_items": ["revision", "range digests", "model", "grammar refutation history"],
+            "retained_items": [
+                "revision", "range digests", "model", "grammar refutation history",
+            ],
         },
         "limitations": [
             "finite-domain validation only",
-            "model uniqueness is relative to the selected bounded grammar stage",
+            "model uniqueness is relative to the selected bounded Boolean grammar",
             "grammar expansion is bounded by the declared ladder",
         ],
     }
