@@ -15,7 +15,7 @@ from .external import (
 )
 
 
-_HEX = re.compile(r"[0-9a-f]{64}\\Z")
+_HEX = re.compile(r"[0-9a-f]{64}\Z")
 
 
 class InterpreterPlanningError(ExternalIOError):
