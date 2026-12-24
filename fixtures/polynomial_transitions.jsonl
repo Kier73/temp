@@ -1,0 +1,8 @@
+{"action":"step","next_state":[1,0,1],"state":[0,0,0]}
+{"action":"step","next_state":[0,1,1],"state":[0,0,1]}
+{"action":"step","next_state":[1,1,0],"state":[0,1,0]}
+{"action":"step","next_state":[0,0,0],"state":[0,1,1]}
+{"action":"step","next_state":[0,1,1],"state":[1,0,0]}
+{"action":"step","next_state":[1,0,1],"state":[1,0,1]}
+{"action":"step","next_state":[0,0,0],"state":[1,1,0]}
+{"action":"step","next_state":[1,1,0],"state":[1,1,1]}
