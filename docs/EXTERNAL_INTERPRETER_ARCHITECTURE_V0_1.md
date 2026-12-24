@@ -184,3 +184,28 @@ synthetic; the next integration step is to generate candidate ranges from
 Structural Vision / FileVisor observations, acquire the selected range through
 FileVisor, and compare predicted outcomes with observed ones. Calibration and
 decision quality must be measured on held-out tasks.
+
+
+## FileVisor-backed active acquisition vertical slice
+
+The live active-acquisition workflow now exercises a complete one-read loop:
+
+1. FileVisor describes the remote source and returns a revision-scoped descriptor.
+2. TEMP converts that descriptor to a `SourceAddress` before reading content.
+3. Candidate byte ranges are proposed with explicit hypotheses, priors, and
+   predicted outcome likelihoods.
+4. TEMP selects one range under a strict byte budget using expected
+   information gain per byte.
+5. FileVisor acquires exactly that range, applying its revision and transport
+   rules. Unknown-revision sources are limited by FileVisor to one range read
+   per source session.
+6. The observed marker is interpreted and bound to the source address,
+   acquisition plan, range digest, and posterior update receipt.
+7. The workflow persists only the compact evidence record, not the acquired
+   range body.
+
+The current Atom-prefix and closing-tag likelihoods are hand-declared
+experimental predictions. The workflow demonstrates the acquisition
+architecture, not learned or calibrated active perception. The next step is
+to estimate likelihoods from training observations and evaluate calibration,
+decision quality, and cost on held-out sources.

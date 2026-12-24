@@ -13,7 +13,7 @@ OBSERVATION = "2" * 64
 def query(query_id, *, length, likelihoods, locator=None):
     return AcquisitionQuery(
         query_id=query_id,
-        source_fingerprint=SOURCE,
+        source_address_fingerprint=SOURCE,
         locator=locator or f"fixture://source/{query_id}",
         byte_start=0,
         byte_length=length,
@@ -73,7 +73,7 @@ class ActiveAcquisitionTests(unittest.TestCase):
         plan = select_next_acquisition((candidate,), AcquisitionBudget(max_bytes=1))
         receipt = apply_acquisition_observation(
             plan, candidate,
-            source_fingerprint=SOURCE,
+            source_address_fingerprint=SOURCE,
             observation_digest=OBSERVATION,
             observed_outcome="yes",
         )
@@ -125,7 +125,7 @@ class ActiveAcquisitionTests(unittest.TestCase):
         plan = select_next_acquisition((candidate,), AcquisitionBudget(max_bytes=1))
         with self.assertRaises(AcquisitionError):
             apply_acquisition_observation(
-                plan, candidate, source_fingerprint="3" * 64,
+                plan, candidate, source_address_fingerprint="3" * 64,
                 observation_digest=OBSERVATION, observed_outcome="yes",
             )
 
@@ -137,7 +137,7 @@ class ActiveAcquisitionTests(unittest.TestCase):
         plan = select_next_acquisition((candidate,), AcquisitionBudget(max_bytes=1))
         with self.assertRaises(AcquisitionError):
             apply_acquisition_observation(
-                plan, candidate, source_fingerprint=SOURCE,
+                plan, candidate, source_address_fingerprint=SOURCE,
                 observation_digest=OBSERVATION, observed_outcome="maybe",
             )
 

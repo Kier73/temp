@@ -194,14 +194,16 @@ __all__ += [
 
 from .external import (
     ExternalIOError, Interpretation, InterpreterReceipt,
-    InterpreterRegistry, InterpreterSpec, SourceRef, SourceSnapshot, WriteReceipt,
-    interpret, register_core_interpreters, snapshot_from_range_observation, write_external,
+    InterpreterRegistry, InterpreterSpec, SourceAddress, SourceRef, SourceSnapshot, WriteReceipt,
+    interpret, register_core_interpreters, snapshot_from_range_observation,
+    source_address_from_descriptor, write_external,
 )
 
 __all__ += [
     "ExternalIOError", "Interpretation", "InterpreterReceipt",
-    "InterpreterRegistry", "InterpreterSpec", "SourceRef", "SourceSnapshot",
-    "WriteReceipt", "interpret", "register_core_interpreters", "snapshot_from_range_observation", "write_external",
+    "InterpreterRegistry", "InterpreterSpec", "SourceAddress", "SourceRef", "SourceSnapshot",
+    "WriteReceipt", "interpret", "register_core_interpreters", "snapshot_from_range_observation",
+    "source_address_from_descriptor", "write_external",
 ]
 
 from .epistemics import (

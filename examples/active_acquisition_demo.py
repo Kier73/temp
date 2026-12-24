@@ -13,11 +13,11 @@ from tempsynth.acquisition import (
 
 
 def main():
-    source_fingerprint = "1" * 64
+    source_address_fingerprint = "1" * 64
     candidates = (
         AcquisitionQuery(
             "deep-diagnostic",
-            source_fingerprint,
+            source_address_fingerprint,
             "fixture://external/diagnostic/deep",
             0, 10,
             ("normal", "anomalous"),
@@ -28,7 +28,7 @@ def main():
         ),
         AcquisitionQuery(
             "cheap-screen",
-            source_fingerprint,
+            source_address_fingerprint,
             "fixture://external/diagnostic/screen",
             10, 1,
             ("normal", "anomalous"),
@@ -44,7 +44,7 @@ def main():
     query = next(item for item in candidates if item.query_id == plan.query_id)
     receipt = apply_acquisition_observation(
         plan, query,
-        source_fingerprint=source_fingerprint,
+        source_address_fingerprint=source_address_fingerprint,
         observation_digest="2" * 64,
         observed_outcome="positive",
     )
