@@ -12,7 +12,7 @@ from tempsynth.boolean_source import synthesize_boolean_source_adaptive
 
 URL = (
     "https://raw.githubusercontent.com/Kier73/temp/"
-    "a4d58aea4e7590cdb3c6e99e3ec2e9c6a77b9d45/"
+    "20edcdae16a25dfb5ace92d2f14c008d2009616f/"
     "fixtures/nonlinear-three-bit.tbool"
 )
 
