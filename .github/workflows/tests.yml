@@ -18,6 +18,18 @@ jobs:
           repository: Kier73/E-CPU
           ref: f01dcd0f1969c51b86b7955f16d9e6778ee59fc0
           path: E-CPU
+      - name: Checkout Structural Vision at pinned revision
+        uses: actions/checkout@v4
+        with:
+          repository: Kier73/Structural-Vision
+          ref: 1be9afce35aa5fb5d8bb3beb3ea174b86d8c6836
+          path: Structural-Vision
+      - name: Checkout FileVisor at pinned revision
+        uses: actions/checkout@v4
+        with:
+          repository: Kier73/FileVisor
+          ref: 84b1f313e3820c10d59a4dadf3baeb0efa8dc905
+          path: FileVisor
       - name: Checkout Intelligent Emulation at pinned revision
         uses: actions/checkout@v4
         with:
@@ -50,3 +62,4 @@ jobs:
           python -m examples.partial_action_observer
           python -m examples.external_interpreter_demo
           python -m examples.active_acquisition_demo
+          python -m examples.structural_acquisition_bridge_demo
