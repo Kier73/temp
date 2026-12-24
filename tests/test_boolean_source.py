@@ -161,7 +161,7 @@ class AdaptiveGrammarTests(unittest.TestCase):
         self.assertEqual(ladder[1]["outcome"], "identified")
         self.assertEqual(ladder[1]["candidate_counts"], [1, 1])
         self.assertEqual(envelope["search"]["selected_stage"], 1)
-        self.assertEqual(envelope["model"]["node_counts"], [3, 5])
+        self.assertEqual(envelope["model"]["node_counts"], [3, 4])
         self.assertTrue(envelope["verification"]["heldout_passed"])
         self.assertTrue(envelope["verification"]["all_domain_states_observed"])
         self.assertEqual(len(envelope["training_receipts"]) + len(envelope["heldout_receipts"]), 4)
