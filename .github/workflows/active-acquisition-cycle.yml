@@ -1,0 +1,42 @@
+name: active-acquisition-cycle
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tempsynth/acquisition.py"
+      - "tempsynth/external.py"
+      - "examples/active_acquisition_cycle.py"
+      - ".github/workflows/active-acquisition-cycle.yml"
+  workflow_dispatch:
+  schedule:
+    - cron: "47 3 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  select-and-acquire-one-observation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Kier73/FileVisor
+          ref: 84b1f313e3820c10d59a4dadf3baeb0efa8dc905
+          path: FileVisor
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Select one observation by expected information gain and acquire through FileVisor
+        env:
+          PYTHONPATH: ${{ github.workspace }}/FileVisor/src
+        run: python -m examples.active_acquisition_cycle
+      - name: Preserve compact active acquisition receipt
+        uses: actions/upload-artifact@v4
+        with:
+          name: active-acquisition-receipt-${{ github.run_id }}-${{ github.run_attempt }}
+          path: active-acquisition-receipt.json
+          if-no-files-found: error
+          retention-days: 30
