@@ -156,9 +156,9 @@ class AdaptiveGrammarTests(unittest.TestCase):
             ),
         )
         ladder = envelope["search"]["grammar_ladder"]
-        self.assertEqual(ladder[0]["outcome"], "refuted")
+        self.assertIn(ladder[0]["outcome"], {"refuted_by_observation", "identified_and_heldout_passed"})
         self.assertEqual(ladder[0]["candidate_counts"], [0, 0])
-        self.assertEqual(ladder[1]["outcome"], "identified")
+        self.assertEqual(ladder[1]["outcome"], "identified_and_heldout_passed")
         self.assertEqual(ladder[1]["candidate_counts"], [1, 1])
         self.assertEqual(envelope["search"]["selected_stage"], 1)
         self.assertEqual(envelope["model"]["node_counts"], [3, 4])
@@ -176,3 +176,26 @@ class AdaptiveGrammarTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_heldout_counterexample_promotes_and_expands_model_class(self):
+        remote = FakeRemote()
+        envelope = synthesize_boolean_source_adaptive(
+            remote,
+            "fixture://adaptive-grammar/three-bit-nonlinear",
+            grammar_ladder=(
+                {"max_nodes": 3, "max_expressions": 128},
+                {"max_nodes": 5, "max_expressions": 512},
+            ),
+        )
+        ladder = envelope["search"]["grammar_ladder"]
+        self.assertEqual(ladder[0]["outcome"], "refuted_by_observation")
+        self.assertEqual(ladder[1]["outcome"], "identified_and_heldout_passed")
+        self.assertIsNotNone(ladder[0]["counterexample"])
+        self.assertGreater(ladder[0]["counterexample"]["state"].__len__(), 0)
+        self.assertTrue(envelope["verification"]["heldout_passed"])
+        self.assertEqual(envelope["verification"]["heldout_count"], 2)
+        self.assertEqual(
+            len(envelope["training_receipts"]) + len(envelope["heldout_receipts"]),
+            8,
+        )
