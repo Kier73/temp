@@ -174,10 +174,6 @@ class AdaptiveGrammarTests(unittest.TestCase):
             )
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
     def test_heldout_counterexample_promotes_and_expands_model_class(self):
         remote = FakeRemote()
         envelope = synthesize_boolean_source_adaptive(
@@ -199,3 +195,8 @@ if __name__ == "__main__":
             len(envelope["training_receipts"]) + len(envelope["heldout_receipts"]),
             8,
         )
+
+
+
+if __name__ == "__main__":
+    unittest.main()
