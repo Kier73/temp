@@ -14,7 +14,7 @@ from typing import Any, Mapping, Sequence
 from .external import ExternalIOError, SourceAddress, canonical_bytes, value_digest
 
 
-_HEX = re.compile(r"[0-9a-f]{64}\\Z")
+_HEX = re.compile(r"[0-9a-f]{64}\Z")
 
 
 class StructuralAcquisitionError(ExternalIOError):
