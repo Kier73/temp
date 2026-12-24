@@ -14,11 +14,22 @@ from pathlib import Path
 import sys
 
 ROOT = Path.cwd()
+SOURCE_COMMIT = "b093e71ac0a4e8c9cac99f94380d385819c4fe87"
+SOURCE_URL = (
+    "https://raw.githubusercontent.com/Kier73/temp/"
+    + SOURCE_COMMIT
+    + "/fixtures/polynomial_transitions.jsonl"
+)
+INDEX_URL = (
+    "https://raw.githubusercontent.com/Kier73/temp/"
+    + SOURCE_COMMIT
+    + "/fixtures/polynomial_transition_index.json"
+)
 sys.path.insert(0, str(ROOT / "Structural-Vision" / "src"))
 sys.path.insert(0, str(ROOT / "FileVisor" / "src"))
 
 from filevisor.contracts import ResourceBudget
-from filevisor.runtime import LocalFileRangeSource
+from filevisor.http_range import RemoteHTTPSource
 from structural_vision.data_ground import DataGround
 from structural_vision.polynomial_acquisition import minimum_cost_polynomial_acquisitions
 from structural_vision.polynomial_trace_ground import (
@@ -56,21 +67,49 @@ def make_document(samples, address):
 
 
 def main():
-    index = json.loads(
-        (ROOT / "fixtures" / "polynomial_transition_index.json").read_text(encoding="utf-8")
+    index_source = RemoteHTTPSource(
+        INDEX_URL,
+        allowed_hosts={"raw.githubusercontent.com"},
+        budget=ResourceBudget(
+            max_bytes=4096,
+            max_total_bytes=4096,
+            max_requests=2,
+            max_memory_bytes=4096,
+            timeout_seconds=60,
+        ),
     )
-    records = index["records"]
-    source_path = ROOT / "fixtures" / "polynomial_transitions.jsonl"
-    budget = ResourceBudget(
-        max_bytes=55,
-        max_total_bytes=440,
-        max_requests=8,
-        max_memory_bytes=55,
-        timeout_seconds=10,
+    index_descriptor = index_source.describe()
+    if not isinstance(index_descriptor.size, int) or index_descriptor.size > 4096:
+        raise RuntimeError("remote range index size is missing or exceeds budget")
+    index_observation = index_source.read_range(0, index_descriptor.size)
+    if index_observation.revision_id != index_descriptor.revision_id:
+        raise RuntimeError("range index revision mismatch")
+    index_snapshot = snapshot_from_range_observation(
+        INDEX_URL, index_descriptor.revision_id,
+        index_descriptor.media_type or "application/json",
+        index_observation,
+        revision_strength=index_descriptor.revision_strength,
     )
-    source = LocalFileRangeSource(source_path, budget=budget)
+    index = json.loads(index_observation.data.decode("utf-8"))
+    if index.get("schema") != "temp.transition-range-index.v1":
+        raise RuntimeError("unsupported remote transition range index")
+    if index.get("source") != "fixtures/polynomial_transitions.jsonl":
+        raise RuntimeError("range index points to an unexpected source")
+
+    source = RemoteHTTPSource(
+        SOURCE_URL,
+        allowed_hosts={"raw.githubusercontent.com"},
+        budget=ResourceBudget(
+            max_bytes=55,
+            max_total_bytes=440,
+            max_requests=8,
+            max_memory_bytes=55,
+            timeout_seconds=60,
+        ),
+    )
     descriptor = source.describe()
-    address = source_address_from_descriptor(descriptor.locator, descriptor)
+    address = source_address_from_descriptor(SOURCE_URL, descriptor)
+    records = index["records"]
 
     # Read one seed transition; all remaining raw records stay in the source.
     initial_entry = records["step|0,0,0"]
@@ -199,10 +238,67 @@ def main():
     if adjudicated.status != "verified":
         raise RuntimeError("held-out challenge refuted the identified model")
 
+    verified_action = trained_result.identification.candidate_actions[0]
+    verified_model = {
+        "schema": "tempsynth.verified-polynomial-model.v1",
+        "model_id": "polynomial-transition-gf2-3d",
+        "version": "1",
+        "prime": 2,
+        "state_dimension": 3,
+        "max_total_degree": 1,
+        "actions": [{
+            "name": verified_action.name,
+            "coordinates": [
+                {
+                    "terms": [
+                        {"exponents": list(exponents), "coefficient": coefficient}
+                        for exponents, coefficient in coordinate.terms
+                    ]
+                }
+                for coordinate in verified_action.coordinates
+            ],
+        }],
+        "source_address_fingerprint": address.fingerprint,
+        "source_revision_strength": address.revision_strength,
+        "training_observations": [
+            {
+                "byte_start": initial_observation.start,
+                "byte_end": initial_observation.start + len(initial_observation.data),
+                "sha256": hashlib.sha256(initial_observation.data).hexdigest(),
+            },
+            *[
+                {
+                    "byte_start": item.byte_start,
+                    "byte_end": item.byte_start + item.byte_length,
+                    "sha256": item.content_digest,
+                }
+                for item in execution.receipts
+            ],
+        ],
+        "heldout_verification": {
+            "adjudicated_status": adjudicated.status,
+            "receipt": {
+                **verification.to_dict(),
+                "verification_fingerprint": verification.fingerprint,
+            },
+        },
+        "epistemic_status": "verified_within_declared_hypothesis_class",
+    }
+    verified_model["model_fingerprint"] = value_digest(verified_model)
+    (ROOT / "verified-polynomial-model.json").write_text(
+        json.dumps(verified_model, sort_keys=True, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
     result = {
         "schema": "tempsynth.polynomial-active-acquisition-experiment.v1",
         "source_address_fingerprint": address.fingerprint,
         "source_revision_strength": address.revision_strength,
+        "source_locator_commit": SOURCE_COMMIT,
+        "index_address_fingerprint": index_snapshot.reference.address_fingerprint,
+        "index_content_fingerprint": index_snapshot.reference.content_fingerprint,
+        "index_bytes_transferred": index_source.bytes_transferred,
+        "index_requests": index_source.request_count,
         "initial_seed_state": list(initial_sample["state"]),
         "selected_queries": list(selection.selected_names),
         "selection_verified": selection.verify(),
@@ -216,15 +312,14 @@ def main():
         "observed_next_state": list(observed_next_state),
         "heldout_match": predicted_next_state == observed_next_state,
         "epistemic_status": adjudicated.status,
+        "verified_model_fingerprint": verified_model["model_fingerprint"],
         "verification_fingerprint": verification.fingerprint,
         "initial_bytes": len(initial_observation.data),
         "training_bytes": execution.bytes_transferred,
         "heldout_bytes": len(holdout_observation.data),
-        "total_bytes_transferred": (
-            len(initial_observation.data)
-            + execution.bytes_transferred
-            + len(holdout_observation.data)
-        ),
+        "data_bytes_transferred": source.bytes_transferred,
+        "total_bytes_transferred": source.bytes_transferred + index_source.bytes_transferred,
+        "total_http_requests": source.request_count + index_source.request_count,
         "raw_source_body_retained_in_receipt": False,
         "range_plan": plan.to_dict(),
         "range_receipts": [item.to_dict() for item in execution.receipts],

@@ -271,9 +271,11 @@ different meanings.
 
 ## End-to-end polynomial active acquisition and held-out challenge
 
-A controlled experiment now composes the actual Structural Vision polynomial
+A remote experiment now composes the actual Structural Vision polynomial
 identification/acquisition engine with FileVisor range reads and TEMP's
-epistemic adjudication:
+epistemic adjudication. Both the compact range index and transition source are
+fetched from immutable raw GitHub commit URLs through FileVisor; the source
+exposes a strong HTTP revision validator:
 
 1. Read one seed transition from a line-addressed external fixture through
    FileVisor.
@@ -299,13 +301,14 @@ The resulting claim was adjudicated `verified` against that one held-out
 transition. The compact receipt contains range digests and evidence lineage,
 not the source body.
 
-This is the first complete controlled demonstration of the central loop:
+This is the first complete remote controlled demonstration of the central loop:
 external observation → exact acquisition → model construction → prediction →
-external challenge → verified claim. It is deliberately narrow: the source is
-a local FileVisor address space, the sidecar range index is supplied, the
-hypothesis class is known in advance, and one held-out transition does not
-establish generalization beyond the finite fixture. The next experiment must
-replace the local fixture with a revision-addressable remote trace source and
+external challenge → verified claim. The data and index are both acquired from
+revision-pinned remote addresses, and all byte ranges share the strong source
+revision. The experiment remains deliberately narrow: the sidecar index is
+provided, the hypothesis class is known in advance, and one held-out transition
+does not establish generalization beyond the finite fixture. The next
+experiment must generate its own range index from structural observations and
 test transfer to a different transition family.
 
 
@@ -325,3 +328,30 @@ content-addressed revision anchor as a separate source of revision authority.
 That would allow multiple ranges from an immutable commit URL even when the
 server omits ETag, without weakening the conservative policy for ordinary
 mutable URLs.
+
+
+## Verified model handoff to Intelligent Emulation
+
+After TEMP's held-out challenge adjudicates the polynomial claim as verified,
+the experiment exports a canonical
+`tempsynth.verified-polynomial-model.v1` envelope. It contains the affine
+coefficients, source-address fingerprint, training range digests, and the
+challenge-bound verification receipt. The envelope is written as data; it
+contains no executable source.
+
+Intelligent Emulation's
+`polynomial_model_adapter.py` validates the model fingerprint, source
+identity, training evidence digests, and verification receipt. It then
+compiles the supported affine GF(2) subset into the existing allowlisted
+`set_literal` and `xor` Genome primitives with explicit state-dimension and
+bit-domain invariants.
+
+The TEMP CI workflow checks out Intelligent Emulation at a pinned commit,
+imports the model artifact produced earlier in the same run, and compares the
+compiled genome against a separate polynomial evaluator for every state in
+the finite `GF(2)^3` state space. No imported code is executed. Unsupported
+polynomial families and unverified envelopes are rejected.
+
+This is a first end-to-end model transfer between repositories: Structural
+Vision identifies, FileVisor acquires, TEMP verifies and exports, and
+Intelligent Emulation emulates the verified model.

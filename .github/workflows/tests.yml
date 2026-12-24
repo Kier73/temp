@@ -34,7 +34,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Kier73/Intelligent-Emulation
-          ref: 5ec16a05e0b0536609f05f8a75e0d945a72691b2
+          ref: 91bd9b6e9262689376190fb0dc33961954111e70
           path: Intelligent-Emulation
       - name: Run standard-library test suite
         env:
@@ -64,12 +64,16 @@ jobs:
           python -m examples.active_acquisition_demo
           python -m examples.structural_acquisition_bridge_demo
           python -m examples.polynomial_active_acquisition_cycle
+          python -m examples.intelligent_emulation_polynomial_interop
           python -m examples.structural_attention_acquisition_demo
 
       - name: Preserve polynomial active-acquisition receipt
         uses: actions/upload-artifact@v4
         with:
           name: polynomial-active-acquisition-${{ github.run_id }}-${{ github.run_attempt }}
-          path: polynomial-active-acquisition-receipt.json
+          path: |
+            polynomial-active-acquisition-receipt.json
+            verified-polynomial-model.json
+            intelligent-emulation-polynomial-interop.json
           if-no-files-found: error
           retention-days: 30
