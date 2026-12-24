@@ -235,6 +235,21 @@ class InterpreterRegistry:
             raise ExternalIOError(f"duplicate interpreter: {spec.interpreter_id}")
         self._items[spec.interpreter_id] = (spec, operation)
 
+    def specifications(self) -> tuple[InterpreterSpec, ...]:
+        """Return the deterministic public specification snapshot."""
+        return tuple(
+            self._items[key][0] for key in sorted(self._items)
+        )
+
+    @property
+    def fingerprint(self) -> str:
+        return value_digest({
+            "schema": "tempsynth.interpreter-registry.v1",
+            "specifications": [
+                item.fingerprint for item in self.specifications()
+            ],
+        })
+
     def resolve(self, interpreter_id: str):
         try:
             return self._items[interpreter_id]
