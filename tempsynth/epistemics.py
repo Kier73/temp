@@ -17,7 +17,7 @@ class EpistemicError(ExternalIOError):
     """An evidence link, claim, or adjudication violates its contract."""
 
 
-_HEX = re.compile(r"[0-9a-f]{64}\\Z")
+_HEX = re.compile(r"[0-9a-f]{64}\Z")
 _STATUSES = frozenset({
     "proposed", "observed", "inferred", "predicted",
     "verified", "refuted", "challenged", "unknown",
