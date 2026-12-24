@@ -38,7 +38,7 @@ jobs:
           path: Intelligent-Emulation
       - name: Run standard-library test suite
         env:
-          PYTHONPATH: ${{ github.workspace }}/E-CPU
+          PYTHONPATH: ${{ github.workspace }}/E-CPU:${{ github.workspace }}/FileVisor/src
         run: python -m unittest discover -s tests -v
       - name: Run Intelligent Emulation Genome interoperability tests
         env:
