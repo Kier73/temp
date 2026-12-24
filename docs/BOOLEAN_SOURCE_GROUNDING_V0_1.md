@@ -61,3 +61,25 @@ expression cap, and finite input domain. Held-out success proves agreement on
 the remaining states of that finite table, not generalization to unseen
 dimensions or arbitrary systems. The source's reported revision strength is
 preserved without being upgraded by a content hash.
+
+
+## Counterexample-guided grammar expansion
+
+The adaptive entry point, `synthesize_boolean_source_adaptive`, extends the
+fixed-grammar experiment. It accepts an explicit finite ladder of grammar
+budgets. Each stage reuses the same revision-pinned source and all previously
+acquired observations. If an observation leaves a stage with no consistent
+candidate, that stage is recorded as **refuted** and the next declared grammar
+budget is tried. A stage is accepted only when one candidate remains per
+output; the remaining finite-domain states are then acquired as held-out
+challenges.
+
+The resulting evidence envelope records the ordered grammar fingerprints,
+budgets, observation counts, candidate counts, and stage outcomes. This makes
+representational failure useful data: it identifies which bounded model class
+was insufficient, rather than silently widening the grammar or discarding the
+counterexample.
+
+The ladder is deliberately explicit and bounded. It does not prove that the
+final grammar is complete, that the source is stationary beyond its declared
+revision, or that the model generalizes outside the finite input domain.

@@ -12,6 +12,7 @@ from typing import Any
 
 from .boolean_synthesis import (
     ActiveBooleanInterpreterSynthesizer,
+    NoConsistentModelError,
     enumerate_boolean_expressions,
 )
 from .external import (
@@ -231,3 +232,167 @@ def synthesize_boolean_source(
 
 
 __all__ = ["BooleanSourceError", "BooleanTransitionSource", "synthesize_boolean_source"]
+
+
+def synthesize_boolean_source_adaptive(
+    remote: Any,
+    locator: str,
+    *,
+    grammar_ladder: tuple[dict[str, int], ...] = (
+        {"max_nodes": 3, "max_expressions": 256},
+        {"max_nodes": 5, "max_expressions": 512},
+        {"max_nodes": 7, "max_expressions": 2048},
+    ),
+    max_training_observations: int = 2**8,
+) -> dict[str, Any]:
+    """Refine a bounded grammar when observations refute its current model class.
+
+    Each stage reuses the same revision-pinned source and accumulated
+    observations. A stage is abandoned only when an observed transition leaves
+    no consistent candidate; the next stage expands representational capacity.
+    Once one candidate remains per output, every unobserved domain state is
+    acquired as a held-out challenge. The returned ladder records both
+    successful identification and explicit grammar refutations.
+    """
+    if not isinstance(grammar_ladder, (tuple, list)) or not grammar_ladder:
+        raise BooleanSourceError("grammar_ladder must contain at least one stage")
+    source = BooleanTransitionSource(remote, locator)
+    states = tuple(itertools.product((0, 1), repeat=source.dimension))
+    if type(max_training_observations) is not int or not 1 <= max_training_observations <= 2**8:
+        raise BooleanSourceError("max_training_observations must be in [1, 256]")
+
+    observations: dict[tuple[int, ...], tuple[int, ...]] = {}
+    training_receipts = []
+    heldout_receipts = []
+    seed = tuple(0 for _ in range(source.dimension))
+    first = source.observe(seed)
+    observations[seed] = tuple(first["output"])
+    training_receipts.append(first)
+    ladder_receipts = []
+    selected = None
+
+    for stage_index, stage in enumerate(grammar_ladder):
+        if not isinstance(stage, dict) or set(stage) != {"max_nodes", "max_expressions"}:
+            raise BooleanSourceError("each grammar stage must declare max_nodes and max_expressions")
+        try:
+            library = enumerate_boolean_expressions(
+                source.dimension,
+                max_nodes=stage["max_nodes"],
+                max_expressions=stage["max_expressions"],
+            )
+        except (TypeError, ValueError) as exc:
+            raise BooleanSourceError(f"invalid grammar stage {stage_index}: {exc}") from exc
+        synthesizer = ActiveBooleanInterpreterSynthesizer(library)
+        outcome = "refuted"
+        while len(training_receipts) < max_training_observations:
+            try:
+                candidates = library.candidate_sets(observations)
+            except NoConsistentModelError:
+                outcome = "refuted"
+                break
+            if all(len(items) == 1 for items in candidates):
+                outcome = "identified"
+                selected = (library, synthesizer)
+                break
+            selection = synthesizer.select_next_query(observations)
+            if selection is None:
+                break
+            receipt = source.observe(selection.state)
+            if selection.state in observations:
+                raise BooleanSourceError("adaptive grammar repeated an observed state")
+            observations[selection.state] = tuple(receipt["output"])
+            receipt["selection"] = selection.to_dict()
+            receipt["grammar_stage"] = stage_index
+            training_receipts.append(receipt)
+        try:
+            candidate_counts = [len(items) for items in library.candidate_sets(observations)]
+        except NoConsistentModelError:
+            candidate_counts = [0] * source.dimension
+            outcome = "refuted"
+        ladder_receipts.append({
+            "stage": stage_index,
+            "max_nodes": library.max_nodes,
+            "max_expressions": stage["max_expressions"],
+            "library_fingerprint": library.fingerprint,
+            "expression_count": len(library.expressions),
+            "library_truncated": library.truncated,
+            "observation_count": len(training_receipts),
+            "candidate_counts": candidate_counts,
+            "outcome": outcome,
+        })
+        if selected is not None:
+            break
+
+    if selected is None:
+        raise BooleanSourceError(
+            "all grammar stages were refuted, ambiguous, or exhausted their observation budget"
+        )
+    library, synthesizer = selected
+    model = synthesizer.synthesize(observations)
+    for state in states:
+        if state in observations:
+            continue
+        receipt = source.observe(state)
+        predicted = model.predict(state)
+        actual = tuple(receipt["output"])
+        receipt["predicted_output"] = list(predicted)
+        receipt["matches_model"] = actual == predicted
+        heldout_receipts.append(receipt)
+        if actual != predicted:
+            raise BooleanSourceError(f"held-out challenge failed at state {state}")
+
+    body = {
+        "schema": "tempsynth.boolean-source-ground.v1",
+        "source": {
+            "locator": source.address.locator,
+            "revision": source.address.revision,
+            "revision_strength": source.address.revision_strength,
+            "media_type": source.address.media_type,
+            "object_size": source.address.object_size,
+            "address_fingerprint": source.address.fingerprint,
+            "header_range": {
+                "start": 0, "end": _HEADER_BYTES - 1,
+                "total_length": source.address.object_size,
+                "scope": source.header_reference.scope,
+                "sha256": source.header_reference.sha256,
+                "source_ref_fingerprint": source.header_reference.fingerprint,
+                "content_fingerprint": source.header_reference.content_fingerprint,
+            },
+        },
+        "wire_format": {
+            "name": "TBOOL1", "dimension": source.dimension,
+            "header_bytes": _HEADER_BYTES, "row_count": len(states),
+            "row_bytes": 1, "state_order": "lexicographic_binary",
+            "output_bit_order": "least_significant_bit_first",
+        },
+        "search": {
+            "library_fingerprint": library.fingerprint,
+            "expression_count": len(library.expressions),
+            "max_nodes": library.max_nodes,
+            "operators": list(library.operators),
+            "truncated": library.truncated,
+            "training_observations": len(training_receipts),
+            "candidate_counts": [1] * source.dimension,
+            "strategy": "counterexample_guided_grammar_ladder.v1",
+            "grammar_ladder": ladder_receipts,
+            "selected_stage": ladder_receipts[-1]["stage"],
+        },
+        "model": model.to_dict(),
+        "training_receipts": training_receipts,
+        "heldout_receipts": heldout_receipts,
+        "verification": {
+            "heldout_count": len(heldout_receipts),
+            "heldout_passed": all(item["matches_model"] for item in heldout_receipts),
+            "all_domain_states_observed": len(observations) + len(heldout_receipts) == len(states),
+        },
+        "retention": {
+            "raw_source_bytes_retained": 0,
+            "retained_items": ["revision", "range digests", "model", "grammar refutation history"],
+        },
+        "limitations": [
+            "finite-domain validation only",
+            "model uniqueness is relative to the selected bounded grammar stage",
+            "grammar expansion is bounded by the declared ladder",
+        ],
+    }
+    return {**body, "envelope_fingerprint": value_digest(body)}
