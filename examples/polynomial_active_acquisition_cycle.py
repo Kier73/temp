@@ -238,6 +238,58 @@ def main():
     if adjudicated.status != "verified":
         raise RuntimeError("held-out challenge refuted the identified model")
 
+    verified_action = trained_result.identification.candidate_actions[0]
+    verified_model = {
+        "schema": "tempsynth.verified-polynomial-model.v1",
+        "model_id": "polynomial-transition-gf2-3d",
+        "version": "1",
+        "prime": 2,
+        "state_dimension": 3,
+        "max_total_degree": 1,
+        "actions": [{
+            "name": verified_action.name,
+            "coordinates": [
+                {
+                    "terms": [
+                        {"exponents": list(exponents), "coefficient": coefficient}
+                        for exponents, coefficient in coordinate.terms
+                    ]
+                }
+                for coordinate in verified_action.coordinates
+            ],
+        }],
+        "source_address_fingerprint": address.fingerprint,
+        "source_revision_strength": address.revision_strength,
+        "training_observations": [
+            {
+                "byte_start": initial_observation.start,
+                "byte_end": initial_observation.start + len(initial_observation.data),
+                "sha256": hashlib.sha256(initial_observation.data).hexdigest(),
+            },
+            *[
+                {
+                    "byte_start": item.byte_start,
+                    "byte_end": item.byte_start + item.byte_length,
+                    "sha256": item.content_digest,
+                }
+                for item in execution.receipts
+            ],
+        ],
+        "heldout_verification": {
+            "adjudicated_status": adjudicated.status,
+            "receipt": {
+                **verification.to_dict(),
+                "verification_fingerprint": verification.fingerprint,
+            },
+        },
+        "epistemic_status": "verified_within_declared_hypothesis_class",
+    }
+    verified_model["model_fingerprint"] = value_digest(verified_model)
+    (ROOT / "verified-polynomial-model.json").write_text(
+        json.dumps(verified_model, sort_keys=True, indent=2) + "\\n",
+        encoding="utf-8",
+    )
+
     result = {
         "schema": "tempsynth.polynomial-active-acquisition-experiment.v1",
         "source_address_fingerprint": address.fingerprint,
@@ -260,6 +312,7 @@ def main():
         "observed_next_state": list(observed_next_state),
         "heldout_match": predicted_next_state == observed_next_state,
         "epistemic_status": adjudicated.status,
+        "verified_model_fingerprint": verified_model["model_fingerprint"],
         "verification_fingerprint": verification.fingerprint,
         "initial_bytes": len(initial_observation.data),
         "training_bytes": execution.bytes_transferred,
