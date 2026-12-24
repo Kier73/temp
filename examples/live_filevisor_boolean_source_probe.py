@@ -43,3 +43,5 @@ print(json.dumps({
     "http_requests": source.request_count,
     "bytes_transferred": source.bytes_transferred,
 }, sort_keys=True))
+
+# Trigger the pinned live-source probe after the import-path correction.
