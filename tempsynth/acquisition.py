@@ -294,8 +294,15 @@ class AcquisitionReceipt:
 
 
 
-def structural_observation_fingerprint(observation: Any) -> str:
-    """Canonical identity for a Structural Vision observation and its provenance."""
+def structural_observation_fingerprint(
+    observation: Any, source_address: SourceAddress, observation_revision: str,
+) -> str:
+    """Canonical identity for a Structural Vision observation and its source revision."""
+    if not isinstance(source_address, SourceAddress):
+        raise AcquisitionError("source_address must be a SourceAddress")
+    _text(observation_revision, "observation_revision")
+    if observation_revision != source_address.revision:
+        raise AcquisitionError("observation revision differs from source address")
     units = getattr(observation, "units", None)
     relationships = getattr(observation, "relationships", ())
     if not isinstance(units, (tuple, list)):
@@ -333,6 +340,8 @@ def structural_observation_fingerprint(observation: Any) -> str:
             raise AcquisitionError("observation relationship does not satisfy the Structural Vision contract") from exc
     return value_digest({
         "schema": "tempsynth.structural-observation.v1",
+        "source_address_fingerprint": source_address.fingerprint,
+        "source_revision": observation_revision,
         "source_id": getattr(observation, "source_id", None),
         "modality": getattr(observation, "modality", None),
         "units": normalized_units,
@@ -346,6 +355,7 @@ def acquisition_queries_from_structural_observation(
     source_address: SourceAddress,
     hypothesis_models: Mapping[str, Mapping[str, Any]],
     *,
+    observation_revision: str,
     top_k: int = 8,
     max_range_bytes: int = 1_048_576,
 ) -> tuple[AcquisitionQuery, ...]:
@@ -388,7 +398,9 @@ def acquisition_queries_from_structural_observation(
         item.id: item for item in getattr(observation, "units", ())
         if isinstance(getattr(item, "id", None), str)
     }
-    observation_fingerprint = structural_observation_fingerprint(observation)
+    observation_fingerprint = structural_observation_fingerprint(
+        observation, source_address, observation_revision,
+    )
     queries = []
     for target in attention["targets"]:
         unit_id = target["unit_id"]
