@@ -252,10 +252,11 @@ units and prediction outputs directly. It:
 - applies the existing residual/uncertainty attention ranking;
 - resolves each selected unit's provenance to an end-exclusive byte range;
 - requires the provenance source to match the planned FileVisor source address;
+- requires the caller to bind the observation to the exact source revision;
 - requires an explicit hypothesis prior and outcome-likelihood model for each
   selected unit;
-- binds the query and final acquisition plan to the exact Structural Vision
-  observation fingerprint and attention rank.
+- binds the query and final acquisition plan to the exact source revision,
+  Structural Vision observation fingerprint, and attention rank.
 
 Residual and uncertainty are used only to prioritize candidate units. They are
 not converted into probabilities. The likelihood model must be supplied
