@@ -1,0 +1,27 @@
+name: live-filevisor-source-probe
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "examples/live_filevisor_boolean_source_probe.py"
+      - ".github/workflows/live-filevisor-source-probe.yml"
+
+jobs:
+  live-source-grounding:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Checkout pinned FileVisor implementation
+        run: |
+          git init /tmp/filevisor
+          git -C /tmp/filevisor remote add origin https://github.com/Kier73/FileVisor.git
+          git -C /tmp/filevisor fetch --depth 1 origin 080eb1fd1a0ef4359a8e4c94d68c5b474bbdc2c9
+          git -C /tmp/filevisor checkout --detach FETCH_HEAD
+      - name: Exercise real HTTPS HEAD, Range, and revision pinning
+        env:
+          PYTHONPATH: /tmp/filevisor/src
+        run: python examples/live_filevisor_boolean_source_probe.py
