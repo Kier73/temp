@@ -35,7 +35,7 @@ assert envelope["verification"]["heldout_passed"]
 assert len(envelope["training_receipts"]) + len(envelope["heldout_receipts"]) == 8
 assert len(envelope["heldout_receipts"]) > 0
 assert envelope["source"]["revision_strength"] in ("strong", "weak")
-assert envelope["search"]["grammar_ladder"][0]["outcome"] == "refuted"
+assert envelope["search"]["grammar_ladder"][0]["outcome"] == "refuted_by_observation"
 assert envelope["search"]["grammar_ladder"][-1]["outcome"] == "identified"
 
 print(json.dumps({
