@@ -5,6 +5,8 @@ on:
   push:
     paths:
       - "examples/live_filevisor_boolean_source_probe.py"
+      - "tempsynth/boolean_source.py"
+      - "fixtures/nonlinear-three-bit.tbool"
       - ".github/workflows/live-filevisor-source-probe.yml"
 
 jobs:
