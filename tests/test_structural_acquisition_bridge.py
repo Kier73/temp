@@ -34,6 +34,7 @@ class _Selection:
 
 class _Descriptor:
     def __init__(self, address):
+        self.locator = address.locator
         self.revision_id = address.revision
         self.revision_strength = address.revision_strength
         self.size = address.object_size
