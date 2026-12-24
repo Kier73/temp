@@ -56,6 +56,52 @@ class ExternalInterpreterTests(unittest.TestCase):
                 "application/octet-stream", observation,
             )
 
+    def test_content_identity_is_stable_when_unversioned_source_is_reobserved(self):
+        payload = b'{"answer":42}'
+        first = SourceRef(
+            "https://example.org/data", "session-a",
+            hashlib.sha256(payload).hexdigest(), len(payload),
+            "application/json", revision_strength="unknown",
+        )
+        second = SourceRef(
+            "https://example.org/data", "session-b",
+            hashlib.sha256(payload).hexdigest(), len(payload),
+            "application/json", revision_strength="unknown",
+        )
+        self.assertNotEqual(first.fingerprint, second.fingerprint)
+        self.assertEqual(first.content_fingerprint, second.content_fingerprint)
+
+    def test_revision_strength_is_validated_and_bound_to_source_identity(self):
+        payload = b"abc"
+        common = (
+            "https://example.org/data", "revision-1",
+            hashlib.sha256(payload).hexdigest(), len(payload),
+            "application/octet-stream",
+        )
+        strong = SourceRef(*common, revision_strength="strong")
+        weak = SourceRef(*common, revision_strength="weak")
+        self.assertNotEqual(strong.fingerprint, weak.fingerprint)
+        self.assertEqual(strong.content_fingerprint, weak.content_fingerprint)
+        with self.assertRaises(ExternalIOError):
+            SourceRef(*common, revision_strength="maybe")
+
+    def test_range_adapter_requires_observation_digest(self):
+        observation = _RangeObservation(b"abc")
+        observation.content_digest = None
+        with self.assertRaises(ExternalIOError):
+            snapshot_from_range_observation(
+                "https://example.org/data", "revision-7",
+                "application/octet-stream", observation,
+            )
+
+    def test_range_adapter_preserves_revision_strength(self):
+        payload = b"abc"
+        snapshot = snapshot_from_range_observation(
+            "https://example.org/data", "revision-7", "application/octet-stream",
+            _RangeObservation(payload), revision_strength="strong",
+        )
+        self.assertEqual(snapshot.reference.revision_strength, "strong")
+
     def test_source_scope_is_part_of_source_identity(self):
         full = self.snapshot().reference
         partial = SourceRef(

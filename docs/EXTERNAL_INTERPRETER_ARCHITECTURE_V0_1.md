@@ -43,7 +43,9 @@ This is not "no prior structure". A bootstrap grammar is necessary:
 - `snapshot_from_range_observation`: adapts FileVisor's verified range observations
   into TEMP source snapshots without reimplementing network transport.
 - `SourceRef` / `SourceSnapshot`: source identity is separate from transient
-  bytes; payload digest and byte length are verified.
+  bytes; payload digest and byte length are verified. Revision strength is
+  explicit (`strong`, `weak`, `unknown`), and content identity is separate from
+  source-revision identity.
 - `InterpreterRegistry`: injected operations with typed input/output kinds.
 - strict UTF-8 and JSON interpreters as minimal bootstrap operations.
 - `interpret`: deterministic, source-bound per-step receipts.
@@ -136,3 +138,26 @@ The live external cycle now asks the planner for a path from `bytes` to
 parser and strict JSON parser are alternative text-to-JSON operations. The
 selected path is recorded in the receipt. This is a first demonstration of
 operation-order construction, not yet adaptive semantic interpreter learning.
+
+
+## Source revision confidence and content identity
+
+A URL is an address, not a version. A source may expose a strong ETag, a weak
+validator, a last-modified hint, or no stable revision metadata at all.
+
+TEMP therefore separates:
+- **source fingerprint:** locator + revision claim + revision strength + content identity;
+- **content fingerprint:** observed digest + byte length + media type + observed scope.
+
+When the same bytes are reacquired from an unversioned source, the content
+fingerprint remains stable while the source fingerprint changes with the
+session-local revision identity. This prevents a session nonce from being
+mistaken for a durable version identifier while still permitting content-level
+comparison.
+
+The current arXiv probe reports revision strength `unknown`. It can establish
+the identity of the bytes it read, but a later revisit must reacquire the
+relevant content and compare digests; it cannot safely assume that the URL
+still denotes the same revision. The digest does not reconstruct discarded
+bytes. This is a first-class constraint for external-data-first intelligence,
+not a transport implementation detail.

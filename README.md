@@ -21,6 +21,7 @@ The initial implementation provides:
 - A FileVisor range-observation adapter that reuses FileVisor's bounded, revision-pinned transport rather than duplicating remote I/O policy.
 - Source-linked epistemic claim records that distinguish observations, inferences, predictions, challenges, verification, refutation, and unknowns without allowing parser output to certify itself.
 - Bounded typed interpreter composition search that discovers admissible operation paths from a declared input kind to a target kind, bound to an exact registry fingerprint.
+- Separate source-revision confidence from stable content identity, including explicit handling for sources with no stable version validator.
 - A source-compatible active-attention selector for ranking follow-up observations from residual and uncertainty evidence.
 - A strict PIX-009 AdaptiveToken verifier that preserves source-member witnesses and composes verified adaptive tokens with relational reasoning.
 - An exact finite future-observation quotient model that computes intention-relative state classes and shortest distinguishing action words.
