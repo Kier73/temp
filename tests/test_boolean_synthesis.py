@@ -3,7 +3,7 @@ import unittest
 
 from tempsynth.boolean_synthesis import (
     ActiveBooleanInterpreterSynthesizer, AmbiguousModelError,
-    BooleanSynthesisError, NoConsistentModelError,
+    BooleanSynthesisError, BooleanTransitionModel, NoConsistentModelError,
     enumerate_boolean_expressions, evaluate_boolean_expression,
 )
 
@@ -25,6 +25,41 @@ class ActiveBooleanInterpreterSynthesisTests(unittest.TestCase):
             max_expressions=512,
         )
         self.synthesizer = ActiveBooleanInterpreterSynthesizer(self.library)
+
+
+    def test_action_conditioned_synthesis_supports_distinct_input_and_output_dimensions(self):
+        def transition(bits):
+            s0, s1, s2, action = bits
+            return (s0 ^ action, s1 ^ (s0 & action), s2)
+
+        library = enumerate_boolean_expressions(
+            4, max_nodes=5, operators=("and", "xor"), max_expressions=4096,
+        )
+        observations = {
+            state: transition(state)
+            for state in itertools.product((0, 1), repeat=4)
+        }
+        model = ActiveBooleanInterpreterSynthesizer(library).synthesize(observations)
+
+        self.assertEqual(model.input_dimension, 4)
+        self.assertEqual(model.output_dimension, 3)
+        for state in itertools.product((0, 1), repeat=4):
+            self.assertEqual(model.predict(state), transition(state))
+        restored = BooleanTransitionModel.from_dict(model.to_dict())
+        self.assertEqual(restored.model_fingerprint, model.model_fingerprint)
+        self.assertEqual(restored.predict((1, 0, 1, 1)), transition((1, 0, 1, 1)))
+
+    def test_active_query_pool_can_be_restricted_to_training_observations(self):
+        observations = {(0, 0, 0): transition((0, 0, 0))}
+        training_pool = ((1, 0, 0), (0, 1, 0))
+        query = self.synthesizer.select_next_query(
+            observations, candidate_states=training_pool,
+        )
+        self.assertIn(query.state, training_pool)
+        with self.assertRaises(BooleanSynthesisError):
+            self.synthesizer.select_next_query(
+                observations, candidate_states=((1, 0, 0), (1, 0, 0)),
+            )
 
     def test_library_contains_nonlinear_boolean_target_without_polynomial_assumption(self):
         self.assertFalse(self.library.truncated)
