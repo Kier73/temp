@@ -237,7 +237,6 @@ class BooleanTransitionModel:
         if payload["epistemic_scope"] != "unique_within_bounded_boolean_grammar":
             raise BooleanSynthesisError("Boolean model epistemic scope is unsupported")
         body = {key: payload[key] for key in expected if key != "model_fingerprint"}
-        body = {key: value for key, value in body.items() if key != "epistemic_scope"}
         if value_digest(body) != payload["model_fingerprint"]:
             raise BooleanSynthesisError("Boolean model artifact fingerprint mismatch")
         return cls(
