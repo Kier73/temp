@@ -118,8 +118,9 @@ class BooleanExpressionLibrary:
         self, observations: Mapping[tuple[int, ...], tuple[int, ...]],
     ) -> tuple[tuple[BooleanExpression, ...], ...]:
         normalized = _normalize_observations(observations, self.dimension)
+        output_dimension = len(next(iter(normalized.values())))
         candidates = []
-        for output_index in range(self.dimension):
+        for output_index in range(output_dimension):
             candidates.append(tuple(
                 expression for expression in self.expressions
                 if all(
@@ -186,8 +187,67 @@ class BooleanTransitionModel:
             "epistemic_scope": "unique_within_bounded_boolean_grammar",
         }
 
+    def __post_init__(self) -> None:
+        if type(self.dimension) is not int or not 1 <= self.dimension <= 8:
+            raise BooleanSynthesisError("model input dimension must be in [1, 8]")
+        if not isinstance(self.expressions, (tuple, list)) or not self.expressions:
+            raise BooleanSynthesisError("model requires at least one output expression")
+        if not isinstance(self.node_counts, (tuple, list)) or len(self.node_counts) != len(self.expressions):
+            raise BooleanSynthesisError("model expression and node-count dimensions disagree")
+        if any(not isinstance(item, Mapping) for item in self.expressions):
+            raise BooleanSynthesisError("model expressions must be AST objects")
+        if any(type(count) is not int or count < 1 for count in self.node_counts):
+            raise BooleanSynthesisError("model node counts must be positive integers")
+        if type(self.library_truncated) is not bool:
+            raise BooleanSynthesisError("library_truncated must be boolean")
+        for field in ("library_fingerprint", "model_fingerprint"):
+            value = getattr(self, field)
+            if not isinstance(value, str) or len(value) != 64 or any(char not in "0123456789abcdef" for char in value):
+                raise BooleanSynthesisError(f"{field} must be lowercase SHA-256 hex")
+        if value_digest(self.body()) != self.model_fingerprint:
+            raise BooleanSynthesisError("model fingerprint does not match its canonical body")
+        object.__setattr__(self, "expressions", tuple(dict(item) for item in self.expressions))
+        object.__setattr__(self, "node_counts", tuple(self.node_counts))
+
+    @property
+    def input_dimension(self) -> int:
+        """Return the number of input bits consumed by this Boolean model."""
+        return self.dimension
+
+    @property
+    def output_dimension(self) -> int:
+        """Return the number of output bits produced by this Boolean model."""
+        return len(self.expressions)
+
     def to_dict(self) -> dict[str, Any]:
         return {**self.body(), "model_fingerprint": self.model_fingerprint}
+
+    @classmethod
+    def from_dict(cls, payload: Mapping[str, Any]) -> "BooleanTransitionModel":
+        """Restore a Boolean model only when its schema and fingerprint verify."""
+        expected = {
+            "schema", "dimension", "expressions", "node_counts",
+            "library_fingerprint", "library_truncated", "epistemic_scope",
+            "model_fingerprint",
+        }
+        if not isinstance(payload, Mapping) or set(payload) != expected:
+            raise BooleanSynthesisError("Boolean model artifact fields do not match v1")
+        if payload["schema"] != "tempsynth.boolean-transition-model.v1":
+            raise BooleanSynthesisError("unsupported Boolean transition model schema")
+        if payload["epistemic_scope"] != "unique_within_bounded_boolean_grammar":
+            raise BooleanSynthesisError("Boolean model epistemic scope is unsupported")
+        body = {key: payload[key] for key in expected if key != "model_fingerprint"}
+        body = {key: value for key, value in body.items() if key != "epistemic_scope"}
+        if value_digest(body) != payload["model_fingerprint"]:
+            raise BooleanSynthesisError("Boolean model artifact fingerprint mismatch")
+        return cls(
+            dimension=payload["dimension"],
+            expressions=tuple(payload["expressions"]),
+            node_counts=tuple(payload["node_counts"]),
+            library_fingerprint=payload["library_fingerprint"],
+            library_truncated=payload["library_truncated"],
+            model_fingerprint=payload["model_fingerprint"],
+        )
 
     def predict(self, state: Sequence[int]) -> tuple[int, ...]:
         normalized = _state(state, self.dimension)
@@ -211,9 +271,18 @@ def _normalize_observations(
     if not isinstance(observations, Mapping) or not observations:
         raise BooleanSynthesisError("observations must be a non-empty mapping")
     normalized = {}
+    output_dimension = None
     for state, output in observations.items():
         key = _state(state, dimension)
-        value = _state(output, dimension)
+        if not isinstance(output, (tuple, list)) or not output:
+            raise BooleanSynthesisError("each observed output must be a non-empty bit vector")
+        if output_dimension is None:
+            output_dimension = len(output)
+            if not 1 <= output_dimension <= 8:
+                raise BooleanSynthesisError("output dimension must be in [1, 8]")
+        if len(output) != output_dimension:
+            raise BooleanSynthesisError("observed outputs must have one consistent dimension")
+        value = tuple(_bit(item, "output bit") for item in output)
         if key in normalized:
             raise BooleanSynthesisError("duplicate observed state")
         normalized[key] = value
@@ -327,13 +396,25 @@ class ActiveBooleanInterpreterSynthesizer:
         self.states = tuple(itertools.product((0, 1), repeat=library.dimension))
 
     def select_next_query(
-        self, observations: Mapping[tuple[int, ...], tuple[int, ...]],
+        self,
+        observations: Mapping[tuple[int, ...], tuple[int, ...]],
+        *,
+        candidate_states: Sequence[Sequence[int]] | None = None,
     ) -> BooleanQuerySelection | None:
         normalized = _normalize_observations(observations, self.library.dimension)
         candidates = self.library.candidate_sets(normalized)
+        if candidate_states is None:
+            query_pool = self.states
+        else:
+            if not isinstance(candidate_states, (tuple, list)):
+                raise BooleanSynthesisError("candidate_states must be a sequence")
+            normalized_pool = tuple(_state(item, self.library.dimension) for item in candidate_states)
+            if len(normalized_pool) != len(set(normalized_pool)):
+                raise BooleanSynthesisError("candidate_states must be unique")
+            query_pool = tuple(sorted(normalized_pool))
         best_state = None
         best_score = -1.0
-        for state in self.states:
+        for state in query_pool:
             if state in normalized:
                 continue
             score = 0.0
