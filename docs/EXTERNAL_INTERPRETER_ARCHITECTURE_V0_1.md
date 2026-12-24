@@ -271,9 +271,11 @@ different meanings.
 
 ## End-to-end polynomial active acquisition and held-out challenge
 
-A controlled experiment now composes the actual Structural Vision polynomial
+A remote experiment now composes the actual Structural Vision polynomial
 identification/acquisition engine with FileVisor range reads and TEMP's
-epistemic adjudication:
+epistemic adjudication. Both the compact range index and transition source are
+fetched from immutable raw GitHub commit URLs through FileVisor; the source
+exposes a strong HTTP revision validator:
 
 1. Read one seed transition from a line-addressed external fixture through
    FileVisor.
@@ -299,13 +301,14 @@ The resulting claim was adjudicated `verified` against that one held-out
 transition. The compact receipt contains range digests and evidence lineage,
 not the source body.
 
-This is the first complete controlled demonstration of the central loop:
+This is the first complete remote controlled demonstration of the central loop:
 external observation → exact acquisition → model construction → prediction →
-external challenge → verified claim. It is deliberately narrow: the source is
-a local FileVisor address space, the sidecar range index is supplied, the
-hypothesis class is known in advance, and one held-out transition does not
-establish generalization beyond the finite fixture. The next experiment must
-replace the local fixture with a revision-addressable remote trace source and
+external challenge → verified claim. The data and index are both acquired from
+revision-pinned remote addresses, and all byte ranges share the strong source
+revision. The experiment remains deliberately narrow: the sidecar index is
+provided, the hypothesis class is known in advance, and one held-out transition
+does not establish generalization beyond the finite fixture. The next
+experiment must generate its own range index from structural observations and
 test transfer to a different transition family.
 
 
