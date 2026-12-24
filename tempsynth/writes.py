@@ -7,6 +7,7 @@ operations with the same idempotency key until publication is acknowledged.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 from typing import Any, Mapping
 
@@ -80,7 +81,7 @@ def write_external_durable(
         "expected_revision": source_address.revision,
         "capability_fingerprint": capability.fingerprint,
         "operation": operation,
-        "payload_sha256": __import__("hashlib").sha256(payload).hexdigest(),
+        "payload_sha256": hashlib.sha256(payload).hexdigest(),
         "byte_length": len(payload),
     }
     try:
