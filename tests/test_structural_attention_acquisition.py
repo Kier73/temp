@@ -137,6 +137,13 @@ class StructuralAttentionAcquisitionTests(unittest.TestCase):
                 {"window-a": self.models["window-a"]}, top_k=2,
             )
 
+    def test_observation_revision_must_match_source_address(self):
+        with self.assertRaises(AcquisitionError):
+            acquisition_queries_from_structural_observation(
+                self.observation, self.predictions, self.address, self.models,
+                observation_revision="different-revision", top_k=2,
+            )
+
     def test_byte_end_is_exclusive(self):
         queries = acquisition_queries_from_structural_observation(
             self.observation, self.predictions, self.address, self.models,
