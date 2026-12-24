@@ -118,7 +118,7 @@ class StructuralAttentionAcquisitionTests(unittest.TestCase):
         )
         plan = select_next_acquisition(queries, AcquisitionBudget(max_bytes=16))
         self.assertEqual(plan.query_id, "window-b")
-        self.assertEqual(plan.attention_rank if hasattr(plan, "attention_rank") else None, None)
+        self.assertEqual(plan.attention_rank, 2)
 
     def test_target_range_must_belong_to_same_source_address(self):
         wrong = SourceAddress(
