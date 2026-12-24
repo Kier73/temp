@@ -19,6 +19,7 @@ The initial implementation provides:
 - A provenance-preserving Structural Vision observation tokenizer that composes directly with relational inference.
 - An external-data-first interpreter substrate: source-addressed observations, typed interpreter composition, per-step source-bound receipts, and explicit compare-and-swap write capabilities.
 - A FileVisor range-observation adapter that reuses FileVisor's bounded, revision-pinned transport rather than duplicating remote I/O policy.
+- Source-linked epistemic claim records that distinguish observations, inferences, predictions, challenges, verification, refutation, and unknowns without allowing parser output to certify itself.
 - A source-compatible active-attention selector for ranking follow-up observations from residual and uncertainty evidence.
 - A strict PIX-009 AdaptiveToken verifier that preserves source-member witnesses and composes verified adaptive tokens with relational reasoning.
 - An exact finite future-observation quotient model that computes intention-relative state classes and shortest distinguishing action words.
@@ -60,6 +61,7 @@ Python 3.10+; no numerical framework or third-party runtime dependency required.
 
 - `docs/RESEARCH_AND_BUILD_PLAN.md` — staged research and implementation roadmap.
 - `docs/EXTERNAL_INTERPRETER_ARCHITECTURE_V0_1.md` — external-first interpreter architecture and experiment protocol.
+- `tempsynth/epistemics.py` — source-grounded claim/evidence records and challenge-bound adjudication.
 - `docs/CROSS_REPO_SYNTHESIS.md` — transferable design insights and boundaries.
 - `tempsynth/` — dependency-free model construction library.
 - `examples/` — executable manually specified models.

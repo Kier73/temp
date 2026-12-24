@@ -12,8 +12,10 @@ from filevisor.contracts import ResourceBudget
 from filevisor.http_range import RemoteHTTPSource
 from tempsynth.external import (
     ExternalIOError, InterpreterRegistry, InterpreterSpec, interpret,
-    register_core_interpreters, snapshot_from_range_observation,
+    register_core_interpreters, snapshot_from_range_observation, value_digest,
 )
+from tempsynth.epistemics import EvidenceLink, StructuralClaim
+
 
 
 ARXIV_URL = (
@@ -96,6 +98,39 @@ def main():
     categories = sorted({
         category for entry in entries for category in entry["categories"]
     })
+    # These are explicit observations of parser output, not semantic truths.
+    evidence = EvidenceLink(
+        source_fingerprint=source.reference.fingerprint,
+        interpretation_fingerprint=result.fingerprint,
+        observation_digest=value_digest(feed),
+        locator="atom.feed.entries",
+    )
+    claims = (
+        StructuralClaim(
+            proposition={
+                "kind": "measurement", "name": "parsed_entry_count",
+                "value": len(entries),
+            },
+            status="observed",
+            evidence=(evidence,),
+            limitations=(
+                "Count is over deterministic parser output.",
+                "No independent source-level semantic validation is claimed.",
+            ),
+        ),
+        StructuralClaim(
+            proposition={
+                "kind": "measurement", "name": "distinct_category_count",
+                "value": len(categories),
+            },
+            status="observed",
+            evidence=(evidence,),
+            limitations=(
+                "Categories are extracted Atom category terms.",
+                "No semantic equivalence between category labels is inferred.",
+            ),
+        ),
+    )
     receipt = {
         "schema": "tempsynth.external-interpreter-cycle.v1",
         "observed_at": datetime.now(timezone.utc).isoformat(),
@@ -109,6 +144,16 @@ def main():
             "fingerprint": source.reference.fingerprint,
         },
         "interpretation_fingerprint": result.fingerprint,
+        "epistemic_claims": [
+            {
+                "claim_fingerprint": item.fingerprint,
+                "identity_fingerprint": item.identity_fingerprint,
+                "status": item.status,
+                "proposition": dict(item.proposition),
+                "evidence_fingerprints": [link.fingerprint for link in item.evidence],
+                "limitations": list(item.limitations),
+            } for item in claims
+        ],
         "interpreter_receipts": [
             {
                 "index": item.index,
