@@ -209,3 +209,37 @@ experimental predictions. The workflow demonstrates the acquisition
 architecture, not learned or calibrated active perception. The next step is
 to estimate likelihoods from training observations and evaluate calibration,
 decision quality, and cost on held-out sources.
+
+
+## Exact structural acquisition bridge
+
+Structural Vision already has exact acquisition engines for finite-field
+linear and polynomial transition models. Its polynomial acquisition selector
+can produce a replay-verified minimum-cost set of action/state measurements
+that completes the declared coefficient-space rank within the supplied
+candidate set. That is a different objective from Shannon information gain.
+
+TEMP now provides a narrow bridge:
+- consumes a Structural Vision selection only if its own `verify()` replay passes;
+- maps each selected logical action/state candidate to an explicit byte range;
+- preserves the selection digest, exact cost, state, action, and declared
+  optimality scope;
+- enforces byte/read budgets and rejects overlapping ranges;
+- refuses multi-range plans when the source revision strength is unknown,
+  matching FileVisor's one-range-per-session policy for unversioned sources;
+- executes through a FileVisor-compatible `read_range` interface and emits
+  range receipts without embedding acquired bytes in the receipt.
+
+The bridge does not recreate Structural Vision's optimizer and does not infer
+physical byte offsets from semantic states. A separately verified range
+manifest must map logical candidates to source ranges. This is intentional:
+logical identifiability and physical addressability are separate contracts.
+
+The two acquisition objectives now coexist:
+1. **Expected information gain per byte** for uncertain hypotheses with a
+   predictive likelihood model.
+2. **Exact rank-completing minimum-cost acquisition** for finite algebraic
+   models with a replay-verifiable candidate set.
+
+Neither objective should be substituted for the other. Their optimality claims
+have different assumptions and scopes.
