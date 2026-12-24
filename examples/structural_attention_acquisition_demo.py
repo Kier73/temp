@@ -54,7 +54,8 @@ def main():
         },
     }
     queries = acquisition_queries_from_structural_observation(
-        observation, predictions, address, models, top_k=2,
+        observation, predictions, address, models,
+        observation_revision=address.revision, top_k=2,
     )
     plan = select_next_acquisition(
         queries, AcquisitionBudget(max_bytes=16),
