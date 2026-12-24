@@ -161,3 +161,26 @@ relevant content and compare digests; it cannot safely assume that the URL
 still denotes the same revision. The digest does not reconstruct discarded
 bytes. This is a first-class constraint for external-data-first intelligence,
 not a transport implementation detail.
+
+
+## Active observation and information gain
+
+The new `tempsynth.acquisition` module ranks proposed source reads by expected
+information gain per byte. A query explicitly binds:
+- the current source fingerprint and exact byte range;
+- the competing hypotheses and current prior distribution;
+- predicted outcome likelihoods for each hypothesis;
+- the predictor identity and version.
+
+The planner chooses one next read, not a batch. After the observation is
+interpreted, a receipt binds the actual outcome and observation digest to the
+planned query and records the Bayes-updated posterior. One-at-a-time selection
+avoids silently assuming conditional independence or reusing a stale prior
+across a batch.
+
+This is a planning mechanism, not a source acquisition mechanism. The
+likelihoods are predictions and may be miscalibrated. The current example is
+synthetic; the next integration step is to generate candidate ranges from
+Structural Vision / FileVisor observations, acquire the selected range through
+FileVisor, and compare predicted outcomes with observed ones. Calibration and
+decision quality must be measured on held-out tasks.

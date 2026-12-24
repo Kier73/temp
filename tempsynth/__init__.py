@@ -223,3 +223,13 @@ __all__ += [
     "InterpreterPlanningError", "InterpreterPlan", "InterpreterPlanSearch",
     "execute_interpreter_plan", "search_interpreter_plans",
 ]
+
+from .acquisition import (
+    AcquisitionBudget, AcquisitionError, AcquisitionPlan, AcquisitionQuery,
+    AcquisitionReceipt, apply_acquisition_observation, select_next_acquisition,
+)
+
+__all__ += [
+    "AcquisitionBudget", "AcquisitionError", "AcquisitionPlan", "AcquisitionQuery",
+    "AcquisitionReceipt", "apply_acquisition_observation", "select_next_acquisition",
+]

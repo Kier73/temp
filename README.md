@@ -22,6 +22,7 @@ The initial implementation provides:
 - Source-linked epistemic claim records that distinguish observations, inferences, predictions, challenges, verification, refutation, and unknowns without allowing parser output to certify itself.
 - Bounded typed interpreter composition search that discovers admissible operation paths from a declared input kind to a target kind, bound to an exact registry fingerprint.
 - Separate source-revision confidence from stable content identity, including explicit handling for sources with no stable version validator.
+- Budgeted active-observation selection using expected information gain per byte, with source-bound posterior update receipts.
 - A source-compatible active-attention selector for ranking follow-up observations from residual and uncertainty evidence.
 - A strict PIX-009 AdaptiveToken verifier that preserves source-member witnesses and composes verified adaptive tokens with relational reasoning.
 - An exact finite future-observation quotient model that computes intention-relative state classes and shortest distinguishing action words.
@@ -65,6 +66,7 @@ Python 3.10+; no numerical framework or third-party runtime dependency required.
 - `docs/EXTERNAL_INTERPRETER_ARCHITECTURE_V0_1.md` — external-first interpreter architecture and experiment protocol.
 - `tempsynth/epistemics.py` — source-grounded claim/evidence records and challenge-bound adjudication.
 - `tempsynth/planning.py` — bounded interpreter composition search and registry-bound plan execution.
+- `tempsynth/acquisition.py` — information-gain-driven next-observation planning and evidence-bound posterior updates.
 - `docs/CROSS_REPO_SYNTHESIS.md` — transferable design insights and boundaries.
 - `tempsynth/` — dependency-free model construction library.
 - `examples/` — executable manually specified models.
