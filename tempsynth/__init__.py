@@ -213,3 +213,13 @@ __all__ += [
     "EpistemicError", "EvidenceLink", "StructuralClaim",
     "VerificationReceipt", "adjudicate_claim",
 ]
+
+from .planning import (
+    InterpreterPlanningError, InterpreterPlan, InterpreterPlanSearch,
+    execute_interpreter_plan, search_interpreter_plans,
+)
+
+__all__ += [
+    "InterpreterPlanningError", "InterpreterPlan", "InterpreterPlanSearch",
+    "execute_interpreter_plan", "search_interpreter_plans",
+]

@@ -52,6 +52,13 @@ This is not "no prior structure". A bootstrap grammar is necessary:
 No learned model weights, safetensor registry, domain corpus, or automatic
 knowledge base is required by this substrate.
 
+The `tempsynth.planning` module searches the registered typed operation graph
+for bounded paths between representation kinds. Plans bind to the exact
+registry fingerprint and each operation's spec fingerprint; execution refuses
+if the registry changes after planning. The initial planner admits only
+operations with an explicit empty-configuration contract, avoiding implicit
+parameter guesses.
+
 The `tempsynth.epistemics` module prevents parser output from silently becoming
 semantic truth. The live cycle now emits source-linked `observed` claims for
 measured feed properties. Only a challenge-bound receipt from an explicitly
@@ -113,3 +120,19 @@ auditable:
 An independent verification receipt is a record of an adjudication, not a
 mathematical proof. Trust in verifier independence must come from the
 experiment's separately governed verifier implementation and data partition.
+
+
+## Interpreter composition search milestone
+
+TEMP now searches the trusted operation registry for typed paths from an input
+representation to a requested output representation. Search is deterministic,
+bounded by depth, candidate count, and expansion count, and reports truncation.
+It does not execute code from external sources or synthesize executable
+callbacks. A plan binds to the exact registry and operation-spec fingerprints;
+execution refuses registry drift.
+
+The live external cycle now asks the planner for a path from `bytes` to
+`json`, then executes the selected trusted chain. The current Atom metadata
+parser and strict JSON parser are alternative text-to-JSON operations. The
+selected path is recorded in the receipt. This is a first demonstration of
+operation-order construction, not yet adaptive semantic interpreter learning.

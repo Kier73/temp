@@ -15,6 +15,7 @@ from tempsynth.external import (
     register_core_interpreters, snapshot_from_range_observation, value_digest,
 )
 from tempsynth.epistemics import EvidenceLink, StructuralClaim
+from tempsynth.planning import execute_interpreter_plan, search_interpreter_plans
 
 
 
@@ -33,8 +34,8 @@ ATOM = "{http://www.w3.org/2005/Atom}"
 
 def _register_atom_interpreter(registry):
     def parse_feed(text, config):
-        if config != {"max_records": 20}:
-            raise ExternalIOError("unsupported Atom parser config")
+        if config != {}:
+            raise ExternalIOError("Atom metadata interpreter takes no configuration")
         root = ET.fromstring(text)
         entries = []
         for entry in root.findall(f"{ATOM}entry")[:20]:
@@ -89,10 +90,12 @@ def main():
     registry = InterpreterRegistry()
     register_core_interpreters(registry)
     _register_atom_interpreter(registry)
-    result = interpret(source, (
-        ("utf8.decode.strict", {}),
-        ("atom.feed.metadata", {"max_records": 20}),
-    ), registry)
+    plan_search = search_interpreter_plans(
+        registry, "bytes", "json", max_depth=4,
+        max_plans=8, max_expansions=128,
+    )
+    selected_plan = plan_search.plans[0]
+    result = execute_interpreter_plan(source, selected_plan, registry)
     feed = result.value
     entries = feed["entries"]
     categories = sorted({
@@ -144,6 +147,14 @@ def main():
             "fingerprint": source.reference.fingerprint,
         },
         "interpretation_fingerprint": result.fingerprint,
+        "composition_search": {
+            "registry_fingerprint": plan_search.registry_fingerprint,
+            "search_fingerprint": plan_search.fingerprint,
+            "candidate_plans": len(plan_search.plans),
+            "expansions": plan_search.expansions,
+            "truncated": plan_search.truncated,
+            "selected_plan": selected_plan.to_dict(),
+        },
         "epistemic_claims": [
             {
                 "claim_fingerprint": item.fingerprint,
