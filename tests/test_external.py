@@ -2,7 +2,7 @@ import hashlib
 import unittest
 
 from tempsynth.external import (
-    ExternalIOError, InterpreterRegistry, InterpreterSpec, SourceRef,
+    ExternalIOError, InterpreterRegistry, InterpreterSpec, SourceAddress, SourceRef,
     SourceSnapshot, interpret, register_core_interpreters,
     snapshot_from_range_observation, source_address_from_descriptor,
     value_digest, write_external,
@@ -54,6 +54,17 @@ class ExternalInterpreterTests(unittest.TestCase):
         self.assertEqual(address.object_size, 100)
         self.assertEqual(address.revision_strength, "strong")
         self.assertEqual(len(address.fingerprint), 64)
+
+    def test_address_identity_does_not_change_when_size_metadata_is_enriched(self):
+        unknown_size = SourceAddress(
+            "https://example.org/data", "revision-1",
+            "application/octet-stream", "unknown", None,
+        )
+        known_size = SourceAddress(
+            "https://example.org/data", "revision-1",
+            "application/octet-stream", "unknown", 100,
+        )
+        self.assertEqual(unknown_size.fingerprint, known_size.fingerprint)
 
     def test_source_ref_address_fingerprint_matches_pre_read_address(self):
         address = source_address_from_descriptor(
