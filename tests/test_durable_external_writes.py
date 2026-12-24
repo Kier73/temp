@@ -7,8 +7,12 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "FileVisor" / "src"))
 
+from filevisor.contracts import ResourceBudget
 from filevisor.runtime import FileVisorRuntime
-from tempsynth.external import SourceAddress, WriteCapability, value_digest
+from filevisor.writable import LocalFileCASAddressSpace
+from tempsynth.external import (
+    SourceAddress, WriteCapability, source_address_from_descriptor, value_digest,
+)
 from tempsynth.writes import DurableWriteError, write_external_durable
 
 
@@ -122,6 +126,47 @@ class DurableExternalWriteTests(unittest.TestCase):
         second = self._write(self.runtime.operations, 5)
         self.assertEqual(first.to_dict(), second.to_dict())
         self.assertEqual(self.store.apply_count, 1)
+
+    def test_filevisor_local_cas_sink_composes_with_temp_durable_writer(self):
+        writable_root = Path(self.tempdir.name) / "writable-root"
+        writable_root.mkdir()
+        (writable_root / "state.json").write_bytes(b'{"counter":0}')
+        writable = LocalFileCASAddressSpace(
+            writable_root,
+            budget=ResourceBudget(
+                max_bytes=256, max_total_bytes=4096,
+                max_requests=32, max_memory_bytes=256,
+                timeout_seconds=10,
+            ),
+        )
+        descriptor = writable.describe("state.json")
+        address = source_address_from_descriptor(descriptor.locator, descriptor)
+        capability = WriteCapability(
+            "filevisor-local-write", address.fingerprint,
+            ("write",), max_bytes=256,
+        )
+        payload = b'{"counter":1}'
+        receipt = write_external_durable(
+            writable, address, payload, capability, self.runtime.operations,
+            namespace="test.filevisor.local.cas",
+            idempotency_key="state-increment",
+            logical_time=1,
+        )
+        self.assertEqual(receipt.new_revision, writable.describe("state.json").revision_id)
+        self.assertEqual(writable.read(receipt.locator), payload)
+        bytes_after_write = writable.bytes_transferred
+        replay = write_external_durable(
+            writable, address, payload, capability, self.runtime.operations,
+            namespace="test.filevisor.local.cas",
+            idempotency_key="state-increment",
+            logical_time=5,
+        )
+        self.assertEqual(replay.to_dict(), receipt.to_dict())
+        self.assertEqual(writable.bytes_transferred, bytes_after_write)
+        self.assertEqual(
+            self.runtime.operations.get_state(receipt.idempotency_key).status,
+            "published",
+        )
 
     def test_write_operation_is_bound_to_capability_and_source_revision(self):
         wrong_address = SourceAddress(
