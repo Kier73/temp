@@ -6,12 +6,16 @@ executes, or evaluates code discovered in external source material.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import re
 from typing import Sequence
 
 from .external import (
     ExternalIOError, Interpretation, InterpreterRegistry, SourceSnapshot,
     interpret, value_digest,
 )
+
+
+_HEX = re.compile(r"[0-9a-f]{64}\\Z")
 
 
 class InterpreterPlanningError(ExternalIOError):
@@ -33,15 +37,20 @@ class InterpreterPlan:
         ):
             if not isinstance(value, str) or not value.strip():
                 raise InterpreterPlanningError(f"{label} must be non-empty text")
-        if not self.steps:
+        if _HEX.fullmatch(self.registry_fingerprint) is None:
+            raise InterpreterPlanningError("registry_fingerprint must be SHA-256 hex")
+        if not isinstance(self.steps, (tuple, list)) or not self.steps:
             raise InterpreterPlanningError("an interpreter plan requires at least one step")
-        if len({item[0] for item in self.steps}) != len(self.steps):
-            raise InterpreterPlanningError("a plan cannot reuse an interpreter")
+        normalized = []
         for item in self.steps:
             if (not isinstance(item, (tuple, list)) or len(item) != 2 or
-                    not all(isinstance(part, str) and part for part in item)):
-                raise InterpreterPlanningError("each step must bind an ID and spec fingerprint")
-        object.__setattr__(self, "steps", tuple((a, b) for a, b in self.steps))
+                    not all(isinstance(part, str) and part for part in item) or
+                    _HEX.fullmatch(item[1]) is None):
+                raise InterpreterPlanningError("each step must bind an ID and SHA-256 spec fingerprint")
+            normalized.append((item[0], item[1]))
+        if len({item[0] for item in normalized}) != len(normalized):
+            raise InterpreterPlanningError("a plan cannot reuse an interpreter")
+        object.__setattr__(self, "steps", tuple(normalized))
 
     def body(self) -> dict:
         return {
@@ -123,6 +132,8 @@ def search_interpreter_plans(
             raise InterpreterPlanningError(f"{label} must be in [1, {maximum}]")
 
     specs = registry.specifications()
+    # The first planner version composes only operations whose configuration is explicit and empty.
+    specs = tuple(item for item in specs if item.config_contract == "empty")
     if allowed_interpreters is not None:
         if (not isinstance(allowed_interpreters, (tuple, list)) or
                 any(not isinstance(item, str) or not item for item in allowed_interpreters)):
