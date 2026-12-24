@@ -7,13 +7,11 @@ not retained in the returned model envelope.
 """
 from __future__ import annotations
 
-import hashlib
 import itertools
 from typing import Any
 
 from .boolean_synthesis import (
     ActiveBooleanInterpreterSynthesizer,
-    AmbiguousModelError,
     enumerate_boolean_expressions,
 )
 from .external import (
