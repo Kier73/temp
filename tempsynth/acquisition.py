@@ -18,7 +18,7 @@ class AcquisitionError(ExternalIOError):
     """Invalid acquisition query, budget, plan, or observation receipt."""
 
 
-_HEX = re.compile(r"[0-9a-f]{64}\\Z")
+_HEX = re.compile(r"[0-9a-f]{64}\Z")
 _TOL = 1e-9
 
 
@@ -32,6 +32,15 @@ def _digest(value, label):
     if not isinstance(value, str) or _HEX.fullmatch(value) is None:
         raise AcquisitionError(f"{label} must be lowercase SHA-256 hex")
     return value
+
+
+def _nonnegative(value, label):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise AcquisitionError(f"{label} must be a finite non-negative number")
+    number = float(value)
+    if not math.isfinite(number) or number < 0.0:
+        raise AcquisitionError(f"{label} must be a finite non-negative number")
+    return number
 
 
 def _probability(value, label):
@@ -164,7 +173,7 @@ class AcquisitionBudget:
     def __post_init__(self):
         if not isinstance(self.max_bytes, int) or isinstance(self.max_bytes, bool) or self.max_bytes < 1:
             raise AcquisitionError("max_bytes must be a positive integer")
-        minimum = _probability(self.min_information_gain_bits, "minimum information gain")
+        minimum = _nonnegative(self.min_information_gain_bits, "minimum information gain")
         if not isinstance(self.max_candidates, int) or isinstance(self.max_candidates, bool) or not 1 <= self.max_candidates <= 1024:
             raise AcquisitionError("max_candidates must be in [1, 1024]")
         object.__setattr__(self, "min_information_gain_bits", minimum)
