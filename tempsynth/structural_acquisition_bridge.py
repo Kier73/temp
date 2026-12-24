@@ -8,9 +8,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from fractions import Fraction
+import re
 from typing import Any, Mapping, Sequence
 
 from .external import ExternalIOError, SourceAddress, canonical_bytes, value_digest
+
+
+_HEX = re.compile(r"[0-9a-f]{64}\\Z")
 
 
 class StructuralAcquisitionError(ExternalIOError):
@@ -44,6 +48,19 @@ class StructuralRangeRequest:
     byte_start: int
     byte_length: int
 
+    def __post_init__(self):
+        _text(self.candidate_name, "candidate_name")
+        _text(self.action, "action")
+        if not isinstance(self.state, (tuple, list)):
+            raise StructuralAcquisitionError("state must be a coordinate sequence")
+        object.__setattr__(self, "state", tuple(self.state))
+        if _exact_cost(self.acquisition_cost) != self.acquisition_cost:
+            raise StructuralAcquisitionError("acquisition_cost must be canonical rational text")
+        if not isinstance(self.byte_start, int) or isinstance(self.byte_start, bool) or self.byte_start < 0:
+            raise StructuralAcquisitionError("byte_start must be a non-negative integer")
+        if not isinstance(self.byte_length, int) or isinstance(self.byte_length, bool) or self.byte_length < 1:
+            raise StructuralAcquisitionError("byte_length must be a positive integer")
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "candidate_name": self.candidate_name,
@@ -67,6 +84,48 @@ class StructuralRangePlan:
     total_bytes: int
     max_bytes: int
     max_reads: int
+
+    def __post_init__(self):
+        if _HEX.fullmatch(self.source_address_fingerprint or "") is None:
+            raise StructuralAcquisitionError("source address fingerprint must be SHA-256 hex")
+        if _HEX.fullmatch(self.selection_fingerprint or "") is None:
+            raise StructuralAcquisitionError("selection fingerprint must be SHA-256 hex")
+        if self.source_revision_strength not in ("strong", "weak", "unknown"):
+            raise StructuralAcquisitionError("invalid source revision strength")
+        if self.source_size is not None and (
+            not isinstance(self.source_size, int) or isinstance(self.source_size, bool)
+            or self.source_size < 0
+        ):
+            raise StructuralAcquisitionError("source_size must be non-negative or null")
+        if type(self.selection_complete) is not bool:
+            raise StructuralAcquisitionError("selection_complete must be Boolean")
+        _text(self.optimality_scope, "optimality_scope")
+        if not isinstance(self.entries, (tuple, list)) or any(
+            not isinstance(item, StructuralRangeRequest) for item in self.entries
+        ):
+            raise StructuralAcquisitionError("entries must be StructuralRangeRequest values")
+        object.__setattr__(self, "entries", tuple(self.entries))
+        for label, value in (("total_bytes", self.total_bytes), ("max_bytes", self.max_bytes), ("max_reads", self.max_reads)):
+            if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+                raise StructuralAcquisitionError(f"{label} must be a non-negative integer")
+        if self.max_bytes < 1 or self.max_reads < 1:
+            raise StructuralAcquisitionError("max_bytes and max_reads must be positive")
+        if len(self.entries) > self.max_reads:
+            raise StructuralAcquisitionError("entry count exceeds read budget")
+        if self.source_revision_strength == "unknown" and len(self.entries) > 1:
+            raise StructuralAcquisitionError("unknown-revision source permits only one read")
+        if self.total_bytes != sum(item.byte_length for item in self.entries):
+            raise StructuralAcquisitionError("total_bytes does not match entries")
+        if self.total_bytes > self.max_bytes:
+            raise StructuralAcquisitionError("plan exceeds byte budget")
+        ordered = sorted(self.entries, key=lambda item: item.byte_start)
+        for previous, current in zip(ordered, ordered[1:]):
+            if previous.byte_start + previous.byte_length > current.byte_start:
+                raise StructuralAcquisitionError("plan contains overlapping ranges")
+        if self.source_size is not None and any(
+            item.byte_start + item.byte_length > self.source_size for item in self.entries
+        ):
+            raise StructuralAcquisitionError("plan range exceeds source size")
 
     def body(self) -> dict[str, Any]:
         return {
@@ -287,8 +346,11 @@ def execute_structural_range_plan(
         revision_id = descriptor.revision_id
         revision_strength = descriptor.revision_strength
         object_size = descriptor.size
+        descriptor_locator = descriptor.locator
     except AttributeError as exc:
         raise StructuralAcquisitionError("descriptor does not satisfy the source contract") from exc
+    if descriptor_locator != source_address.locator:
+        raise StructuralAcquisitionError("descriptor locator differs from planned source address")
     if revision_id != source_address.revision or revision_strength != source_address.revision_strength:
         raise StructuralAcquisitionError("descriptor revision differs from planned source address")
     if source_address.object_size is not None and object_size != source_address.object_size:
