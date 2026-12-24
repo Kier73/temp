@@ -242,6 +242,11 @@ def main():
         "schema": "tempsynth.polynomial-active-acquisition-experiment.v1",
         "source_address_fingerprint": address.fingerprint,
         "source_revision_strength": address.revision_strength,
+        "source_locator_commit": SOURCE_COMMIT,
+        "index_address_fingerprint": index_snapshot.reference.address_fingerprint,
+        "index_content_fingerprint": index_snapshot.reference.content_fingerprint,
+        "index_bytes_transferred": index_source.bytes_transferred,
+        "index_requests": index_source.request_count,
         "initial_seed_state": list(initial_sample["state"]),
         "selected_queries": list(selection.selected_names),
         "selection_verified": selection.verify(),
@@ -259,11 +264,9 @@ def main():
         "initial_bytes": len(initial_observation.data),
         "training_bytes": execution.bytes_transferred,
         "heldout_bytes": len(holdout_observation.data),
-        "total_bytes_transferred": (
-            len(initial_observation.data)
-            + execution.bytes_transferred
-            + len(holdout_observation.data)
-        ),
+        "data_bytes_transferred": source.bytes_transferred,
+        "total_bytes_transferred": source.bytes_transferred + index_source.bytes_transferred,
+        "total_http_requests": source.request_count + index_source.request_count,
         "raw_source_body_retained_in_receipt": False,
         "range_plan": plan.to_dict(),
         "range_receipts": [item.to_dict() for item in execution.receipts],
