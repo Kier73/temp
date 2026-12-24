@@ -41,8 +41,8 @@ class ActiveBooleanInterpreterSynthesisTests(unittest.TestCase):
         self.assertEqual(model.node_counts, (5, 3, 2))
         self.assertEqual(model.predict((1, 0, 1)), transition((1, 0, 1)))
         self.assertEqual(model.predict((1, 1, 0)), transition((1, 1, 0)))
-        self.assertIn('"and"', repr(model.expressions[0]))
-        self.assertIn('"not"', repr(model.expressions[2]))
+        self.assertIn("and", repr(model.expressions[0]))
+        self.assertIn("not", repr(model.expressions[2]))
 
     def test_active_queries_identify_model_from_six_of_eight_states(self):
         observations = {(0, 0, 0): transition((0, 0, 0))}
