@@ -279,3 +279,17 @@ __all__ += [
     "BooleanSourceError", "BooleanTransitionSource",
     "synthesize_boolean_source", "synthesize_boolean_source_adaptive",
 ]
+
+from .anf_synthesis import (
+    ANFSynthesisError, GF2IncrementalANFSolver, NoConsistentANFModelError,
+    SCHEMA_V2 as BOOLEAN_ANF_SCHEMA_V2, TBOOL2TransitionSource,
+    anf_terms_to_ast, encode_tbool2, monomial_basis,
+    synthesize_boolean_anf_source_adaptive,
+)
+
+__all__ += [
+    "ANFSynthesisError", "GF2IncrementalANFSolver", "NoConsistentANFModelError",
+    "BOOLEAN_ANF_SCHEMA_V2", "TBOOL2TransitionSource",
+    "anf_terms_to_ast", "encode_tbool2", "monomial_basis",
+    "synthesize_boolean_anf_source_adaptive",
+]
