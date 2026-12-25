@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Kier73/E-CPU
-          ref: f01dcd0f1969c51b86b7955f16d9e6778ee59fc0
+          ref: e9e8442fb83421fc0ee111825f3929b68865d868
           path: E-CPU
       - name: Checkout Structural Vision at pinned revision
         uses: actions/checkout@v4
@@ -28,13 +28,13 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Kier73/FileVisor
-          ref: 080eb1fd1a0ef4359a8e4c94d68c5b474bbdc2c9
+          ref: ab2db1b4920de1f5af6451602e89bc27529e7c43
           path: FileVisor
       - name: Checkout Intelligent Emulation at pinned revision
         uses: actions/checkout@v4
         with:
           repository: Kier73/Intelligent-Emulation
-          ref: 91bd9b6e9262689376190fb0dc33961954111e70
+          ref: e55abd40691d3af93e9e69548377ede390a82d3f
           path: Intelligent-Emulation
       - name: Run standard-library test suite
         env:

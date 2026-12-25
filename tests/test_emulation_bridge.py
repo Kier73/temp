@@ -163,6 +163,65 @@ class IntelligentEmulationGenomeBridgeTests(unittest.TestCase):
                 make_registry(tampered_runner),
             )
 
+    def test_tbool2_10bit_anf_envelope_compiles_into_ie_genome_end_to_end(self):
+        from dataclasses import dataclass
+        import hashlib
+        from intelligent_emulation.boolean_model_adapter import (
+            boolean_evidence_to_genome,
+            validate_boolean_evidence,
+        )
+        from tempsynth.anf_synthesis import encode_tbool2, synthesize_boolean_anf_source_adaptive
+
+        def _nl10(s):
+            fb = s[9] ^ s[6] ^ (s[0] & s[3]) ^ (s[2] & s[7]) ^ 1
+            return (fb,) + s[:9]
+
+        payload = encode_tbool2(10, _nl10)
+        rev = "sha256:" + hashlib.sha256(payload).hexdigest()
+
+        @dataclass(frozen=True)
+        class _Desc:
+            locator: str
+            revision_id: str
+            revision_strength: str
+            size: int
+            media_type: str = "application/octet-stream"
+
+        @dataclass(frozen=True)
+        class _Obs:
+            start: int
+            end: int
+            total_length: int
+            data: bytes
+            revision_id: str
+            content_digest: str
+
+        class _MemSource:
+            def describe(self):
+                return _Desc("https://example.invalid/nl10.tbool2", rev, "strong", len(payload))
+
+            def read_range(self, start, length):
+                chunk = payload[start:start + length]
+                return _Obs(start, start + length - 1, len(payload), chunk, rev, hashlib.sha256(chunk).hexdigest())
+
+        envelope = synthesize_boolean_anf_source_adaptive(
+            _MemSource(),
+            "https://example.invalid/nl10.tbool2",
+            degree_ladder=(1, 2),
+            heldout_challenges=16,
+        )
+        verified = validate_boolean_evidence(envelope)
+        self.assertEqual(verified["dimension"], 10)
+        genome = boolean_evidence_to_genome(envelope)
+        system = compile_genome(genome)
+        for sample in ((0,) * 10, (1,) * 10, (1, 0, 1, 1, 0, 1, 0, 1, 0, 1)):
+            state, receipts = run_program(
+                system,
+                [("evaluate", {f"x{i}": sample[i] for i in range(10)})],
+            )
+            self.assertTrue(receipts[0].committed)
+            self.assertEqual(tuple(state.data["outputs"]), _nl10(sample))
+
 
 if __name__ == "__main__":
     unittest.main()

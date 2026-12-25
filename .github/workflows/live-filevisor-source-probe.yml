@@ -21,7 +21,7 @@ jobs:
         run: |
           git init /tmp/filevisor
           git -C /tmp/filevisor remote add origin https://github.com/Kier73/FileVisor.git
-          git -C /tmp/filevisor fetch --depth 1 origin 080eb1fd1a0ef4359a8e4c94d68c5b474bbdc2c9
+          git -C /tmp/filevisor fetch --depth 1 origin ab2db1b4920de1f5af6451602e89bc27529e7c43
           git -C /tmp/filevisor checkout --detach FETCH_HEAD
       - name: Exercise real HTTPS HEAD, Range, and revision pinning
         env:
