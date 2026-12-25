@@ -293,3 +293,19 @@ __all__ += [
     "anf_terms_to_ast", "encode_tbool2", "monomial_basis",
     "synthesize_boolean_anf_source_adaptive",
 ]
+
+from .handwrite_ai import (
+    ActiveLStarQuotientLearner, BlackBoxStatefulWorld, HANDWRITTEN_AI_SCHEMA,
+    HandwriteAIError, HandwrittenQ16Automaton, OUTCOME_ACCEPTED,
+    OUTCOME_REFUSED_CONFLICT, OUTCOME_REFUSED_NEITHER, OUTCOME_REFUSED_REFUTED,
+    QuotientAutomaton, handwrite_q16_automaton_network,
+    run_drift_self_improvement_cycle,
+)
+
+__all__ += [
+    "ActiveLStarQuotientLearner", "BlackBoxStatefulWorld", "HANDWRITTEN_AI_SCHEMA",
+    "HandwriteAIError", "HandwrittenQ16Automaton", "OUTCOME_ACCEPTED",
+    "OUTCOME_REFUSED_CONFLICT", "OUTCOME_REFUSED_NEITHER", "OUTCOME_REFUSED_REFUTED",
+    "QuotientAutomaton", "handwrite_q16_automaton_network",
+    "run_drift_self_improvement_cycle",
+]
