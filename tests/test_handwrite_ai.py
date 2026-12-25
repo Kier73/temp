@@ -182,6 +182,64 @@ class TestHandwriteAI(unittest.TestCase):
         with self.assertRaises(HandwriteAIError):
             learner.learn_exact(w_bad.query)
 
+        # Float or bool in outcome_tag_fn MUST fail closed (no silent int() truncation!)
+        w_float_tag = BlackBoxStatefulWorld(
+            ("a",), 0, lambda s, a: s, lambda s: (1,), outcome_tag_fn=lambda s, a: 1.9,  # type: ignore[arg-type,return-value]
+        )
+        with self.assertRaises(HandwriteAIError):
+            w_float_tag.query(())
+
+        w_bool_tag = BlackBoxStatefulWorld(
+            ("a",), 0, lambda s, a: s, lambda s: (1,), outcome_tag_fn=lambda s, a: True,  # type: ignore[arg-type,return-value]
+        )
+        with self.assertRaises(HandwriteAIError):
+            w_bool_tag.query(())
+
+        # Ragged observation dimensions across states MUST fail closed with HandwriteAIError (not IndexError)
+        w_ragged = BlackBoxStatefulWorld(
+            ("a",), 0, lambda s, a: 1 - s, lambda s: (1,) if s == 0 else (1, 2)
+        )
+        with self.assertRaises(HandwriteAIError):
+            ActiveLStarQuotientLearner(("a",)).learn_exact(w_ragged.query, probe_depth=2)
+
+    def test_large_32_state_8_action_boundary_observations_vdna_and_rtl(self) -> None:
+        # Stress test |Q|=32, |Sigma|=8 with exact Q16 boundary observations (-32767, +32767)
+        actions = tuple(f"a{i}" for i in range(8))
+
+        def step32(s: int, a: str) -> int:
+            return (s * 3 + int(a[1:]) + 1) % 32
+
+        def obs32(s: int) -> tuple[int, int]:
+            if s == 0:
+                return (-32767, 32767)
+            if s == 31:
+                return (32767, -32767)
+            return (s * 1000 - 15000, -s * 500)
+
+        w32 = BlackBoxStatefulWorld(actions, 0, step32, obs32)
+        q32 = ActiveLStarQuotientLearner(actions).learn_exact(w32.query, probe_depth=2)
+        self.assertEqual(q32.state_count, 32)
+        hw32 = handwrite_q16_automaton_network(q32, name="q32_a8_boundary")
+        self.assertTrue(hw32.exhaustive_transitions_verified)
+        rtl32 = lower_q16_to_verilog(hw32.network, module_name="q32_a8_tile")
+        self.assertEqual(rtl32.zero_float_audit["status"], "PASS")
+        vdna32 = lower_q16_to_vdna_tiled(hw32.network, ecc_rs32_28=True)
+        self.assertGreater(len(vdna32.tiles), 0)
+        try:
+            import vdna_ref  # type: ignore[import-not-found]
+        except ImportError:
+            vdna_ref = None
+        if vdna_ref is not None:
+            for q in (0, 15, 31):
+                st_vec = [Q16_SCALE if i == q else 0 for i in range(32)]
+                for a_i in (0, 7):
+                    act_vec = [Q16_SCALE if i == a_i else 0 for i in range(8)]
+                    inp = tuple(st_vec + act_vec)
+                    self.assertEqual(
+                        execute_tiled_vdna_artifact(vdna32, inp, vdna_ref.execute_strand),
+                        hw32.network.run_q16(inp),
+                    )
+
 
 if __name__ == "__main__":
     unittest.main()

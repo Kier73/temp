@@ -80,6 +80,36 @@ class QuotientAutomaton:
     transitions: tuple[tuple[int, ...], ...]
     initial_state: int = 0
 
+    def __post_init__(self) -> None:
+        if not self.actions or len(set(self.actions)) != len(self.actions):
+            raise HandwriteAIError("QuotientAutomaton actions must be non-empty and unique")
+        n_states = len(self.observations)
+        n_actions = len(self.actions)
+        if n_states == 0:
+            raise HandwriteAIError("QuotientAutomaton must have at least one state")
+        if len(self.state_prefixes) != n_states or len(self.transitions) != n_states:
+            raise HandwriteAIError("QuotientAutomaton state_prefixes and transitions must match state_count")
+        if type(self.initial_state) is not int or not (0 <= self.initial_state < n_states):
+            raise HandwriteAIError(f"Invalid initial_state {self.initial_state!r} for state_count={n_states}")
+        first_obs = _req_obs_tuple(self.observations[0], "observations[0]")
+        dim = len(first_obs)
+        for q, obs in enumerate(self.observations):
+            checked = _req_obs_tuple(obs, f"observations[{q}]")
+            if len(checked) != dim:
+                raise HandwriteAIError(
+                    f"Inconsistent observation dimension at state {q}: {len(checked)} != {dim}"
+                )
+        for q, row in enumerate(self.transitions):
+            if len(row) != n_actions:
+                raise HandwriteAIError(
+                    f"Transition row {q} length {len(row)} != action_count {n_actions}"
+                )
+            for a_idx, nxt in enumerate(row):
+                if type(nxt) is not int or not (0 <= nxt < n_states):
+                    raise HandwriteAIError(
+                        f"Transition ({q}, {a_idx}) target {nxt!r} out of range [0, {n_states})"
+                    )
+
     @property
     def state_count(self) -> int:
         return len(self.observations)
@@ -167,7 +197,8 @@ class BlackBoxStatefulWorld:
         base_obs = _req_obs_tuple(self._observe_fn(st), "world.observe")
         if self._outcome_tag_fn is None:
             return base_obs
-        tags = tuple(int(self._outcome_tag_fn(st, act)) for act in self._actions)
+        raw_tags = [self._outcome_tag_fn(st, act) for act in self._actions]
+        tags = _req_obs_tuple(raw_tags, "world.outcome_tag")
         return base_obs + tags
 
 
@@ -185,6 +216,7 @@ class ActiveLStarQuotientLearner:
         self.prefixes: list[tuple[str, ...]] = [()]
         self.suffixes: list[tuple[str, ...]] = [()]
         self._cache: dict[tuple[str, ...], tuple[int, ...]] = {}
+        self._obs_dim: int | None = None
         self.refinement_rounds: int = 0
         self.counterexamples_processed: list[tuple[str, ...]] = []
 
@@ -193,12 +225,19 @@ class ActiveLStarQuotientLearner:
         learned prefixes `S` and distinguishing suffixes `E` (monotone zero-forgetting).
         """
         self._cache.clear()
+        self._obs_dim = None
 
     def _query(self, oracle: Callable[[Sequence[str]], tuple[int, ...]], word: tuple[str, ...]) -> tuple[int, ...]:
         cached = self._cache.get(word)
         if cached is not None:
             return cached
         val = _req_obs_tuple(oracle(word), "oracle.query")
+        if self._obs_dim is None:
+            self._obs_dim = len(val)
+        elif len(val) != self._obs_dim:
+            raise HandwriteAIError(
+                f"Inconsistent oracle observation dimension on word {word!r}: {len(val)} != {self._obs_dim}"
+            )
         self._cache[word] = val
         return val
 
