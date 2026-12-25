@@ -313,13 +313,32 @@ class TBOOL2TransitionSource:
         }
 
 
+def _splitmix64(x: int) -> int:
+    z = x & 0xFFFFFFFFFFFFFFFF
+    z = ((z ^ (z >> 30)) * 0xBF58476D1CE4E5B9) & 0xFFFFFFFFFFFFFFFF
+    z = ((z ^ (z >> 27)) * 0x94D049BB133111EB) & 0xFFFFFFFFFFFFFFFF
+    return z ^ (z >> 31)
+
+
+def _arbitrary_width_prng_bits(dimension: int, seed: int, step: int) -> int:
+    """Generate a full `dimension`-bit deterministic mask using chunked SplitMix64 words."""
+    n_words = (dimension + 63) // 64
+    acc = 0
+    for w in range(n_words):
+        word = _splitmix64(seed + (step * 0x9E3779B97F4A7C15) + (w * 0xD1B54A32D192ED03))
+        acc |= word << (64 * w)
+    return acc & ((1 << dimension) - 1)
+
+
 def _default_heldout_states(
     dimension: int,
     max_degree: int,
     observed: Mapping[tuple[int, ...], tuple[int, ...]],
     count: int,
 ) -> list[tuple[int, ...]]:
-    """Deterministically pick unobserved states prioritizing broad high-weight coverage."""
+    """Deterministically pick unobserved states with stratified multi-weight arbitrary-width coverage."""
+    if count <= 0:
+        return []
     chosen: list[tuple[int, ...]] = []
     seen = set(observed.keys())
 
@@ -330,41 +349,74 @@ def _default_heldout_states(
         chosen.append(state)
         return len(chosen) >= count
 
-    # 1. All-ones state (hits every monomial simultaneously)
+    # 1. All-ones state (hits every positive monomial simultaneously)
     if add(tuple(1 for _ in range(dimension))):
         return chosen
 
-    # 2. Weight (dimension - 1) states (every monomial missing at most one variable)
+    # 2. Bounded weight-(max_degree + 1) probes strided across all variables
+    #    (catches negated-literal traps that vanish on weight n and weight n - 1)
+    if max_degree + 1 <= dimension:
+        wt_d1_budget = max(1, count // 4)
+        wt_d1_added = 0
+        w = max_degree + 1
+        # Sliding cyclic windows covering every coordinate evenly
+        for start in range(dimension):
+            if wt_d1_added >= wt_d1_budget:
+                break
+            vec = [0] * dimension
+            for offset in range(w):
+                vec[(start + offset) % dimension] = 1
+            if add(tuple(vec)):
+                return chosen
+            wt_d1_added += 1
+
+    # 3. Bounded weight-(dimension - 1) states strided across coordinates
+    #    (capped so high dimensions never starve medium/low-weight probes)
     if dimension > max_degree + 1:
-        for drop in range(dimension):
+        wt_n1_budget = min(dimension, max(2, count // 4))
+        stride = max(1, dimension // wt_n1_budget)
+        wt_n1_added = 0
+        for idx in range(wt_n1_budget):
+            drop = (idx * stride) % dimension
             vec = tuple(0 if i == drop else 1 for i in range(dimension))
             if add(vec):
                 return chosen
+            wt_n1_added += 1
 
-    # 3. Deterministic Walsh/splitmix-spread states across all coordinates so any sparse
-    #    higher-degree monomial (e.g. x_1 x_4 x_7) is hit with probability 1 - (1 - 2^-k)^m
-    domain_size = 1 << dimension
-    mask = domain_size - 1
-    seed = (0x9E3779B97F4A7C15 ^ (dimension * 0x517CC1B727220A95) ^ (max_degree * 0x94D049BB133111EB))
-    for step in range(1, min(domain_size, count * 16 + 128) + 1):
-        z = (seed + step * 0x9E3779B97F4A7C15) & 0xFFFFFFFFFFFFFFFF
-        z = ((z ^ (z >> 30)) * 0xBF58476D1CE4E5B9) & 0xFFFFFFFFFFFFFFFF
-        z = ((z ^ (z >> 27)) * 0x94D049BB133111EB) & 0xFFFFFFFFFFFFFFFF
-        z = z ^ (z >> 31)
-        idx = z & mask
-        vec = index_to_state(idx, dimension)
+    # 4. Arbitrary-width multi-density SplitMix64 states across ALL `dimension` bits:
+    #    cycles 50% balanced, ~75% high-density (OR of two masks, boosts sparse positive monomial hits),
+    #    and ~25% low-density (AND of two masks, boosts negated-literal trap hits).
+    seed = (
+        0x9E3779B97F4A7C15
+        ^ (dimension * 0x517CC1B727220A95)
+        ^ (max_degree * 0x94D049BB133111EB)
+    ) & 0xFFFFFFFFFFFFFFFF
+    max_steps = min((1 << dimension) if dimension <= 20 else 1_000_000, count * 24 + 192)
+    for step in range(1, max_steps + 1):
+        mode = step % 3
+        m1 = _arbitrary_width_prng_bits(dimension, seed, step * 2 - 1)
+        if mode == 1:
+            idx_mask = m1
+        elif mode == 2:
+            m2 = _arbitrary_width_prng_bits(dimension, seed ^ 0xA0761D6478BD642F, step * 2)
+            idx_mask = m1 | m2
+        else:
+            m2 = _arbitrary_width_prng_bits(dimension, seed ^ 0xE7037ED1A0B428DB, step * 2)
+            idx_mask = m1 & m2
+        vec = index_to_state(idx_mask, dimension)
         if sum(vec) > max_degree and add(vec):
             return chosen
 
-    # 4. Exact weight (max_degree + 1) fallback and sequential fallback for tiny domains
+    # 5. Exact weight (max_degree + 1) and sequential fallback for small domains
     if max_degree + 1 <= dimension:
         for subset in itertools.combinations(range(dimension), max_degree + 1):
             vec = tuple(1 if i in subset else 0 for i in range(dimension))
             if add(vec):
                 return chosen
-    for idx in range(domain_size):
-        if add(index_to_state(idx, dimension)):
-            return chosen
+    if dimension <= 20:
+        for idx in range(1 << dimension):
+            if add(index_to_state(idx, dimension)):
+                return chosen
     return chosen
 
 
@@ -382,10 +434,14 @@ def synthesize_boolean_anf_source_adaptive(
     only the M(n, d) exact rank-completing basis states plus independent
     held-out challenge states through FileVisor's bounded range interface.
     """
-    if not degree_ladder:
-        raise ANFSynthesisError("degree_ladder must be non-empty")
+    if not degree_ladder or not all(type(d) is int for d in degree_ladder):
+        raise ANFSynthesisError("degree_ladder must be a non-empty sequence of integers")
     if type(heldout_challenges) is not int or heldout_challenges < 1:
         raise ANFSynthesisError("heldout_challenges must be a positive integer")
+    if max_training_observations is not None and (
+        type(max_training_observations) is not int or max_training_observations < 1
+    ):
+        raise ANFSynthesisError("max_training_observations must be a positive integer")
 
     source = TBOOL2TransitionSource(remote, locator)
     dimension = source.dimension
@@ -465,45 +521,51 @@ def synthesize_boolean_anf_source_adaptive(
                 if pred != obs_out:
                     raise ANFSynthesisError("internal ANF back-substitution verification failed")
 
-            target_challenges = min(heldout_challenges, (1 << dimension) - len(observations))
-            challenge_states = _default_heldout_states(dimension, degree, observations, target_challenges)
-            if not challenge_states:
-                outcome = "no_unobserved_heldout_states"
+            remaining_unobserved = (1 << dimension) - len(observations)
+            if remaining_unobserved == 0:
+                outcome = "identified_exhaustively"
+                heldout_receipts = []
+                selected = (degree, anf_monomials, expressions, stage_index)
             else:
-                stage_refuted = False
-                for c_state in challenge_states:
-                    receipt = source.observe(c_state)
-                    actual = tuple(receipt["output"])
-                    predicted = tuple(
-                        evaluate_boolean_expression(expr, c_state, max_depth=64)
-                        for expr in expressions
-                    )
-                    receipt["predicted_output"] = list(predicted)
-                    receipt["matches_model"] = actual == predicted
-                    receipt["challenge_stage"] = stage_index
-                    observations[c_state] = actual
-                    if actual == predicted:
-                        stage_challenges.append(receipt)
-                        continue
-                    counterexample = {
-                        "state": list(c_state),
-                        "predicted_output": list(predicted),
-                        "observed_output": list(actual),
-                        "source_ref_fingerprint": receipt["range"]["source_ref_fingerprint"],
-                    }
-                    for prior in stage_challenges:
-                        prior["challenge_promoted_to_training"] = True
-                        training_receipts.append(prior)
-                    stage_challenges.clear()
-                    receipt["challenge_promoted_to_training"] = True
-                    training_receipts.append(receipt)
-                    outcome = "refuted_by_heldout_counterexample"
-                    stage_refuted = True
-                    break
-                if not stage_refuted:
-                    outcome = "identified_and_heldout_passed"
-                    heldout_receipts = stage_challenges
-                    selected = (degree, anf_monomials, expressions, stage_index)
+                target_challenges = min(heldout_challenges, remaining_unobserved)
+                challenge_states = _default_heldout_states(dimension, degree, observations, target_challenges)
+                if not challenge_states:
+                    outcome = "no_unobserved_heldout_states"
+                else:
+                    stage_refuted = False
+                    for c_state in challenge_states:
+                        receipt = source.observe(c_state)
+                        actual = tuple(receipt["output"])
+                        predicted = tuple(
+                            evaluate_boolean_expression(expr, c_state, max_depth=64)
+                            for expr in expressions
+                        )
+                        receipt["predicted_output"] = list(predicted)
+                        receipt["matches_model"] = actual == predicted
+                        receipt["challenge_stage"] = stage_index
+                        observations[c_state] = actual
+                        if actual == predicted:
+                            stage_challenges.append(receipt)
+                            continue
+                        counterexample = {
+                            "state": list(c_state),
+                            "predicted_output": list(predicted),
+                            "observed_output": list(actual),
+                            "source_ref_fingerprint": receipt["range"]["source_ref_fingerprint"],
+                        }
+                        for prior in stage_challenges:
+                            prior["challenge_promoted_to_training"] = True
+                            training_receipts.append(prior)
+                        stage_challenges.clear()
+                        receipt["challenge_promoted_to_training"] = True
+                        training_receipts.append(receipt)
+                        outcome = "refuted_by_heldout_counterexample"
+                        stage_refuted = True
+                        break
+                    if not stage_refuted:
+                        outcome = "identified_and_heldout_passed"
+                        heldout_receipts = stage_challenges
+                        selected = (degree, anf_monomials, expressions, stage_index)
 
         ladder_receipts.append({
             "stage": stage_index,

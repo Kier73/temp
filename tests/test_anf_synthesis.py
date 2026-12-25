@@ -192,6 +192,92 @@ class ANFSynthesisTests(unittest.TestCase):
         with self.assertRaises(NoConsistentANFModelError):
             solver.add_observation((1, 1, 0), (1, 0, 0))
 
+    def test_full_degree_and_one_bit_exhaustive_synthesis_succeed(self):
+        # 1-bit inversion (degree 1 == dimension 1 => exhaustive 2/2 states)
+        p1 = encode_tbool2(1, lambda s: (1 - s[0],))
+        r1 = _MemoryRangeSource(p1, "https://example.invalid/inv1.tbool2")
+        env1 = synthesize_boolean_anf_source_adaptive(r1, r1.locator, degree_ladder=(0, 1))
+        self.assertEqual(env1["search"]["max_degree"], 1)
+        self.assertTrue(env1["verification"]["all_domain_states_observed"])
+        self.assertEqual(env1["verification"]["heldout_count"], 0)
+        self.assertEqual(env1["search"]["degree_ladder"][-1]["outcome"], "identified_exhaustively")
+        for x in ((0,), (1,)):
+            self.assertEqual(evaluate_boolean_expression(env1["model"]["expressions"][0], x), 1 - x[0])
+
+        # 3-bit full-degree cubic (degree 3 == dimension 3 => exhaustive 8/8 states)
+        fn3 = lambda s: (s[0] & s[1] & s[2], s[1], s[2])
+        p3 = encode_tbool2(3, fn3)
+        r3 = _MemoryRangeSource(p3, "https://example.invalid/cubic3.tbool2")
+        env3 = synthesize_boolean_anf_source_adaptive(r3, r3.locator, degree_ladder=(1, 2, 3))
+        self.assertEqual(env3["search"]["max_degree"], 3)
+        self.assertTrue(env3["verification"]["all_domain_states_observed"])
+        self.assertEqual(env3["search"]["degree_ladder"][-1]["outcome"], "identified_exhaustively")
+        for idx in range(8):
+            st = tuple((idx >> (2 - i)) & 1 for i in range(3))
+            pred = tuple(evaluate_boolean_expression(e, st) for e in env3["model"]["expressions"])
+            self.assertEqual(pred, fn3(st))
+
+    def test_stratified_heldout_catches_32bit_high_weight_trap_and_covers_80bit_upper_bits(self):
+        from tempsynth.anf_synthesis import (
+            TBOOL2_MAGIC, _default_heldout_states, row_bytes_for_dimension,
+        )
+
+        class _VirtualTBOOL2:
+            def __init__(self, dim: int, fn):
+                self.dim = dim
+                self.fn = fn
+                self.row_bytes = row_bytes_for_dimension(dim)
+                self.size = TBOOL2_HEADER_BYTES + (1 << dim) * self.row_bytes
+                self.header = (
+                    TBOOL2_MAGIC
+                    + dim.to_bytes(2, "little")
+                    + self.row_bytes.to_bytes(2, "little")
+                )
+                self.rev = "sha256:" + hashlib.sha256(self.header).hexdigest()
+
+            def describe(self) -> _Descriptor:
+                return _Descriptor(
+                    locator=f"https://example.invalid/virtual-{self.dim}.tbool2",
+                    revision_id=self.rev,
+                    revision_strength="strong",
+                    size=self.size,
+                )
+
+            def read_range(self, start: int, length: int) -> _RangeObservation:
+                if start == 0 and length == TBOOL2_HEADER_BYTES:
+                    chunk = self.header
+                else:
+                    row_idx = (start - TBOOL2_HEADER_BYTES) // self.row_bytes
+                    st = tuple((row_idx >> (self.dim - 1 - i)) & 1 for i in range(self.dim))
+                    mask = sum(b << i for i, b in enumerate(self.fn(st)))
+                    chunk = mask.to_bytes(self.row_bytes, "little")
+                return _RangeObservation(
+                    start=start, end=start + length - 1, total_length=self.size,
+                    data=chunk, revision_id=self.rev,
+                    content_digest=hashlib.sha256(chunk).hexdigest(),
+                )
+
+        # Trap vanishes identically on all weight-32 and weight-31 states!
+        def fn32_trap(s: tuple[int, ...]) -> tuple[int, ...]:
+            trap = (1 ^ s[30]) & (1 ^ s[31]) & s[0] & s[1]
+            return (s[0] ^ trap,) + s[1:]
+
+        v32 = _VirtualTBOOL2(32, fn32_trap)
+        with self.assertRaises(ANFSynthesisError):
+            synthesize_boolean_anf_source_adaptive(
+                v32, v32.describe().locator, degree_ladder=(1, 2), heldout_challenges=32,
+            )
+
+        # 80-bit held-out states must actively vary bits 0..15 (beyond 64-bit SplitMix width)
+        ch80 = _default_heldout_states(80, 1, {}, 64)
+        self.assertEqual(len(ch80), 64)
+        # Exclude the single all-ones state and weight-79 states; verify upper 16 bits have both 0s and 1s
+        non_high = [st for st in ch80 if sum(st) < 79]
+        self.assertGreaterEqual(len(non_high), 32)
+        upper_ones = sum(sum(st[:16]) for st in non_high)
+        self.assertGreater(upper_ones, 0)
+        self.assertLess(upper_ones, len(non_high) * 16)
+
 
 if __name__ == "__main__":
     unittest.main()
