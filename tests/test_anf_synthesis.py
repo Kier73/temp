@@ -1,18 +1,17 @@
 """Tests for arbitrary-width exact GF(2) ANF active synthesis over TBOOL2 sources."""
 from __future__ import annotations
 
-from dataclasses import dataclass
 import hashlib
 import unittest
+from dataclasses import dataclass
 
 from tempsynth.anf_synthesis import (
+    SCHEMA_V2,
+    TBOOL2_HEADER_BYTES,
     ANFSynthesisError,
     GF2IncrementalANFSolver,
     NoConsistentANFModelError,
-    SCHEMA_V2,
-    TBOOL2_HEADER_BYTES,
     encode_tbool2,
-    monomial_basis,
     synthesize_boolean_anf_source_adaptive,
 )
 from tempsynth.boolean_synthesis import evaluate_boolean_expression
@@ -219,7 +218,9 @@ class ANFSynthesisTests(unittest.TestCase):
 
     def test_stratified_heldout_catches_32bit_high_weight_trap_and_covers_80bit_upper_bits(self):
         from tempsynth.anf_synthesis import (
-            TBOOL2_MAGIC, _default_heldout_states, row_bytes_for_dimension,
+            TBOOL2_MAGIC,
+            _default_heldout_states,
+            row_bytes_for_dimension,
         )
 
         class _VirtualTBOOL2:

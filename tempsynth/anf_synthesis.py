@@ -21,7 +21,8 @@ from __future__ import annotations
 
 import itertools
 import math
-from typing import Any, Callable, Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from typing import Any
 
 from .boolean_synthesis import evaluate_boolean_expression
 from .external import (
@@ -357,31 +358,25 @@ def _default_heldout_states(
     #    (catches negated-literal traps that vanish on weight n and weight n - 1)
     if max_degree + 1 <= dimension:
         wt_d1_budget = max(1, count // 4)
-        wt_d1_added = 0
         w = max_degree + 1
         # Sliding cyclic windows covering every coordinate evenly
-        for start in range(dimension):
-            if wt_d1_added >= wt_d1_budget:
-                break
+        for start in range(min(dimension, wt_d1_budget)):
             vec = [0] * dimension
             for offset in range(w):
                 vec[(start + offset) % dimension] = 1
             if add(tuple(vec)):
                 return chosen
-            wt_d1_added += 1
 
     # 3. Bounded weight-(dimension - 1) states strided across coordinates
     #    (capped so high dimensions never starve medium/low-weight probes)
     if dimension > max_degree + 1:
         wt_n1_budget = min(dimension, max(2, count // 4))
         stride = max(1, dimension // wt_n1_budget)
-        wt_n1_added = 0
         for idx in range(wt_n1_budget):
             drop = (idx * stride) % dimension
             vec = tuple(0 if i == drop else 1 for i in range(dimension))
             if add(vec):
                 return chosen
-            wt_n1_added += 1
 
     # 4. Arbitrary-width multi-density SplitMix64 states across ALL `dimension` bits:
     #    cycles 50% balanced, ~75% high-density (OR of two masks, boosts sparse positive monomial hits),
@@ -682,13 +677,13 @@ def synthesize_boolean_anf_source_adaptive(
 
 
 __all__ = [
+    "SCHEMA_V2",
+    "TBOOL2_HEADER_BYTES",
+    "TBOOL2_MAGIC",
     "ANFSynthesisError",
     "GF2IncrementalANFSolver",
     "NoConsistentANFModelError",
-    "SCHEMA_V2",
     "TBOOL2TransitionSource",
-    "TBOOL2_HEADER_BYTES",
-    "TBOOL2_MAGIC",
     "anf_terms_to_ast",
     "ast_node_count",
     "encode_tbool2",
