@@ -2,15 +2,18 @@ import unittest
 from dataclasses import replace
 
 from tempsynth import (
-    EvaluatorRegistry, EmulationGenomeBridgeError, ModelGraph,
-    emulation_genome_component, register_emulation_genome_evaluator,
+    EmulationGenomeBridgeError,
+    EvaluatorRegistry,
+    ModelGraph,
+    emulation_genome_component,
+    register_emulation_genome_evaluator,
 )
 
 try:
     from intelligent_emulation.genome import EmulationGenome, compile_genome
-    from intelligent_emulation.kernel import run_program
+    from intelligent_emulation.kernel import EmulationFault, run_program
 except ImportError:
-    EmulationGenome = compile_genome = run_program = None
+    EmulationFault = EmulationGenome = compile_genome = run_program = None
 
 
 def counter_genome():
@@ -122,7 +125,7 @@ class IntelligentEmulationGenomeBridgeTests(unittest.TestCase):
 
     def test_rejects_program_larger_than_component_budget(self):
         graph = self.build_graph(max_steps=1)
-        with self.assertRaises(Exception):
+        with self.assertRaises(EmulationGenomeBridgeError):
             graph.execute(
                 {"emulator": {"program": [
                     {"operation_id": "add", "inputs": {"amount": 1}},
@@ -133,7 +136,7 @@ class IntelligentEmulationGenomeBridgeTests(unittest.TestCase):
 
     def test_rejects_malformed_program_step(self):
         graph = self.build_graph()
-        with self.assertRaises(Exception):
+        with self.assertRaises(EmulationGenomeBridgeError):
             graph.execute(
                 {"emulator": {"program": [{"operation_id": "add"}]}},
                 make_registry(),
@@ -143,7 +146,7 @@ class IntelligentEmulationGenomeBridgeTests(unittest.TestCase):
         document = counter_genome()
         document["operations"][0]["steps"][0]["op"] = "execute_python"
         graph = self.build_graph(genome=document)
-        with self.assertRaises(Exception):
+        with self.assertRaises(EmulationFault):
             graph.execute(
                 {"emulator": {"program": []}},
                 make_registry(),
@@ -164,13 +167,18 @@ class IntelligentEmulationGenomeBridgeTests(unittest.TestCase):
             )
 
     def test_tbool2_10bit_anf_envelope_compiles_into_ie_genome_end_to_end(self):
-        from dataclasses import dataclass
         import hashlib
+        from dataclasses import dataclass
+
         from intelligent_emulation.boolean_model_adapter import (
             boolean_evidence_to_genome,
             validate_boolean_evidence,
         )
-        from tempsynth.anf_synthesis import encode_tbool2, synthesize_boolean_anf_source_adaptive
+
+        from tempsynth.anf_synthesis import (
+            encode_tbool2,
+            synthesize_boolean_anf_source_adaptive,
+        )
 
         def _nl10(s):
             fb = s[9] ^ s[6] ^ (s[0] & s[3]) ^ (s[2] & s[7]) ^ 1

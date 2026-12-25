@@ -11,3 +11,6 @@ dependencies = []
 
 [tool.setuptools]
 packages = ["tempsynth"]
+
+[tool.ruff]
+src = ["."]
