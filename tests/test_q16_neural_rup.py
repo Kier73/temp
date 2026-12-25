@@ -93,6 +93,12 @@ class TestQ16NeuralRUP(unittest.TestCase):
         self.assertTrue(res["derived_empty"])
         self.assertEqual(res["steps_verified"], 3)
 
+        # Valid RUP proof containing an intermediate tautological lemma [1, -1] MUST succeed
+        res_taut = verifier.verify_rup_proof([[1, -1], [-1], [-2], []])
+        self.assertTrue(res_taut["verified"])
+        self.assertTrue(res_taut["derived_empty"])
+        self.assertEqual(res_taut["steps_verified"], 4)
+
         # Forged shortcut proof (skipping straight to empty clause) rejected
         forged = verifier.verify_rup_proof([[]])
         self.assertFalse(forged["verified"])
@@ -213,6 +219,17 @@ class TestQ16NeuralRUP(unittest.TestCase):
         res = verify_prompt_encoded_drat(prompt, allow_rat=False)
         self.assertTrue(res["verified"])
         assert_zero_float_json(canonical_zero_float_json(res))
+
+        # Multi-clause single-line DIMACS CNF + multi-step proof line MUST parse all clauses
+        compact_prompt = "p cnf 2 4\n1 2 0 -1 2 0 1 -2 0 -1 -2 0\nPROOF:\na 2 0 a 0\n"
+        res_compact = verify_prompt_encoded_drat(compact_prompt, allow_rat=False)
+        self.assertEqual(res_compact["clause_count"], 4)
+        self.assertEqual(res_compact["proof_step_count"], 2)
+        self.assertTrue(res_compact["verified"])
+
+        # Invalid deletion literal in verify_drat_proof MUST fail closed
+        with self.assertRaises(Q16Error):
+            net.verify_drat_proof(cnf, [("d", [0])])
 
     def test_bipolar_kronecker_gate_exact(self) -> None:
         s = Q16_SCALE

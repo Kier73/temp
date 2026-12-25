@@ -76,6 +76,16 @@ def idx_to_lit(idx: int) -> int:
     return v if (idx & 1) == 0 else -v
 
 
+def is_tautological_clause(clause: Sequence[int]) -> bool:
+    """Return True iff `clause` contains both `lit` and `-lit` for some literal."""
+    seen: set[int] = set()
+    for lit in clause:
+        if (-lit) in seen:
+            return True
+        seen.add(lit)
+    return False
+
+
 def normalize_clause(
     clause: Sequence[int],
     max_vars: int,
@@ -397,7 +407,10 @@ class Q16NeuralRUPVerifier:
                     "total_network_passes": total_passes,
                     "verified": True,
                 }
-            working.append_clause(clause)
+            # A verified tautological RUP lemma adds zero semantic constraints to F;
+            # skip appending it so strict non-tautological Tier 1 compilation stays sound.
+            if not (self.reject_tautologies and is_tautological_clause(clause)):
+                working.append_clause(clause)
         return {
             "contains_float": False,
             "derived_empty": derived_empty,
@@ -678,6 +691,8 @@ class HardenedUniversalQ16Transformer:
         ]
         for idx, (op, cl) in enumerate(steps):
             if op == "d":
+                for lit in cl:
+                    lit_to_idx(lit, max_vars=self.N)
                 key = frozenset(cl)
                 for i, (k, _) in enumerate(active):
                     if k == key:
@@ -740,29 +755,38 @@ def parse_prompt_cnf_drat(prompt_text: str) -> tuple[int, list[list[int]], list[
             continue
         tokens = line.split()
         if section == "proof":
-            if tokens[0] in ("a", "d"):
-                op = tokens[0]
-                lit_toks = tokens[1:]
-            else:
-                op = "a"
-                lit_toks = tokens
-            lits: list[int] = []
-            for tok in lit_toks:
-                val = int(tok)
-                if val == 0:
+            idx_tok = 0
+            while idx_tok < len(tokens):
+                if tokens[idx_tok] in ("a", "d"):
+                    op = tokens[idx_tok]
+                    idx_tok += 1
+                else:
+                    op = "a"
+                lits: list[int] = []
+                saw_zero = False
+                while idx_tok < len(tokens):
+                    val = int(tokens[idx_tok])
+                    idx_tok += 1
+                    if val == 0:
+                        saw_zero = True
+                        break
+                    max_var_seen = max(max_var_seen, abs(val))
+                    lits.append(val)
+                steps.append((op, lits))
+                if not saw_zero:
                     break
-                max_var_seen = max(max_var_seen, abs(val))
-                lits.append(val)
-            steps.append((op, lits))
         else:
             lits = []
             for tok in tokens:
                 val = int(tok)
                 if val == 0:
-                    break
-                max_var_seen = max(max_var_seen, abs(val))
-                lits.append(val)
-            cnf.append(lits)
+                    cnf.append(lits)
+                    lits = []
+                else:
+                    max_var_seen = max(max_var_seen, abs(val))
+                    lits.append(val)
+            if lits:
+                cnf.append(lits)
 
     n_vars = max(n_vars_hdr, max_var_seen, 1)
     return n_vars, cnf, steps
