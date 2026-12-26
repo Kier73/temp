@@ -566,3 +566,19 @@ The hourly job currently retrains from the latest snapshot. It does not yet pres
 4. Train a small Q16 neural sequence/prediction component on the same declared corpus contract, preserving the byte n-gram as a baseline.
 5. Add durable checkpoint/replay lineage through E-CPU and model artifact retention through a versioned registry.
 6. Extend TEMP's synthesis/evaluation loop to compare neural, statistical, symbolic and hybrid model compositions under the same data, compute and held-out budgets.
+
+
+### Multimodal observer Actions validation
+
+Virtual Layer Observer now has a reproducible CPU-only Actions workflow. Its first pull-request run, [#51987665833](https://github.com/Kier73/Virtual-Layer-Observer/actions/runs/51987665833), passed the native toolchain, exact-integer audio/video observer, receipt checks and artifact publication.
+
+The run independently reproduced:
+- Audio transition detection at sample 129, matching ground truth, with zero detection lag and zero C11 parity drift.
+- Video transition detection at frame 25, matching ground truth, with zero detection lag and zero C11 parity drift.
+- Sheaf-H1 resolution for both modalities.
+- A zero-floating-point audit with zero AST violations and zero native floating-point compute operations.
+- Sparse video probing of 576 bytes while verifying all 147,456 RGB24 bytes (3,906 ppm probe fraction).
+
+The retained artifact [frontier-multimodal-51987665833-1](https://github.com/Kier73/Virtual-Layer-Observer/actions/runs/51987665833/artifacts/17926917820) contains the receipt, generated WAV and RGB24 streams, CRN capsules and C/Verilog twins.
+
+This is a verified synthetic audio/video observation source, not general speech or arbitrary-video understanding. It is now ready to be adapted into the shared typed modality-packet contract. The next VLO experiment should parameterize the generators and produce disjoint mode/transition suites for cross-modal transfer.
