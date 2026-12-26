@@ -1,0 +1,340 @@
+# Autonomous Multimodal Model Programme — capability census and CPU-first plan v0.1
+
+**Date:** 2026-12-26  
+**Primary integration workspace:** `Kier73/temp`  
+**Repository scope:** 23 actively developed/interacting Virtual Layer repositories  
+**Status:** initial source-level census; implementation claims are deliberately bounded by inspected files and workflow evidence.
+
+## 1. Objective
+
+Build an autonomous multimodal language-and-action system through the composition of the connected repositories. The target is not merely a language model with image/audio inputs. It is a system that can acquire external observations, preserve provenance, form multimodal representations, learn predictive parameters and structural abstractions, operate tools under independent authority, retain experience, and improve its own models through reproducible experiments.
+
+GitHub Actions is the orchestration and evidence plane. It is not assumed to be a persistent training host. Training may run on CPU, GPU, or other qualified execution backends; every run must bind its exact source, data, model, optimizer, RNG and checkpoint state.
+
+The user has explicitly authorized ambitious CPU-first experimentation and algorithmic substitution where accelerators are unavailable. This programme therefore treats compute reduction and alternative algorithms as first-class research objectives, not merely fallback settings.
+
+## 2. Scope: the 23-repository working set
+
+The read-only TEMP evidence coordinator previously monitored eight repositories. This branch expands its target configuration to the following 23-repository set:
+
+1. The-Virtual-Layer
+2. E-CPU
+3. R-CPU
+4. VL-K
+5. VL-I
+6. VL-64
+7. Virtual-Ground-Interpreter
+8. vDNA-Lang
+9. VLD-Genomic-Algebra
+10. Virtual-Layer-Observer
+11. V.I.P
+12. FileVisor
+13. Structural-Vision
+14. Algosolve
+15. I_Star
+16. S.A.V.C.E
+17. In-Formation-Space
+18. Navigable-Compute
+19. Virtual-Layer-Dynamics
+20. P-NP
+21. VL-Math
+22. temp
+23. Intelligent-Emulation
+
+This is a focus set, not a claim that other accessible repositories are irrelevant. Any new dependency discovered in the 23-repository audit should be recorded with exact source revision and an explicit reason for inclusion.
+
+## 3. Evidence already found
+
+### 3.1 TEMP: model construction, acquisition and synthesis
+
+The current TEMP README and source establish a substantial dependency-light model-construction environment:
+
+- Dense and sparse model graphs, deterministic forward execution and canonical parameter/model fingerprints.
+- Byte-context prediction, relational inference, compositional model DAGs and a Structural Vision observation tokenizer.
+- External-first interpretation, source-bound receipts, bounded interpreter composition and active observation selection.
+- FileVisor range acquisition, source revision checks and a live one-read experiment.
+- Polynomial active acquisition, withheld-transition checks and an Intelligent Emulation Genome interoperability bridge.
+- Resumable graph checkpoints and an E-CPU DAG checkpoint interchange adapter.
+- A synthesis laboratory with Architect, Builder, Adversary, Verifier, Evaluator and Curator roles.
+- Counterexample-guided structural evolution, finite observer refinement and bounded configuration search.
+
+The TEMP synthesis laboratory explicitly does **not** currently train neural parameters, perform gradient descent, execute candidate-supplied Python, or establish generalization beyond declared cases. It is a strong model-structure search and verification substrate, not yet the neural trainer.
+
+The repository also now has a read-only GitHub Actions evidence coordinator. Commit `120f72bd62edb34801f0d7c036c2a943340d34a6` expanded it to enumerate every workflow definition before querying each workflow's latest completed run. The collector records source revisions, workflow/run/job evidence, dependency freshness and anomalies. Its latest observed run #4 succeeded for the prior eight-repository configuration; its snapshot artifact was retained. The coordinator does not dispatch workflows or mutate source repositories.
+
+**Immediate consequence:** extend and reuse this collector for the 23-repository working set; do not build a competing Actions inventory collector.
+
+### 3.2 E-CPU: a narrow but genuine trainable model and model-operation substrate
+
+Inspected files include:
+
+- `examples/model_ground_os.py`
+- `docs/MODEL_OPERATED_GROUND_OS.md`
+- `docs/VLI_NEURAL_MODEL_RUNTIME_CONTINUITY.md`
+- `docs/AI_COMPUTATIONAL_GROUND_ATLAS.md`
+- `mailcpu/ai_ground_atlas.v1.json`
+- `docs/WEIGHT_SPACE_PROGRAMMING.md`
+- `docs/OBSERVER_HOST_MODEL_ORBIT_HFG003.md`
+
+A genuine CPU-only trainable example already exists: an eight-feature logistic policy, trained by explicit stochastic gradient updates using labels produced by E-CPU's law certifier. It trains on 24 reproducible mathematical streams, emits a content-addressed checkpoint, and runs held-out unforced operating requests. The model is advisory; receiver-owned E-CPU admission and verification remain authoritative. This is real parameter learning, but it is a small workload policy—not a language model or general neural interpreter.
+
+E-CPU also hosts the original VL-I COORD-002 finite neural model, including generated ReLU weights, finite-domain verification, forward evaluation and causal conversation checkpoint reconstruction. Its own documentation explicitly distinguishes this from a pretrained LLM decoder.
+
+HFG-003 contains source-level model-layer handoff code and local tests. Its documentation explicitly leaves native E-CPU execution, pretrained tensor acquisition and two independent GitHub observer-job realizations as gates. It must not be reported as verified federated pretrained-model inference until those gates pass.
+
+The AI Computational Ground Atlas contains 108 typed descriptions across eight stages. The learning stage contains 17 entries:
+- 1 mainline-scoped entry: scalar law navigation for learning-rate/phase scheduling, not an end-to-end AI training scheduler.
+- 16 candidate entries: objective, autodiff, gradient, optimizer, RNG, distributed gradients, checkpoint continuity, adapters, preference learning, distillation, evaluation, federated updates, contrastive learning, regularization, activation rematerialization and architecture search.
+
+The atlas is explicit that these are candidate mappings, not admitted executable AI Grounds. This gives us a precise learning-workflow backlog.
+
+### 3.3 Structural Vision: modality-neutral observation and predictive structure
+
+The inspected README describes adapters for raw bytes, text, HTML, tables, JSON and images, all translated into source-linked observation units and relationships. Its current image path uses multi-scale grayscale patch statistics and requires Pillow. Its reference latent projector uses deterministic feature hashing and relational aggregation; prediction residuals and uncertainty drive active attention.
+
+This is a valuable multimodal *observation and structural tokenization* substrate. It is not yet a learned deep visual encoder. That distinction should be preserved in every evaluation.
+
+### 3.4 Virtual-Layer-Dynamics: compute substitution and qualified model realization
+
+The inspected README and source map identify:
+
+- A zero-mandatory-dependency Python core and optional Rust native C-ABI kernels.
+- Exact rational, modular and Signal8 backends.
+- StructuralLinearOperator sufficient-statistic contraction for declared structured matrices.
+- Low-rank plus sparse operator decompositions.
+- Affine and GF(2) recurrence jumps using logarithmic composition.
+- Sparse active-expert MoE routing and bounded Safetensors range observation.
+- FP8/BF16/FP4-related codecs and model-layer realization experiments.
+- Proof-producing graph rewriting, resource-aware routing and independent audits.
+
+These methods can reduce work when their structural assumptions hold. They do not automatically replace arbitrary dense attention, softmax, backpropagation or a general Transformer. Each substitution requires a declared domain, equivalence or error bound, and independent measurement.
+
+### 3.5 In-Formation-Space: neural formation and distributed model operations
+
+Inspected repository descriptions identify:
+- Semantic Neural Compilation (SNC): constructive piecewise-affine-to-ReLU compilation.
+- Procedural Neural Formation (PNF): dyadic Net2Wider neural block morphisms.
+- Hugging Face bounded Safetensors range reading.
+- Neural Graph IR and model-native operations.
+- Separate-runner model-operation experiments with evidence reconstruction.
+
+These are useful for model formation, representation transfer and distributed operation. Their scope must remain distinct from generic data-driven parameter training unless a particular training run demonstrates otherwise.
+
+### 3.6 Current CI evidence
+
+The latest inspected TEMP Actions evidence for commit `120f72bd...` shows:
+- The standard TEMP test/demonstration job completed successfully.
+- The read-only repository evidence coordination workflow completed successfully.
+- The evidence artifact was uploaded and retained.
+
+The existing Intelligent Emulation organism and In-Formation-Space exchange workflows were also previously inspected with successful scheduled runs. These are positive infrastructure signals, not proof of multimodal learning.
+
+## 4. Current gap statement
+
+The ecosystem already has strong pieces for:
+- deterministic model construction;
+- finite-domain exact learning and synthesis;
+- source-grounded observation;
+- structural prediction and active acquisition;
+- neural weight formation from known laws;
+- model execution, handoff and recovery;
+- architecture search and independent verification;
+- compute reduction for structured operators.
+
+The central missing integration is a reproducible, persistent training pipeline that connects real trainable parameters, multimodal datasets, optimizer state, structural memory, independent evaluation and accepted model revisions.
+
+The most important technical gap is not simply "no model exists". It is that the training lifecycle is not yet represented as a complete, shared, evidence-bearing state transition across the ecosystem.
+
+## 5. CPU-first compute strategy
+
+CPU-first does not mean trying to emulate a large GPU workload inefficiently. It means selecting or reformulating tasks so that CPUs and the existing algorithmic substrate can learn useful capabilities directly.
+
+Every method is classified as one of:
+
+- **Exact substitution:** same declared observable behavior under explicit assumptions.
+- **Bounded approximation:** measured error or precision loss with an explicit tolerance.
+- **Alternative algorithm:** a different method solving the same declared task; no claim of numerical equivalence.
+- **Research hypothesis:** plausible substitution not yet validated.
+
+### 5.1 Exact and symbolic methods
+
+Use these first when observations expose finite or algebraic structure:
+
+- Boolean/ANF synthesis and bounded grammar search.
+- Finite-state learning, partition refinement and minimal predictive quotients.
+- Polynomial, affine, recurrence and GF(2) law discovery.
+- Counterexample-guided inductive synthesis.
+- E-graph rewrite search with proof obligations.
+- Exact rational/modular arithmetic and finite-domain exhaustive verification.
+- Reversible computation where the transition law supports an inverse or explicit uncompute.
+
+These can replace neural inference for a task only when the task's relevant behavior is captured by the verified law. They should also generate high-quality synthetic supervision for neural students.
+
+### 5.2 CPU numerical methods
+
+Implement a small, inspectable reference trainer before adding a framework dependency:
+
+- Logistic regression and linear models with SGD, mini-batch SGD and deterministic evaluation.
+- Perceptron and margin-based classifiers for linearly separable or nearly separable tasks.
+- Small MLPs with explicit forward, backward and optimizer state.
+- Coordinate descent and block-coordinate updates for sparse or separable objectives.
+- Recursive least squares for online linear adaptation.
+- Low-rank factor updates and sparse-gradient accumulation.
+- Fixed-point/Q-format arithmetic, integer matrix kernels and quantized inference.
+- Blocked matrix operations, cache-aware layouts, vectorized NumPy where installed, and optional Rust kernels.
+
+For every numerical method, preserve a slow, simple reference implementation. Compare optimized implementations against it on deterministic cases and report both error and speed/memory cost.
+
+### 5.3 Structural and procedural alternatives
+
+Investigate:
+- Direct construction of small neural weights from verified finite laws.
+- Piecewise-affine/ReLU compilation from source rules.
+- Procedural widening/deepening with function-preservation certificates.
+- Learned residual correction on top of an exact structural baseline.
+- Distillation from verified algorithmic teachers into compact neural policies.
+- Mixtures of specialized predictors selected by a measured routing policy.
+- Retrieval and exact execution instead of parameterizing facts that can be queried externally.
+
+These are alternative learning paths, not universal replacements for gradient-based learning.
+
+### 5.4 CPU multimodal path
+
+Start with low-cost modality-specific representations:
+- Text: byte/subword streams, variable-order context models, small recurrent/Transformer baselines.
+- Images: multi-scale patches, edges/regions, deterministic descriptors, then small learned projection heads.
+- Audio: framed waveform features, spectral summaries, temporal envelopes and small sequence predictors.
+- Video: sparse frame sampling, change/event tokens and temporal relation models.
+- Cross-modal: paired observation identifiers, contrastive objectives on small embeddings, correspondence prediction and shared structural relations.
+
+Use CPU-friendly minibatches and small datasets initially. Increase scale only when measurements justify it. Preserve raw source links and modality-specific evidence so a shared latent representation never erases provenance.
+
+### 5.5 What CPU cannot magically substitute
+
+Do not claim that exact algebra, sparse routing or low-rank decomposition makes arbitrary dense Transformer training cheap. Softmax attention, large dense matrix products and general backpropagation remain expensive absent special structure or approximation.
+
+The correct approach is to:
+1. identify the expensive operation;
+2. state its exact semantics and required observables;
+3. search for an exact structural law;
+4. if none exists, propose a bounded approximation or alternative task formulation;
+5. compare against the original operation on held-out inputs;
+6. accept the substitution only within its declared scope.
+
+## 6. Shared training contract
+
+The next common interface should represent the entire training state, not just model weights.
+
+A versioned TrainingRun manifest should bind:
+- run ID, repository and exact source commits;
+- dataset source, license/permission basis, revision and content digests;
+- preprocessing, tokenizer and modality adapter versions;
+- train/validation/challenge partition identities and leakage checks;
+- architecture and parameter manifest;
+- objective/loss definition and reduction semantics;
+- optimizer type, hyperparameters and optimizer moments;
+- RNG algorithm and state;
+- batch order, epoch and data cursor;
+- compute backend, precision, device and software environment;
+- parent checkpoint and resulting checkpoint digests;
+- metrics, baseline, ablations and evaluation receipt;
+- resource measurements and termination reason.
+
+A checkpoint is resumable only when all state required for the declared training algorithm is restored. Weights alone are insufficient for exact optimizer continuation.
+
+Use the existing E-CPU execution/recovery authority for committed operations and TEMP's content-addressed artifacts for experiment interchange. Do not introduce a competing durable ledger.
+
+## 7. Proposed development stages
+
+### Stage 1 — complete 23-repository capability census
+- Expand TEMP's coordinator targets from eight to the 23 focus repositories.
+- Collect every workflow definition and latest completed run per workflow.
+- Preserve all anomalies, incomplete inventory warnings and dependency freshness results.
+- Inventory source modules for models, optimizers, datasets, encoders, memory, checkpointing, tests and artifacts.
+- Record exact revisions, paths and evidence class.
+- Produce a machine-readable capability atlas and a human-readable gap report.
+
+### Stage 2 — unified model and training interface
+- Define typed modality observations, structural representations, model artifacts, training state, evaluation receipts and checkpoints.
+- Add adapters without copying sibling implementations.
+- Pin every cross-repository dependency.
+- Validate round trips and source provenance.
+
+### Stage 3 — CPU reference trainer
+- Implement a standard-library reference logistic/linear trainer and a small MLP with explicit gradient calculations.
+- Add deterministic SGD, mini-batching, checkpoint/resume and finite-difference gradient checks.
+- Compare with an optional NumPy/PyTorch backend when installed.
+- Use E-CPU's verified labels and synthetic tasks first.
+- Establish learning curves, held-out performance and resource baselines.
+
+### Stage 4 — CPU algorithm substitution laboratory
+- Benchmark exact symbolic synthesis, finite automata, polynomial/affine discovery, low-rank/sparse operators, fixed-point arithmetic and procedural neural formation.
+- Build a common task suite and compare exactness, approximation error, data efficiency, runtime, memory and model size.
+- Let TEMP search bounded compositions of these operators.
+- Preserve failures as counterexamples.
+
+### Stage 5 — multimodal vertical slice
+- Connect Structural Vision observations to TEMP's model interface.
+- Add image/text paired tasks first, then audio and video temporal tasks.
+- Train small modality heads and shared embeddings on CPU.
+- Evaluate cross-modal retrieval, correspondence and out-of-distribution generalization.
+- Keep modality-specific provenance and uncertainty visible.
+
+### Stage 6 — hybrid structural-neural learning
+- Use verified structural laws as teachers and constraints.
+- Train neural models to predict residuals, select operations, compress representations or generalize beyond finite structural coverage.
+- Compare structural-only, neural-only and hybrid systems.
+- Test whether structural priors reduce data or compute requirements.
+
+### Stage 7 — persistent continual learning
+- Connect model, optimizer, RNG and data-cursor state to E-CPU recovery.
+- Add episodic replay and structural memory with retention policies.
+- Test catastrophic forgetting, replay selection, distribution shift and recovery after worker termination.
+- Use content-addressed checkpoints and append-only experiment evidence.
+
+### Stage 8 — autonomous research and model improvement
+- Extend TEMP's synthesis roles with Researcher, Trainer and Operator.
+- Generate proposals from observed residuals and capability gaps.
+- Enforce budgets, sandbox boundaries and independent verification.
+- Promote only model revisions that beat declared baselines on held-out and challenge tasks.
+- Preserve all failed candidates and their counterexamples.
+
+## 8. Immediate implementation order
+
+1. Merge the 23-repository target expansion only after the TEMP tests pass.
+2. Run the existing read-only coordinator and inspect the resulting 23-repository workflow evidence snapshot.
+3. Use the snapshot to prioritize source-level audits by dependency centrality and active workflow health.
+4. Audit the 17 E-CPU learning-stage Ground descriptions against actual implementations, beginning with objective, autodiff, gradient, optimizer, checkpoint, adapter and evaluation.
+5. Locate the existing SNC/PNF and VL-I neural compiler source and tests; establish exactly what they construct, train, and verify.
+6. Build the smallest CPU reference trainer in TEMP, with E-CPU as an independent teacher/runtime and VLD as the compute-substitution library.
+7. Only then expand to multimodal encoders and cross-modal training.
+
+## 9. Promotion and epistemic policy
+
+A successful workflow is not a successful model. A digest is not proof of correctness. A generated architecture is not a trained architecture. A finite test is not generalization.
+
+Every capability claim must be classified as:
+- observed in source;
+- executed in a recorded run;
+- passed against a declared test suite;
+- independently verified within a stated scope;
+- hypothesized or not yet examined.
+
+A model may propose observations and operations. It may not grant itself authority, change its own oracle, relabel challenge data as training data, or certify its own output.
+
+Model promotion requires an independent verifier and a measurable improvement over an identified baseline. Failed and inconclusive experiments remain in the evidence history.
+
+## 10. First acceptance criteria
+
+The first integrated milestone is not a large model. It is a complete, reproducible, CPU-only learning loop that:
+
+1. obtains source-grounded examples;
+2. trains a parameterized model with an explicit optimizer;
+3. saves weights, optimizer, RNG and data-cursor state;
+4. resumes in a fresh process and reproduces the uninterrupted result within the declared determinism contract;
+5. demonstrates improvement on held-out cases;
+6. is independently evaluated against a separate reference;
+7. records source, data, model and result digests;
+8. can compare a neural learner with at least one exact or structural alternative.
+
+Once this works, the same contract can be extended to image, audio, video and cross-modal tasks. This prevents the programme from mistaking infrastructure sophistication for learned capability while still allowing ambitious architectural experimentation.
