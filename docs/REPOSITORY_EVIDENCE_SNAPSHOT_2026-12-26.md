@@ -1,0 +1,134 @@
+# 23-repository GitHub Actions evidence snapshot — 2026-12-26
+
+**Collector:** TEMP `repository-evidence-coordination.yml`  
+**Run:** [#51982086162](https://github.com/Kier73/temp/actions/runs/51982086162)  
+**Artifact:** [repository-evidence-snapshot-51982086162-1](https://github.com/Kier73/temp/actions/runs/51982086162/artifacts/17925128445)  
+**Artifact SHA-256:** `bc63fef6cbe4459d9bb3cc05ee66fceac21cc2257b69fcc09eeaaf9e0ecbaec2`  
+**Snapshot fingerprint:** `92e839b08bf0db6062860fd09c3d4cc37a9a7aeeb036fad6f0552a819fc02280`
+
+## 1. Collection result
+
+<badge>All 23 target repositories collected</badge>
+
+| Measure | Result |
+|---|---:|
+| Repositories | 23 |
+| Workflow definitions | 533 |
+| Completed-run receipts | 398 |
+| Current receipts | 52 |
+| Stale receipts | 346 |
+| Unknown freshness | 0 |
+| Coverage warnings | 0 |
+| Anomalies | 135 |
+| Collector result | Success |
+
+The collector completed successfully in approximately 6 minutes 22 seconds. The evidence artifact is retained for 90 days. Freshness is measured against the current default-branch revision: a stale receipt means the recorded run did not test the current head, not necessarily that the workflow is broken.
+
+### Anomaly composition
+
+| Anomaly | Count | Interpretation |
+|---|---:|---|
+| No completed run observed | 133 | Workflow definition exists, but the collector found no completed run to receipt |
+| Invalid run evidence | 1 | Run metadata did not satisfy the collector's evidence contract |
+| Zero-job run | 1 | A run record existed without any job evidence |
+
+No repository inventory or coverage warning was emitted. Two repositories—Virtual-Layer-Observer and V.I.P—currently expose no GitHub Actions workflow definitions. Their source experiments remain relevant and can be tested from the TEMP integration workflow or given dedicated CI later.
+
+## 2. Workflow inventory by repository
+
+| Repository | Workflows | Receipts | Current receipts | Failures in latest completed evidence | No-run workflows |
+|---|---:|---:|---:|---:|---:|
+| The-Virtual-Layer | 1 | 1 | 0 | 0 | 0 |
+| E-CPU | 123 | 55 | 5 | 12 | 68 |
+| R-CPU | 2 | 2 | 2 | 0 | 0 |
+| VL-K | 4 | 4 | 3 | 1 | 0 |
+| VL-I | 63 | 51 | 8 | 0 | 12 |
+| VL-64 | 35 | 32 | 13 | 1 | 3 |
+| Virtual-Ground-Interpreter | 3 | 3 | 1 | 0 | 0 |
+| vDNA-Lang | 1 | 1 | 1 | 0 | 0 |
+| VLD-Genomic-Algebra | 1 | 1 | 1 | 0 | 0 |
+| Virtual-Layer-Observer | 0 | 0 | 0 | 0 | 0 |
+| V.I.P | 0 | 0 | 0 | 0 | 0 |
+| FileVisor | 2 | 2 | 1 | 0 | 0 |
+| Structural-Vision | 4 | 4 | 3 | 0 | 0 |
+| Algosolve | 1 | 1 | 1 | 0 | 0 |
+| I_Star | 1 | 1 | 1 | 0 | 0 |
+| S.A.V.C.E | 1 | 1 | 1 | 0 | 0 |
+| In-Formation-Space | 240 | 211 | 0 | 27 | 27 |
+| Navigable-Compute | 8 | 7 | 6 | 0 | 1 |
+| Virtual-Layer-Dynamics | 1 | 1 | 1 | 0 | 0 |
+| P-NP | 30 | 8 | 1 | 1 | 22 |
+| VL-Math | 2 | 2 | 2 | 0 | 0 |
+| temp | 6 | 6 | 1 | 0 | 0 |
+| Intelligent-Emulation | 4 | 4 | 0 | 0 | 0 |
+| **Total** | **533** | **398** | **52** | **42** | **133** |
+
+The table's failure column counts failed latest completed run records, including stale evidence and two current failures. Two IFS run records were not counted as completed-run receipts because they lacked valid job evidence. The totals therefore describe workflow definitions, receipt coverage and run outcomes separately.
+
+## 3. Current failures requiring attention
+
+Only two failed receipts are current against their repository's default-branch head.
+
+### 3.1 E-CPU — `verify`
+
+- Workflow run: [#51869841326](https://github.com/Kier73/E-CPU/actions/runs/51869841326)
+- Commit: `cfe6e035`
+- The focused VM-fleet verification step passed.
+- The broad conformance checks failed with 1,859 findings: 1,251 docstring findings, 532 invariant-registry findings and 76 broken-link findings.
+- The open E-CPU PRs #270 and #272 address narrower runtime/model dependency regressions; neither should be treated as a complete resolution of this broader conformance debt.
+- PR #270's dedicated CPU model-orbit job passed, but the overall PR had other failing checks.
+
+**Model-development implication:** keep the E-CPU execution and recovery interfaces in the integration architecture, but gate any claim of a fully green E-CPU substrate on the broader verification matrix. Do not let documentation/conformance findings obscure the fact that specific model-orbit and runtime paths have independent passing evidence.
+
+### 3.2 VL-64 — generic byte-fabric live Internet step
+
+- Workflow run: [#51669224238](https://github.com/Kier73/VL-64/actions/runs/51669224238)
+- Commit: `0828895b`
+- The general byte contracts, host capability discovery, local JSON, HTML and opaque-binary observations passed.
+- The live pinned GitHub raw-file read returned HTTP 503. The receipt records `HTTP response not accepted: 503`; the failure is an upstream transient response, not a byte-contract mismatch.
+- The failed job was queued for a retry (attempt 2) during this examination.
+- A follow-on PR, [#48](https://github.com/Kier73/VL-64/pull/48), adds three bounded attempts for idempotent HTTPS GETs, capped backoff, retry metadata and tests that permanent 404s are not retried. It preserves host allowlisting, public-address checks, no redirects, byte limits and content-range validation. Its CI is pending at the time of this report.
+
+**Model-development implication:** FileVisor/VL-64 remain valuable external information adapters. Transient acquisition failure must remain distinguishable from source refusal, malformed evidence and model failure.
+
+## 4. Stale failures are not current failures
+
+There are 40 additional failure receipts whose run commits are stale relative to current default-branch heads:
+- E-CPU: 11
+- VL-K: 1
+- In-Formation-Space: 27
+- P-NP: 1
+
+Most of these failures date from November 2026. They should be triaged by dependency relevance and whether the affected capability is still active, not blindly rerun or treated as current regressions.
+
+In-Formation-Space's 240 workflow definitions dominate the historical inventory. It has 186 successful and 27 failed completed-run records, 27 workflows with no completed run, plus one invalid-run and one zero-job anomaly. Its hourly repository-exchange workflow was independently observed succeeding, but the snapshot correctly marks its receipt stale when its tested commit differs from the latest default-branch head.
+
+## 5. Current successful evidence relevant to model construction
+
+The snapshot identifies current successful workflows for:
+- VL-I: eight current model/interpreter/shape workflows, including the original pretrained execution and observed-only generative morphology experiments.
+- VL-64: current model-ground, active-observation, goal-directed navigation, sparse multi-field and temporal/finite-state experiments; the byte-fabric live Internet failure is isolated to one job.
+- E-CPU: current INTERNET-005/006/007 continuity and intention-ingress workflows, alongside the separate broad `verify` failure.
+- Structural-Vision: current Python CI, Lean CI and VL-core native conformance.
+- VLD-Genomic-Algebra, vDNA-Lang, I_Star, S.A.V.C.E, Algosolve, Navigable-Compute, Virtual-Layer-Dynamics and VL-Math: current successful CI or research workflows.
+- FileVisor: current test workflow.
+- R-CPU, VL-K, VGI and P-NP: current successful substrate/research evidence.
+
+The detailed per-workflow run IDs and receipts are in the linked immutable artifact.
+
+## 6. Consequences for the autonomous multimodal programme
+
+1. The 23-repository focus set is now monitored by the existing TEMP coordinator; no second collector is needed.
+2. There are 533 workflow definitions, but only 52 current receipts. The integration must prioritize fresh evidence and relevant capability paths, not workflow count.
+3. The largest workflow clusters are In-Formation-Space (240), E-CPU (123), VL-I (63), VL-64 (35) and P-NP (30). These are likely to dominate cross-repository dependency and evidence maintenance.
+4. Virtual-Layer-Observer and V.I.P have no Actions workflows; TEMP should temporarily provide central test coverage for their deterministic observer and morphogenesis modules.
+5. E-CPU's model-orbit path has positive evidence, but its broader conformance gate remains red.
+6. VL-64's live acquisition failure is a transient 503 and is being addressed with bounded retries.
+7. The coordinator completed within its 10-minute timeout, but at approximately 6m22s. Keep the timeout margin under observation and consider bounded concurrency if workflow inventory grows substantially.
+8. Next implementation should proceed with a source-bound training corpus manifest and a CPU model-training vertical slice, using the pretrained VL-I/VLD-GA paths and VLO/Structural-Vision observation adapters as distinct experts rather than forcing them into one monolithic model.
+
+## 7. Change history
+
+- TEMP PR #54 expanded the coordinator from 8 to 23 repositories, added this programme's initial capability census and a regression test asserting 23 unique targets. It was merged after the TEMP test workflow passed.
+- VLD-Genomic-Algebra PR #1 added deterministic tests for its CPU integer Tier-2 trainer; it was merged after the full VLD CI passed.
+- VL-64 PR #48 is in progress to add bounded retries for transient HTTP failures.
