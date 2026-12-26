@@ -1,3 +1,8 @@
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
 import unittest
 from urllib.parse import urlparse
 
@@ -144,6 +149,26 @@ class ReadOnlyCoordinatorTests(unittest.TestCase):
         )
         self.assertEqual(snapshot["repository_count"], 2)
         self.assertTrue(all(x["anomaly"] for x in snapshot["repositories"]))
+
+    def test_cli_bootstraps_package_import_before_loading_targets(self):
+        script = Path(__file__).resolve().parents[1] / "scripts" / "collect_repository_evidence.py"
+        with tempfile.TemporaryDirectory() as directory:
+            missing_targets = Path(directory) / "missing-targets.json"
+            result = subprocess.run(
+                [
+                    sys.executable, str(script),
+                    "--targets", str(missing_targets),
+                    "--output", str(Path(directory) / "snapshot.json"),
+                ],
+                cwd=directory,
+                env=dict(os.environ),
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("evidence collection failed", result.stderr)
+        self.assertNotIn("ModuleNotFoundError", result.stderr)
 
     def test_invalid_targets_rejected(self):
         with self.assertRaises(CoordinatorError):
