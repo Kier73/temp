@@ -424,9 +424,13 @@ def collect_repository_evidence(
                         run_record["source_urls"]["compare"] = (
                             compare_url if run_sha != target_sha else None
                         )
-                        if change_scope.status == "unknown":
+                        if change_scope.status == "unknown" or not change_scope.complete:
                             record["coverage_warnings"].append({
-                                "kind": "change_scope_unknown",
+                                "kind": (
+                                    "change_scope_unknown"
+                                    if change_scope.status == "unknown"
+                                    else "change_scope_incomplete"
+                                ),
                                 "workflow_id": workflow_id,
                                 "run_id": run_id,
                                 "detail": change_scope.reason,
@@ -523,6 +527,10 @@ def collect_repository_evidence(
             )
             for status in ("current", "stale", "unknown")
         },
+        "change_scope_incomplete_count": sum(
+            not workflow["change_scope"]["complete"]
+            for workflow in workflows if workflow["change_scope"] is not None
+        ),
         "expected_revisions": dict(sorted(expected_revisions.items())),
         "repositories": records,
     }
