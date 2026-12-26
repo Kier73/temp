@@ -296,7 +296,7 @@ def _fit_and_select(corpus_name: str, partitions: dict[str, list[dict]]) -> tupl
         "promoted_order": promoted.order,
         "promoted_fingerprint": promoted.fingerprint,
     }
-    return result, promoted
+    return result, selected, promoted
 
 
 def train_exchange_models(exchange_dir: Path, output_dir: Path) -> dict:
@@ -304,9 +304,10 @@ def train_exchange_models(exchange_dir: Path, output_dir: Path) -> dict:
     output_dir.mkdir(parents=True, exist_ok=True)
     model_results = {}
     for corpus_name, partitions in corpora.items():
-        result, model = _fit_and_select(corpus_name, partitions)
+        result, candidate_model, promoted_model = _fit_and_select(corpus_name, partitions)
         model_results[corpus_name] = result
-        _write_json(output_dir / f"{corpus_name}-byte-ngram-model.json", model.manifest())
+        _write_json(output_dir / f"{corpus_name}-byte-ngram-candidate.json", candidate_model.manifest())
+        _write_json(output_dir / f"{corpus_name}-byte-ngram-model.json", promoted_model.manifest())
 
     _write_json(output_dir / "corpus-manifest.json", manifest)
     receipt = {
