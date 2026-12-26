@@ -407,3 +407,21 @@ The initial CPU reference trainer remains necessary, but it should now be accomp
 6. **Compute substitution benchmark:** compare the direct reference operator with any FWHT, low-rank, sparse, Q-format, Koopman/recurrence or procedural alternative only where its declared mathematical assumptions apply. Record exactness, error, throughput, memory and task quality.
 
 The full first acceptance criteria in Section 10 remain unchanged: a resumable, evidence-bound training lifecycle must work before any claim of autonomous continual learning.
+
+
+### 11.5 VLD-Genomic-Algebra v1.1 Tier-2 procedural trainer: useful, but not yet an external-data learner
+
+Source inspection of `src/vld_genomic_algebra/trimodal_tier2.py` found `train_native_tier2_genomic_q16`, a CPU-only Q16.16 trainer. It:
+- Generates a deterministic structured context/token stream procedurally.
+- Builds exact integer context histograms.
+- Updates per-context token logits using integer softmax-like probabilities and integer coordinate/gradient steps.
+- Emits a compact int8 genomic seed and a validation perplexity metric.
+- Uses no floating-point parameters or gradient tensors.
+
+This is a meaningful alternative-training implementation and should be integrated into the CPU trainer comparison. Its current task is a controlled synthetic grammar: train and validation use the same deterministic context-to-target law on shifted positions. It therefore demonstrates integer parameter adaptation on a generated task, not learning from a real external multimodal corpus or generalizing to an independently sampled semantic distribution.
+
+The function is present in the module, but the inspected top-level VLD test directory contains only `audit_zero_float.py`, `run_v11_e2e_integration.py` and `test_genomic_algebra.py`; the inspected test files did not reference `train_native_tier2_genomic_q16`. Treat the trainer as source-present but not yet independently test-verified until a dedicated test and receipt exercise it.
+
+The same source inspection tightens the vision/audio boundary: `infer_vision_16l_from_gtn` and `infer_audio_12l_from_gtn` read selected normalization tensors from the GTN manifest, then perform much of their attention/convolution and residual mixing through deterministic procedural integer operations. They should not be represented as faithful execution of the complete pretrained vision/audio tower unless a full source-weighted operator path is separately demonstrated.
+
+**Immediate experiment:** add an independent trainer test with an externally supplied corpus, a genuinely held-out source partition, baseline comparisons, checkpoint/resume, and a second implementation of the metric. For the vision/audio paths, compare each output against an independent source-weighted reference and report exactly which tensors/operators are real checkpoint-backed versus procedural.
