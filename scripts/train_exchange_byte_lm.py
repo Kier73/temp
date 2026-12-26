@@ -295,7 +295,6 @@ def _fit_and_select(corpus_name: str, partitions: dict[str, list[dict]]) -> tupl
         "candidate_fingerprint": selected.fingerprint,
         "promoted_order": promoted.order,
         "promoted_fingerprint": promoted.fingerprint,
-        "promoted_model": promoted.manifest(),
     }
     return result, promoted
 
