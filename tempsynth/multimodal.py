@@ -16,6 +16,7 @@ from typing import TypeAlias
 
 SCHEMA = "tempsynth.multimodal-observation.v1"
 EVIDENCE_STATES = frozenset({"raw", "observed", "derived", "candidate", "verified", "unknown"})
+TRAINABLE_TARGET_STATES = frozenset({"observed", "verified"})
 MODALITIES = frozenset({"text", "image", "audio", "video", "structure", "action"})
 _NAME = re.compile(r"^[A-Za-z0-9_.:/-]{1,96}$")
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
