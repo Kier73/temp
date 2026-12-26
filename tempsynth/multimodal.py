@@ -227,8 +227,14 @@ class TrainingExample:
             raise ValueError("target_source_sha256 must be a lowercase SHA-256 digest")
         _validate_evidence(self.target_evidence_status)
 
+    @property
+    def is_trainable(self) -> bool:
+        return self.target_evidence_status in TRAINABLE_TARGET_STATES
+
     def to_training_bytes(self) -> bytes:
-        """Place the target after an explicit boundary; it is not part of the input packet."""
+        """Place an observed/verified target after an explicit boundary."""
+        if not self.is_trainable:
+            raise ValueError("candidate or unknown targets cannot enter a training stream")
         task = f"TASK={self.task}\n".encode("utf-8")
         target = json.dumps(self.target_text, ensure_ascii=False, separators=(",", ":"))
         return task + self.input_packet.to_token_bytes() + (
