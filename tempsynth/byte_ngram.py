@@ -243,7 +243,7 @@ def train_byte_ngram(
     *,
     order: int = 3,
     alpha_numerator: int = 1,
-    alpha_denominator: int = 2,
+    alpha_denominator: int = 256,
 ) -> ByteNGramModel:
     return ByteNGramModel.train(
         documents,
