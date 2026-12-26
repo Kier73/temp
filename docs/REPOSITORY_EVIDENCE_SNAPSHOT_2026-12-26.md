@@ -148,3 +148,25 @@ This is a concrete example of the distinction the model programme must preserve:
 - only independently verified outcomes should become positive training labels.
 
 The exchange network remains useful for discovering candidate relationships, but candidate counts must never be interpreted as verified integrations.
+
+
+## 9. First CPU meta-policy training result
+
+The BENCH-01F workflow was activated by In-Formation-Space PR #462. Its first post-activation run is [#51984672902](https://github.com/Kier73/In-Formation-Space/actions/runs/51984672902), with a preserved Linux/Python 3.11 result artifact [bench01f-Linux-py3.11](https://github.com/Kier73/In-Formation-Space/actions/runs/51984672902/artifacts/17926401021).
+
+This is a real CPU-only policy-training and held-out-admission experiment over 12 source-pinned 3-SAT instances, split into four training, four validation and four untouched final instances. The run completed its source verification and evaluation, but **did not admit a learned policy**:
+
+- Candidate rule set: empty.
+- Admission: `REJECTED`.
+- Validation direct baseline: 489.807 ms.
+- Validation selected route: 490.719 ms.
+- Training plus observation cost: 1,791.484 ms.
+- Verified net gain after training cost: -1,792.396 ms.
+- Untouched final direct baseline: 779.138 ms.
+- Untouched final selected route: 780.031 ms.
+
+The independent CDCL baseline solved the four final instances in approximately 222.1 ms total, materially faster than the direct route. That suggests the next compute-routing experiment should include CDCL as an explicit expert rather than restrict the candidate space to formed-versus-direct execution.
+
+The negative result is useful: the verifier correctly refused to promote a policy that did not improve held-out performance, and the training overhead is not amortized by this small workload. The next experiment should expand workload diversity, compare more operation families, and separately measure one-time training cost versus amortized repeated-use cost. The policy must remain unpromoted until it beats the strongest relevant baseline on untouched cases.
+
+The first matrix run also exposed a Windows-only reporting-shell issue: the policy training itself completed, but the JSON summary heredoc was interpreted by PowerShell. PR [#463](https://github.com/Kier73/In-Formation-Space/pull/463) sets that summary step to Bash and is undergoing a full four-platform rerun.
