@@ -10,6 +10,7 @@ from scripts.train_exchange_byte_lm import (
     SPLITS,
     _fit_and_select,
     load_exchange_corpus,
+    train_exchange_models,
 )
 
 
@@ -111,6 +112,23 @@ class ExchangeByteLanguageModelTests(unittest.TestCase):
             result_b["selected_order_by_validation_only"],
         )
         self.assertEqual(result_a["candidate_fingerprint"], result_b["candidate_fingerprint"])
+
+    def test_training_writes_reproducible_cpu_model_artifacts(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            exchange_dir = _fixture_exchange_directory(root / "exchange")
+            output_dir = root / "model"
+            receipt = train_exchange_models(exchange_dir, output_dir)
+            self.assertEqual(receipt["status"], "completed")
+            self.assertFalse(receipt["gpu_required"])
+            self.assertFalse(receipt["external_paper_abstracts_used"])
+            self.assertFalse(receipt["candidate_relations_used_as_verified_labels"])
+            self.assertTrue((output_dir / "readme-byte-ngram-model.json").exists())
+            self.assertTrue((output_dir / "exchange-byte-ngram-model.json").exists())
+            self.assertTrue((output_dir / "corpus-manifest.json").exists())
+            self.assertTrue((output_dir / "training-receipt.json").exists())
+            stored = json.loads((output_dir / "training-receipt.json").read_text(encoding="utf-8"))
+            self.assertEqual(stored["receipt_digest"], receipt["receipt_digest"])
 
     def test_exchange_candidates_must_remain_explicitly_unverified(self):
         with tempfile.TemporaryDirectory() as directory:
