@@ -27,9 +27,17 @@ relative to the current default branch.
 ## Evidence boundaries
 
 - A zero-job run is an orchestration anomaly, never a benchmark receipt.
+- The job endpoint's `total_count` must equal the number of returned jobs.
+  Truncated or incomplete pages are rejected rather than admitted as receipts.
+- Default-branch commit identifiers are validated as full lowercase Git SHAs.
 - No completed run in the requested page is recorded as
   `no_completed_run_observed`; it is not proof that no historical run exists.
-- API, parsing, and validation errors are isolated per repository.
+- API, parsing, and validation errors are isolated per repository. A complete
+  snapshot is still a successful collection artifact even if every repository
+  is anomalous; this preserves failure evidence for review.
+- Collection is not an atomic multi-repository transaction. A branch can move
+  while repositories are being sampled; each recorded SHA is the revision
+  observed when that repository's branch endpoint was read.
 - A missing runner identity or incomplete job prevents receipt creation.
 - Only the latest completed run on the selected default branch is normalized
   in v0.4. This is a bounded sample, not a complete audit history.
