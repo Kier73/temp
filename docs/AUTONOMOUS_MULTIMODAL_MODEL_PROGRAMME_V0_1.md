@@ -338,3 +338,72 @@ The first integrated milestone is not a large model. It is a complete, reproduci
 8. can compare a neural learner with at least one exact or structural alternative.
 
 Once this works, the same contract can be extended to image, audio, video and cross-modal tasks. This prevents the programme from mistaking infrastructure sophistication for learned capability while still allowing ambitious architectural experimentation.
+
+
+## 11. Additional multimodal and algorithmic assets discovered during the census
+
+### 11.1 VLD-Genomic-Algebra: pretrained tri-modal parameter foundation
+
+A deeper inspection of the current VLD-Genomic-Algebra README and source tree found a substantially more advanced foundation than the initial census captured.
+
+The repository documents a translation of Google's `google/embeddinggemma-2` checkpoint:
+- 1,376 BF16 tensors and 744,371,992 parameters.
+- A full GenomicTensor container reported at 358.25 MB.
+- A text-only Q8 profile at 305.28 MB and a Q4 profile at 176.62 MB.
+- Integer Q16.16 inference, zero-float C11 scalar and AVX2 runtimes.
+- A reported 24-example comparison against a PyTorch FP32 oracle.
+- Vision and audio tower parameter compilation and a full tri-modal container.
+
+The reported Q8 text profile has mean cosine 0.999455, minimum cosine 0.998941 and 12/12 Recall@1 across the four reported Matryoshka dimensions on that specific 24-example evaluation. These are repository-reported results for a small retrieval evaluation, not broad multimodal benchmark results.
+
+**Critical boundary:** the README states that full 24-layer text-encoder execution is currently covered, while end-to-end vision/audio tower execution remains separately scoped in an archive. The presence of image/audio/video tokens, tower weights or a full tri-modal container must not be described as complete multimodal inference.
+
+The source tree exposes `compiler.py`, `ribosome.py`, `trimodal_tier2.py`, `vld_vision_ribosome.py`, `vld_audio_ribosome.py`, `koopman_5to1_skip.py`, and associated tests. These should be inspected and run before creating duplicate modality encoders.
+
+**Strategic consequence:** treat this checkpoint as a high-value pretrained foundation candidate. First verify its exact artifact availability, upstream revision, model license/terms, tokenizer, preprocessing, and reproducibility. Weights are described as Drive-hosted / locally compiled artifacts rather than ordinary tracked Git files; do not assume they are already downloadable from the repository. Use an authorized, revision-pinned acquisition path and preserve tensor-range provenance.
+
+### 11.2 Virtual-Layer-Observer: executable audio and video observers
+
+The `frontier_multimodal/` directory contains:
+- `multimodal_stream_observer.py`
+- A WAV PCM acoustic Doppler-shift fixture and receipt.
+- A raw RGB24 video stream fixture and receipt.
+- C11 and Verilog audio/video twins.
+- CRN descriptions for the emitted twins.
+
+The inspected receipt reports:
+- Audio: 256 samples, 8 kHz, a synthetic signal-law shift detected at its declared boundary with zero detection lag; exact PCM byte parity and zero floating-point compute in the compiled twin.
+- Video: 48 frames of 32×32 RGB24, a synthetic phase-velocity change detected at its declared boundary; 576 probed bytes out of 147,456 total bytes, with exact full-stream byte verification in the receipt and zero floating-point compute in the compiled twin.
+
+These are valuable exact-law observation and temporal change-detection experiments. They do not establish general speech recognition, natural-scene understanding, or semantic video comprehension. Their strongest immediate use is as deterministic modality adapters, temporal challenge generators and CPU reference tasks.
+
+### 11.3 I_Star, S.A.V.C.E and vDNA-Lang: CPU-native algorithmic alternatives
+
+Further README inspection identified additional reusable compute paths:
+
+- **I_Star / KR-HQM:** associative monoid compilation of eligible linear recurrences into logarithmic-horizon matrix composition; tropical/min-plus Viterbi HMM contraction with fail-closed fallback when the required synchronizing condition does not hold; exact validation paths. These are task-specific algorithmic substitutions, not general Transformer replacements.
+- **S.A.V.C.E:** integer Q16.16 arithmetic, Sylvester/FWHT factorization, event-driven mismatch gating, bounded integer search and held-out law certification. Its own negative results and precision boundaries should be retained as test cases.
+- **vDNA-Lang:** deterministic Genome IR with C11, WASM, WGSL, Verilog and Python execution profiles; integer-only Q16.16 and GF(2^8) operations; a reported Linux C11 swarm and bit-exact cross-substrate checks. This is a portable execution/representation substrate, not a learned language model.
+
+### 11.4 Updated foundation strategy
+
+The first foundation should not be an unnecessary choice between "train from scratch" and "use a pretrained model". Use a three-track baseline:
+
+1. **Pretrained path:** qualify the existing EmbeddingGemma-2 GenomicTensor and text inference path, then determine the exact missing vision/audio execution steps.
+2. **CPU-native structural path:** use Structural Vision and Virtual-Layer-Observer for source-grounded image/audio/video observation, temporal change and structural tokens.
+3. **Trainable adaptation path:** train small CPU-friendly projection, routing, residual and alignment heads against independently labelled or source-grounded tasks. Compare their outputs with the pretrained and structural baselines.
+
+This lets us measure the value of the hybrid architecture without attempting to reproduce a 744M-parameter foundation before we have established the end-to-end multimodal interface.
+
+## 12. Revised first experiments
+
+The initial CPU reference trainer remains necessary, but it should now be accompanied by these earlier integration probes:
+
+1. **GTN artifact availability and execution probe:** establish whether the exact Q8/Q4 artifacts and required tokenizer/config are accessible through permitted storage; verify hashes and run the existing 24-layer text inference locally or on an Actions runner with sufficient memory.
+2. **Audio observer adapter:** expose the VLO audio stream observation as a typed TEMP input, preserve PCM provenance, and replay the synthetic Doppler-shift case through the shared model interface.
+3. **Video observer adapter:** expose the VLO sparse temporal probe and full-stream reference as typed TEMP inputs; verify that the observer's compressed evidence preserves the declared temporal distinction.
+4. **Cross-modal correspondence task:** construct a small paired audio/video dataset with known shared event identity and deliberately mismatched pairs. Start with structural tokens and a tiny CPU-trained alignment head; do not infer semantic generalization from synthetic phase signals.
+5. **Text foundation comparison:** compare a small CPU-trained byte model, the existing TEMP byte-context model, the VLD GenomicTensor text encoder and a structural interpreter on the same held-out retrieval/prediction tasks.
+6. **Compute substitution benchmark:** compare the direct reference operator with any FWHT, low-rank, sparse, Q-format, Koopman/recurrence or procedural alternative only where its declared mathematical assumptions apply. Record exactness, error, throughput, memory and task quality.
+
+The full first acceptance criteria in Section 10 remain unchanged: a resumable, evidence-bound training lifecycle must work before any claim of autonomous continual learning.
