@@ -425,3 +425,64 @@ The function is present in the module, but the inspected top-level VLD test dire
 The same source inspection tightens the vision/audio boundary: `infer_vision_16l_from_gtn` and `infer_audio_12l_from_gtn` read selected normalization tensors from the GTN manifest, then perform much of their attention/convolution and residual mixing through deterministic procedural integer operations. They should not be represented as faithful execution of the complete pretrained vision/audio tower unless a full source-weighted operator path is separately demonstrated.
 
 **Immediate experiment:** add an independent trainer test with an externally supplied corpus, a genuinely held-out source partition, baseline comparisons, checkpoint/resume, and a second implementation of the metric. For the vision/audio paths, compare each output against an independent source-weighted reference and report exactly which tensors/operators are real checkpoint-backed versus procedural.
+
+
+### 11.6 VL-I: source-directed execution of a much larger original pretrained language model
+
+The VL-I README and qualified experiment reports reveal another major foundation path: original Qwen3.8-27B pretrained weights, source-indexed through VL-64 and executed by architecture-directed layer workers.
+
+The repository documents:
+- Immutable source revision `37561816e66b5b9153b1b64c10968c18c1e6f4a0`.
+- Source-admitted original 64-layer hybrid topology, with Gated DeltaNet and grouped-query attention.
+- Eight complete original trained layers executed for a real token.
+- Independent CPU PyTorch F64 mathematical parity on the complete trained layer-7 operation, with reported maximum absolute error around `1.78e-15`.
+- A two-token experiment preserving independent recurrent and key/value histories, with nontrivial learned attention distributions and reported maximum absolute error around `5.27e-16`.
+- Source-bound HTTPS range acquisition, a 128 MiB external cache/host working budget in the cited experiments, and content-addressed causal state/checkpoint receipts.
+
+This is much stronger than an architecture description or synthetic transformer fixture: it is source-bound execution of original trained parameters with an independent numerical implementation. It remains a partial-prefix experiment. The reports explicitly do not claim full 64-layer execution, final vocabulary projection, generated language, full Hugging Face BF16 runtime parity, or a complete multimodal model.
+
+**Strategic consequence:** VL-I should become a primary reference for external-weight navigation, CPU-hosted source-directed execution, causal state recovery and independent operator parity. It can test whether the model can be operated through compact, source-bound windows rather than requiring the entire checkpoint resident in local RAM/VRAM.
+
+### 11.7 Other important roles across the 23-repository set
+
+- **The-Virtual-Layer:** external information as memory, communication paths as computation, typed evidence, admission and minimal realizers. This is the top-level runtime and architectural contract.
+- **R-CPU:** physical-signal observations, channel estimation, uncertainty/refusal gates and a reversible Triplet reference language. Useful for real-world signal acquisition and uncertainty-aware sensor tasks; it is not yet a general-purpose physical computer.
+- **VL-K:** exact repeated-block/affine Ground evaluation, native C11 and import-free WASM. Useful for fast exact navigation over qualified state transitions, not a general neural engine.
+- **VL-64:** constrained 64 KiB state observation/navigation and qualified source-range access; important for external model shard navigation and bounded working memory.
+- **Virtual-Ground-Interpreter:** typed task execution, source-grounded interpretation and independently checked operation semantics.
+- **FileVisor:** source-revision-pinned remote byte reads, resumable observation history and idempotent writes. It should be the external-data adapter, not a bulk model-weight mirror.
+- **Navigable-Compute:** exact induced Boolean rewrite vocabulary (NCR-015) learned from admitted observations and independently checked on unseen contexts. This is a form of structural skill acquisition, with explicit limits on grammar completeness and cost.
+- **Algosolve:** a 20-strategy C11/OpenMP + Python solver portfolio with invariant extraction, exact algebraic absorption, routing and independent witness verification. Potential source of CPU search operators and solver baselines.
+- **V.I.P:** procedural geometric model synthesis, weak-form local affine charts, sheaf-based morphogenesis and a certified synthetic dataset builder. Useful for candidate dynamical representations and data generation; its inspected morphogenesis path uses NumPy floating-point operations and must not be conflated with the zero-float pipelines.
+- **P-NP:** an open mathematical research laboratory. Its results should contribute candidate algorithms and formal obligations, never unverified complexity claims.
+- **VL-Math:** Lean 4 and mathematical proof infrastructure for verifying operator laws and substitution preconditions.
+- **The remaining representation/algebra repositories (VL-I, VL-K, VL-64, vDNA-Lang, VLD-Genomic-Algebra, S.A.V.C.E and I_Star):** should exchange versioned representation contracts and proof/receipt identities rather than copy implementations into TEMP.
+
+### 11.8 Revised system-level foundation
+
+There are now three distinct, evidence-backed pretrained/formed model paths:
+
+1. **EmbeddingGemma-2 / VLD-Genomic-Algebra:** smaller 744M-parameter pretrained encoder foundation, with qualified integer text inference and incomplete vision/audio end-to-end execution.
+2. **Qwen3.8-27B / VL-I:** much larger original pretrained decoder foundation, with qualified source-directed eight-layer/two-token CPU F64 mathematical execution and independent PyTorch parity, but not yet full generation.
+3. **VLD Tier-2 procedural genomic trainer:** CPU integer parameter adaptation on a deterministic synthetic context grammar, currently requiring independent tests and external-data generalization.
+
+These should be compared rather than collapsed into one:
+- EmbeddingGemma is a plausible first retrieval/representation foundation.
+- Qwen is a high-value source-directed causal language execution reference.
+- The Tier-2 trainer is a compact candidate for CPU-native learning and optimizer-state lifecycle experiments.
+
+The model-development programme can therefore begin with real pretrained parameters and real CPU learning experiments in parallel. A from-scratch foundation model is not the initial bottleneck.
+
+## 13. Revised immediate experimental priority
+
+After the 23-repository evidence coordinator has run successfully, prioritize:
+
+1. **VL-I replay:** reproduce the saved original Qwen two-token evidence and verify source revision, artifact digest, range-read contracts and recovery tests. This is the strongest existing large-model CPU/external-memory reference.
+2. **VLD-GA text baseline:** reproduce the EmbeddingGemma Q8/Q4 text inference receipt and record memory/latency on a CPU runner. Qualify artifact availability and upstream terms before acquiring weights.
+3. **VLD-GA multimodal audit:** determine which vision/audio parameters are actually consumed by each operator and which operations are procedural; do not promote current vision/audio functions to pretrained tower parity.
+4. **VLO stream adapters:** integrate audio and video observer packets as source-grounded TEMP inputs and retain the exact synthetic fixtures as regression tasks.
+5. **Tier-2 trainer verification:** independently test integer training, data partition independence, optimizer/checkpoint state and real external-corpus adapters.
+6. **CPU substitution contest:** run exact structural, integer neural, pretrained quantized and sparse/low-rank alternatives against matched tasks and budgets.
+7. **Shared model contract:** only after these adapters and baselines are measured, freeze the first common model/training interface.
+
+This order deliberately uses existing pretrained and procedural work to shorten the path to a real integrated system, while preventing synthetic task success, partial-layer parity or parameter compilation from being misreported as general multimodal intelligence.
