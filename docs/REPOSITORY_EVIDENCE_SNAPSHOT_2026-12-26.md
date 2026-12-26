@@ -86,8 +86,8 @@ Only two failed receipts are current against their repository's default-branch h
 - Commit: `0828895b`
 - The general byte contracts, host capability discovery, local JSON, HTML and opaque-binary observations passed.
 - The live pinned GitHub raw-file read returned HTTP 503. The receipt records `HTTP response not accepted: 503`; the failure is an upstream transient response, not a byte-contract mismatch.
-- The failed job was queued for a retry (attempt 2) during this examination.
-- A follow-on PR, [#48](https://github.com/Kier73/VL-64/pull/48), adds three bounded attempts for idempotent HTTPS GETs, capped backoff, retry metadata and tests that permanent 404s are not retried. It preserves host allowlisting, public-address checks, no redirects, byte limits and content-range validation. Its CI is pending at the time of this report.
+- A separate rerun was canceled by the workflow's concurrency policy, so it did not establish whether the upstream 503 was transient.
+- Follow-on PR [#48](https://github.com/Kier73/VL-64/pull/48) added three bounded attempts for idempotent HTTPS GETs, capped backoff, retry metadata and tests that permanent 404s are not retried. It preserved host allowlisting, public-address checks, no redirects, byte limits and content-range validation. All required VL-64 checks passed and the PR was merged.
 
 **Model-development implication:** FileVisor/VL-64 remain valuable external information adapters. Transient acquisition failure must remain distinguishable from source refusal, malformed evidence and model failure.
 
@@ -131,4 +131,4 @@ The detailed per-workflow run IDs and receipts are in the linked immutable artif
 
 - TEMP PR #54 expanded the coordinator from 8 to 23 repositories, added this programme's initial capability census and a regression test asserting 23 unique targets. It was merged after the TEMP test workflow passed.
 - VLD-Genomic-Algebra PR #1 added deterministic tests for its CPU integer Tier-2 trainer; it was merged after the full VLD CI passed.
-- VL-64 PR #48 is in progress to add bounded retries for transient HTTP failures.
+- VL-64 PR #48 is merged with bounded retries for transient HTTP failures. FileVisor PR #5 is also merged with request-budgeted retries and retry counts in observation receipts; TEMP consumer workflows are being repinned to that FileVisor revision.
