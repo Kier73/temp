@@ -8,7 +8,7 @@
 
 ## 1. Collection result
 
-<badge>All 23 target repositories collected</badge>
+**Collection status: successful — all 23 target repositories collected.**
 
 | Measure | Result |
 |---|---:|
