@@ -102,6 +102,7 @@ def _workflow_inventory(
     root: str,
     encoded_repo: str,
     per_page: int,
+    headers: Mapping[str, str],
 ) -> tuple[list[Mapping[str, Any]], int, list[dict[str, Any]]]:
     """Fetch every workflow definition, following pagination conservatively."""
     workflows: list[Mapping[str, Any]] = []
@@ -113,11 +114,7 @@ def _workflow_inventory(
     while reported_total is None or len(workflows) < reported_total:
         query = urlencode({"per_page": per_page, "page": page})
         url = f"{root}/repos/{encoded_repo}/actions/workflows?{query}"
-        payload = getter(url, {
-            "Accept": "application/vnd.github+json",
-            "X-GitHub-Api-Version": "2022-11-28",
-            "User-Agent": "TEMP-read-only-evidence-coordinator",
-        })
+        payload = getter(url, headers)
         page_items = payload.get("workflows")
         total = payload.get("total_count")
         if not isinstance(page_items, list):
@@ -249,7 +246,7 @@ def collect_repository_evidence(
 
             workflows_url = f"{root}/repos/{encoded_repo}/actions/workflows"
             inventory, inventory_total, inventory_warnings = _workflow_inventory(
-                getter, root, encoded_repo, per_page,
+                getter, root, encoded_repo, per_page, headers,
             )
             record["workflow_inventory"] = {
                 "reported_total_count": inventory_total,
