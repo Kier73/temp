@@ -1,0 +1,13 @@
+{
+  "schema": "virtual-layer.repository-coordination-targets.v1",
+  "repositories": [
+    "Kier73/E-CPU",
+    "Kier73/Intelligent-Emulation",
+    "Kier73/In-Formation-Space",
+    "Kier73/VL-MATH",
+    "Kier73/Virtual-Layer-Dynamics",
+    "Kier73/Structural-Vision",
+    "Kier73/FileVisor",
+    "Kier73/temp"
+  ]
+}
