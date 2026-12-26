@@ -60,7 +60,9 @@ class FakeGitHub:
         if path.endswith("/actions/runs"):
             return {"workflow_runs": self.runs}
         if path.endswith("/jobs"):
-            return self.jobs[0]
+            payload = dict(self.jobs[0])
+            payload.setdefault("total_count", len(payload["jobs"]))
+            return payload
         raise AssertionError(f"unexpected URL: {url}")
 
 
@@ -81,6 +83,38 @@ class ReadOnlyCoordinatorTests(unittest.TestCase):
         self.assertEqual(record["target_commit_sha"], SHA)
         self.assertEqual(len(getter.calls), 4)
         self.assertNotIn("Authorization", str(snapshot))
+
+    def test_incomplete_job_page_is_anomaly_not_receipt(self):
+        # Simulate an API response whose total_count exceeds the first page.
+        getter = FakeGitHub()
+        original = getter
+
+        def truncated(url, headers):
+            result = original(url, headers)
+            if url.endswith("/jobs?per_page=100"):
+                return {"total_count": 101, "jobs": [job_payload()]}
+            return result
+
+        snapshot = self.collect(truncated)
+        record = snapshot["repositories"][0]
+        self.assertIsNone(record["receipt"])
+        self.assertEqual(record["anomaly"]["kind"], "collection_error")
+        self.assertIn("incomplete workflow job page", record["anomaly"]["detail"])
+
+    def test_invalid_default_branch_sha_is_anomaly(self):
+        getter = FakeGitHub()
+
+        def malformed(url, headers):
+            result = getter(url, headers)
+            if url.endswith("/branches/main"):
+                return {"commit": {"sha": "main"}}
+            return result
+
+        snapshot = self.collect(malformed)
+        self.assertEqual(
+            snapshot["repositories"][0]["anomaly"]["kind"],
+            "collection_error",
+        )
 
     def test_zero_job_run_is_anomaly_not_receipt(self):
         snapshot = self.collect(FakeGitHub(jobs=[]))

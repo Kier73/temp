@@ -50,6 +50,13 @@ def _nonempty(value: Any, label: str) -> str:
     return value
 
 
+def _git_sha(value: Any, label: str) -> str:
+    if (not isinstance(value, str) or len(value) != 40
+            or any(ch not in "0123456789abcdef" for ch in value)):
+        raise CoordinatorError(f"{label} must be a lowercase 40-character Git SHA")
+    return value
+
+
 def _captured_at(value: str | None) -> str:
     if value is None:
         return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
@@ -75,8 +82,8 @@ def collect_repository_evidence(
 
     Repository metadata selects each default branch. The exact branch commit
     is recorded independently from the run commit. Missing runs, zero-job
-    runs, malformed payloads, and API errors become explicit per-repository
-    anomalies; they are never converted into successful receipts.
+    runs, incomplete job pages, malformed payloads, and API errors become
+    explicit per-repository anomalies; they are never converted into receipts.
     """
     if not isinstance(repositories, Sequence) or isinstance(repositories, (str, bytes)):
         raise CoordinatorError("repositories must be a sequence of owner/name strings")
@@ -125,7 +132,7 @@ def collect_repository_evidence(
             branch_commit = branch_data.get("commit")
             if not isinstance(branch_commit, Mapping):
                 raise CoordinatorError("default branch response has no commit object")
-            target_sha = _nonempty(branch_commit.get("sha"), "default branch commit SHA")
+            target_sha = _git_sha(branch_commit.get("sha"), "default branch commit SHA")
             record["target_commit_sha"] = target_sha
             expected_revisions[repository] = target_sha
 
@@ -158,8 +165,16 @@ def collect_repository_evidence(
             jobs_url = f"{root}/repos/{encoded_repo}/actions/runs/{run_id}/jobs?per_page=100"
             jobs_data = getter(jobs_url, headers)
             jobs = jobs_data.get("jobs")
+            total_jobs = jobs_data.get("total_count")
             if not isinstance(jobs, list):
                 raise CoordinatorError("workflow jobs response has no jobs list")
+            if (isinstance(total_jobs, bool) or not isinstance(total_jobs, int)
+                    or total_jobs < 0):
+                raise CoordinatorError("workflow jobs response has no valid total_count")
+            if total_jobs != len(jobs):
+                raise CoordinatorError(
+                    f"incomplete workflow job page: observed {len(jobs)} of {total_jobs} jobs"
+                )
 
             enriched_run = dict(run)
             enriched_run["repository_full_name"] = repository
@@ -191,6 +206,7 @@ def collect_repository_evidence(
                 "started_at": run.get("run_started_at"),
                 "terminal_updated_at": run.get("updated_at"),
                 "observed_job_count": len(jobs),
+                "reported_job_count": total_jobs,
             }
             record["source_urls"] = {
                 "repository": repo_url,
