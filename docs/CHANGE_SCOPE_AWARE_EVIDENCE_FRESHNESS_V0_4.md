@@ -12,7 +12,7 @@ A comparison is complete only when:
 - the merge-base SHA equals the recorded run commit; and
 - the changed-file inventory is present, well-formed, and below the API's 300-file response ceiling.
 
-A diverged history, missing file inventory, truncated response, or API failure is **unknown**, never silently treated as current. A known invalidating path still makes the receipt **stale** even if the remainder of the file inventory is incomplete.
+A diverged history, missing file inventory, truncated response, or API failure is **unknown**, never silently treated as current. A known invalidating path still makes the receipt **stale** even if the remainder of the file inventory is incomplete. Incomplete inventories are also counted as coverage warnings, so a proven stale status does not conceal the fact that additional changed paths may be unobserved.
 
 ## Path scopes
 
