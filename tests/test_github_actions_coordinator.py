@@ -63,7 +63,7 @@ class FakeGitHub:
             payload = dict(self.jobs[0])
             payload.setdefault("total_count", len(payload["jobs"]))
             return payload
-        raise AssertionError(f"unexpected URL: {url")}
+        raise AssertionError(f"unexpected URL: {url}")
 
 
 class ReadOnlyCoordinatorTests(unittest.TestCase):
