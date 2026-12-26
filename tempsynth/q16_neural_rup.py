@@ -34,7 +34,7 @@ and `VLMath.Core.UniversalQ16TransformerSoundness`):
 """
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -106,7 +106,7 @@ def normalize_clause(
 
 
 def q16_relu_int(z: int) -> int:
-    return z if z > 0 else 0
+    return max(0, z)
 
 
 def q16_heaviside_int(z: int) -> int:
@@ -739,7 +739,7 @@ def parse_prompt_cnf_drat(prompt_text: str) -> tuple[int, list[list[int]], list[
 
     for raw_line in prompt_text.splitlines():
         line = raw_line.strip()
-        if not line or line.startswith("c ") or line == "c" or line.startswith("#"):
+        if not line or line.startswith(("c ", "#")) or line == "c":
             continue
         upper = line.upper()
         if upper in ("CNF:", "FORMULA:"):
@@ -900,8 +900,7 @@ def verify_orthogonal_graft_zero_lsb(
         y_hyb_sem = y_hyb[:d_sem_out]
         for a, b in zip(y_base, y_hyb_sem):
             diff = abs(a - b)
-            if diff > max_lsb_err:
-                max_lsb_err = diff
+            max_lsb_err = max(max_lsb_err, diff)
         n_checked += 1
     return {
         "contains_float": False,

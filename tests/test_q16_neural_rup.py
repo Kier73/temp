@@ -7,7 +7,12 @@ import pathlib
 import random
 import unittest
 
-from tempsynth.q16 import Q16Error, Q16_SCALE, assert_zero_float_json, canonical_zero_float_json
+from tempsynth.q16 import (
+    Q16_SCALE,
+    Q16Error,
+    assert_zero_float_json,
+    canonical_zero_float_json,
+)
 from tempsynth.q16_neural_rup import (
     HardenedUniversalQ16Transformer,
     Q16NeuralRUPVerifier,
@@ -178,7 +183,7 @@ class TestQ16NeuralRUP(unittest.TestCase):
             self.assertEqual(got, exp, f"Trial {trial}: clauses={clauses}, cand={cand}")
 
     def test_tier2_drat_rup_rat_delete_and_prompt_parser(self) -> None:
-        n_vars, cnf, proof = _php_3_2_cnf()
+        n_vars, cnf, _proof = _php_3_2_cnf()
         net = HardenedUniversalQ16Transformer(max_vars=n_vars + 1)
 
         # Valid DRAT proof with RAT pure literal addition + deletion
