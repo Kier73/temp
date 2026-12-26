@@ -14,7 +14,10 @@ The caller supplies:
 
 The adapter maps repository full name, head SHA, workflow path and ID, run ID
 and attempt, event, branch, conclusion, timestamps, job IDs/names/conclusions,
-and runner identity. It checks run association and completion state.
+and runner identity. It checks run association and completion state. GitHub's
+workflow-run payload exposes `updated_at`; the adapter records that as the
+terminal update timestamp in the contract's `completed_at` slot. It is not a
+per-step timestamp or a claim of exact process termination time.
 
 ## Refusal conditions
 
