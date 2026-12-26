@@ -100,13 +100,13 @@ class ExchangeByteLanguageModelTests(unittest.TestCase):
     def test_challenge_documents_do_not_change_validation_selected_candidate(self):
         with tempfile.TemporaryDirectory() as directory:
             _, corpora = load_exchange_corpus(_fixture_exchange_directory(Path(directory)))
-        result_a, _ = _fit_and_select("readme", corpora["readme"])
+        result_a, _, _ = _fit_and_select("readme", corpora["readme"])
         changed = {key: list(value) for key, value in corpora["readme"].items()}
         changed["challenge"] = [
             {**doc, "content": doc["content"] + b" unseen challenge-only mutation"}
             for doc in changed["challenge"]
         ]
-        result_b, _ = _fit_and_select("readme", changed)
+        result_b, _, _ = _fit_and_select("readme", changed)
         self.assertEqual(
             result_a["selected_order_by_validation_only"],
             result_b["selected_order_by_validation_only"],
