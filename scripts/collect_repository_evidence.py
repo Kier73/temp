@@ -49,7 +49,9 @@ def main(argv: list[str] | None = None) -> int:
         f"{snapshot['anomaly_count']} anomalies, "
         f"fingerprint={snapshot['fingerprint']}"
     )
-    return 0 if snapshot["receipt_count"] else 1
+    # A fully written snapshot with zero receipts is still a valid collection
+    # result: anomalies must be uploaded and inspected, not hidden by failure. 
+    return 0
 
 
 if __name__ == "__main__":
