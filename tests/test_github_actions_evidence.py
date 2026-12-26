@@ -66,6 +66,12 @@ class GithubActionsEvidenceAdapterTests(unittest.TestCase):
         with self.assertRaisesRegex(RunEvidenceError, "different workflow run"):
             evidence_from_github_actions(run_payload(), [job_payload(run_id=999)])
 
+    def test_rejects_job_without_run_identity(self):
+        with self.assertRaisesRegex(RunEvidenceError, "job workflow run ID"):
+            evidence_from_github_actions(
+                run_payload(), [job_payload(run_id=None)],
+            )
+
     def test_rejects_incomplete_job(self):
         with self.assertRaisesRegex(RunEvidenceError, "all observed jobs"):
             evidence_from_github_actions(
