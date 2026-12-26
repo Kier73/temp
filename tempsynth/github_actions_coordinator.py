@@ -15,6 +15,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
+from .change_scope import ChangeScopeAssessment, assess_change_scope
 from .dependency_freshness import assess_evidence_freshness
 from .external import value_digest
 from .github_actions_evidence import evidence_from_github_actions
@@ -175,6 +176,57 @@ def _workflow_inventory(
     return workflows, reported_total or 0, warnings
 
 
+def _compare_change_scope(
+    getter: JsonGetter,
+    root: str,
+    encoded_repo: str,
+    source_sha: str,
+    target_sha: str,
+    headers: Mapping[str, str],
+) -> ChangeScopeAssessment:
+    """Compare one receipt revision with current HEAD and classify changed paths."""
+    if source_sha == target_sha:
+        return assess_change_scope(())
+    url = (
+        f"{root}/repos/{encoded_repo}/compare/"
+        f"{source_sha}...{target_sha}"
+    )
+    payload = getter(url, headers)
+    status = payload.get("status")
+    merge_base = payload.get("merge_base_commit")
+    merge_base_sha = merge_base.get("sha") if isinstance(merge_base, Mapping) else None
+    files = payload.get("files")
+
+    if status == "identical" and isinstance(files, list) and not files:
+        return assess_change_scope(())
+    if status != "ahead" or merge_base_sha != source_sha:
+        return assess_change_scope(
+            (), complete=False,
+            reason="Receipt commit is not the verified ancestor of the current default branch.",
+        )
+    if not isinstance(files, list):
+        return assess_change_scope(
+            (), complete=False,
+            reason="GitHub compare response omitted the changed-file inventory.",
+        )
+
+    paths: list[str] = []
+    malformed = False
+    for item in files:
+        if not isinstance(item, Mapping) or not isinstance(item.get("filename"), str):
+            malformed = True
+            continue
+        paths.append(item["filename"])
+    complete = len(files) < 300 and not malformed
+    reason = None
+    if not complete:
+        reason = (
+            "GitHub compare changed-file inventory may be truncated or malformed; "
+            "known invalidating paths remain decisive."
+        )
+    return assess_change_scope(paths, complete=complete, reason=reason)
+
+
 def collect_repository_evidence(
     repositories: Sequence[str],
     *,
@@ -216,6 +268,8 @@ def collect_repository_evidence(
 
     records: list[dict[str, Any]] = []
     expected_revisions: dict[str, str] = {}
+    compare_cache: dict[tuple[str, str, str], ChangeScopeAssessment] = {}
+    freshness_pending: list[tuple[dict[str, Any], Any, ChangeScopeAssessment]] = []
 
     for repository in names:
         encoded_repo = "/".join(quote(part, safe="") for part in repository.split("/"))
@@ -270,6 +324,7 @@ def collect_repository_evidence(
                     "run": None,
                     "receipt": None,
                     "freshness": None,
+                    "change_scope": None,
                     "anomaly": None,
                     "source_urls": {},
                 }
@@ -344,11 +399,39 @@ def collect_repository_evidence(
                     enriched_run["repository_full_name"] = repository
                     try:
                         evidence = evidence_from_github_actions(enriched_run, jobs)
-                        freshness = assess_evidence_freshness(
-                            evidence, {repository: target_sha},
+                        run_sha = evidence.commit_sha
+                        cache_key = (repository, run_sha, target_sha)
+                        compare_url = (
+                            f"{root}/repos/{encoded_repo}/compare/"
+                            f"{run_sha}...{target_sha}"
                         )
+                        if cache_key not in compare_cache:
+                            try:
+                                compare_cache[cache_key] = _compare_change_scope(
+                                    getter, root, encoded_repo, run_sha, target_sha, headers,
+                                )
+                            except Exception as compare_error:
+                                compare_cache[cache_key] = assess_change_scope(
+                                    (), complete=False,
+                                    reason=(
+                                        "GitHub compare request failed: "
+                                        f"{type(compare_error).__name__}: {compare_error}"
+                                    ),
+                                )
+                        change_scope = compare_cache[cache_key]
                         run_record["receipt"] = evidence.to_dict()
-                        run_record["freshness"] = freshness.to_dict()
+                        run_record["change_scope"] = change_scope.to_dict()
+                        run_record["source_urls"]["compare"] = (
+                            compare_url if run_sha != target_sha else None
+                        )
+                        if change_scope.status == "unknown":
+                            record["coverage_warnings"].append({
+                                "kind": "change_scope_unknown",
+                                "workflow_id": workflow_id,
+                                "run_id": run_id,
+                                "detail": change_scope.reason,
+                            })
+                        freshness_pending.append((run_record, evidence, change_scope))
                     except RunEvidenceError as exc:
                         message = str(exc)
                         kind = (
@@ -386,6 +469,29 @@ def collect_repository_evidence(
             })
         records.append(record)
 
+    # Resolve dependency pins only after every repository target revision is known.
+    # The receipt's own source revision is assessed separately through its changed paths.
+    for run_record, evidence, change_scope in freshness_pending:
+        dependency_targets = dict(expected_revisions)
+        dependency_targets[evidence.repository] = evidence.commit_sha
+        dependency_freshness = assess_evidence_freshness(evidence, dependency_targets)
+        if dependency_freshness.status == "stale" or change_scope.status == "stale":
+            combined_status = "stale"
+        elif dependency_freshness.status == "unknown" or change_scope.status == "unknown":
+            combined_status = "unknown"
+        else:
+            combined_status = "current"
+        freshness_payload: dict[str, Any] = {
+            "schema": "virtual-layer.workflow-freshness.v1",
+            "status": combined_status,
+            "source_commit_sha": evidence.commit_sha,
+            "target_commit_sha": expected_revisions.get(evidence.repository),
+            "dependency_assessment": dependency_freshness.to_dict(),
+            "change_scope": change_scope.to_dict(),
+        }
+        freshness_payload["fingerprint"] = value_digest(freshness_payload)
+        run_record["freshness"] = freshness_payload
+
     workflows = [
         workflow
         for repository_record in records
@@ -396,7 +502,7 @@ def collect_repository_evidence(
         for workflow in workflows if workflow["freshness"] is not None
     ]
     snapshot: dict[str, Any] = {
-        "schema": "virtual-layer.repository-evidence-snapshot.v3",
+        "schema": "virtual-layer.repository-evidence-snapshot.v4",
         "captured_at": _captured_at(captured_at),
         "collection_mode": "read_only",
         "repository_count": len(records),
@@ -410,6 +516,13 @@ def collect_repository_evidence(
         "current_receipt_count": freshness_states.count("current"),
         "stale_receipt_count": freshness_states.count("stale"),
         "unknown_receipt_count": freshness_states.count("unknown"),
+        "change_scope_status_counts": {
+            status: sum(
+                workflow["change_scope"]["status"] == status
+                for workflow in workflows if workflow["change_scope"] is not None
+            )
+            for status in ("current", "stale", "unknown")
+        },
         "expected_revisions": dict(sorted(expected_revisions.items())),
         "repositories": records,
     }
