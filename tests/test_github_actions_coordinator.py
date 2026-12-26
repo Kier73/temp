@@ -64,7 +64,7 @@ class FakeGitHub:
     def __init__(
         self, *, runs=None, jobs=None, jobs_by_run=None, branch_sha=SHA,
         workflow_inventory=None, workflow_total_count=None,
-        workflow_runs_by_id=None, job_total_count=None,
+        workflow_runs_by_id=None, job_total_count=None, compare_payloads=None,
     ):
         self.runs = [run_payload()] if runs is None else runs
         self.jobs = jobs
@@ -74,6 +74,7 @@ class FakeGitHub:
         self.workflow_total_count = workflow_total_count
         self.workflow_runs_by_id = workflow_runs_by_id or {}
         self.job_total_count = job_total_count or {}
+        self.compare_payloads = compare_payloads or {}
         self.calls = []
 
     def __call__(self, url, headers):
@@ -85,6 +86,17 @@ class FakeGitHub:
             return {"default_branch": "main"}
         if path.endswith("/branches/main"):
             return {"commit": {"sha": self.branch_sha}}
+        if "/compare/" in path:
+            base_head = path.split("/compare/", 1)[1]
+            base_sha, head_sha = base_head.split("...", 1)
+            return self.compare_payloads.get(
+                (base_sha, head_sha),
+                {
+                    "status": "ahead",
+                    "merge_base_commit": {"sha": base_sha},
+                    "files": [],
+                },
+            )
         if path.endswith("/actions/workflows"):
             inventory = self.workflow_inventory
             if inventory is None:
@@ -132,7 +144,7 @@ class ReadOnlyCoordinatorTests(unittest.TestCase):
         snapshot = self.collect(getter)
         record = snapshot["repositories"][0]
         workflow = record["workflows"][0]
-        self.assertEqual(snapshot["schema"], "virtual-layer.repository-evidence-snapshot.v3")
+        self.assertEqual(snapshot["schema"], "virtual-layer.repository-evidence-snapshot.v4")
         self.assertEqual(snapshot["receipt_count"], 1)
         self.assertEqual(snapshot["current_receipt_count"], 1)
         self.assertEqual(snapshot["anomaly_count"], 0)
@@ -171,6 +183,77 @@ class ReadOnlyCoordinatorTests(unittest.TestCase):
         self.assertEqual(snapshot["anomaly_count"], 1)
         self.assertEqual(workflows[0]["anomaly"]["kind"], "zero_job_run")
         self.assertIsNotNone(workflows[1]["receipt"])
+
+    def test_documentation_only_changes_keep_execution_receipt_current(self):
+        target = "b" * 40
+        getter = FakeGitHub(
+            branch_sha=target,
+            compare_payloads={(SHA, target): {
+                "status": "ahead",
+                "merge_base_commit": {"sha": SHA},
+                "files": [{"filename": "README.md", "status": "modified"}],
+            }},
+        )
+        workflow = self.collect(getter)["repositories"][0]["workflows"][0]
+        self.assertEqual(workflow["freshness"]["status"], "current")
+        self.assertEqual(workflow["change_scope"]["changed_scopes"], ["documentation"])
+        self.assertEqual(workflow["change_scope"]["invalidating_scopes"], [])
+
+    def test_implementation_changes_invalidate_execution_receipt(self):
+        target = "b" * 40
+        getter = FakeGitHub(
+            branch_sha=target,
+            compare_payloads={(SHA, target): {
+                "status": "ahead",
+                "merge_base_commit": {"sha": SHA},
+                "files": [{"filename": "mailcpu/worker.py", "status": "modified"}],
+            }},
+        )
+        workflow = self.collect(getter)["repositories"][0]["workflows"][0]
+        self.assertEqual(workflow["freshness"]["status"], "stale")
+        self.assertEqual(workflow["change_scope"]["invalidating_scopes"], ["implementation"])
+
+    def test_incomplete_compare_inventory_is_unknown_without_known_invalidation(self):
+        target = "b" * 40
+        files = [{"filename": f"docs/page-{i}.md", "status": "modified"} for i in range(300)]
+        getter = FakeGitHub(
+            branch_sha=target,
+            compare_payloads={(SHA, target): {
+                "status": "ahead",
+                "merge_base_commit": {"sha": SHA},
+                "files": files,
+            }},
+        )
+        workflow = self.collect(getter)["repositories"][0]["workflows"][0]
+        self.assertEqual(workflow["freshness"]["status"], "unknown")
+        self.assertFalse(workflow["change_scope"]["complete"])
+        self.assertEqual(workflow["change_scope"]["changed_scopes"], ["documentation"])
+
+    def test_diverged_source_history_is_unknown_not_fresh(self):
+        target = "b" * 40
+        getter = FakeGitHub(
+            branch_sha=target,
+            compare_payloads={(SHA, target): {
+                "status": "diverged",
+                "merge_base_commit": {"sha": "c" * 40},
+                "files": [],
+            }},
+        )
+        workflow = self.collect(getter)["repositories"][0]["workflows"][0]
+        self.assertEqual(workflow["freshness"]["status"], "unknown")
+        self.assertFalse(workflow["change_scope"]["complete"])
+
+    def test_compare_is_cached_for_workflows_on_the_same_revision(self):
+        target = "b" * 40
+        runs = [
+            run_payload(id=77, workflow_id=9),
+            run_payload(id=78, workflow_id=10, name="Integration"),
+        ]
+        getter = FakeGitHub(runs=runs, branch_sha=target)
+        snapshot = self.collect(getter)
+        compare_calls = [url for url in getter.calls if "/compare/" in url]
+        self.assertEqual(len(compare_calls), 1)
+        self.assertEqual(snapshot["workflow_count"], 2)
 
     def test_failed_workflow_is_valid_execution_evidence(self):
         snapshot = self.collect(FakeGitHub(runs=[run_payload(conclusion="failure")]))
