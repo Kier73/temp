@@ -526,3 +526,43 @@ The first learned model does not need to be large. It must be genuinely updated 
 E-CPU's open PR #270 adds an optional `.[model]` extra for PyTorch and a dedicated CPU model-orbit workflow. Its recorded model-orbit job passed, but the same PR's broader verification matrix still contains failures in privileged Linux observation, state relation and one live GitHub conditional-comparison job. PR #272 is a later repair batch covering several runtime and test regressions, but its broad specification matrix was queued at the time of this census and its own description acknowledges remaining conformance debt.
 
 Neither PR is treated as merged or as a fully green E-CPU baseline. The model-orbit success is useful evidence for the optional CPU PyTorch path; the unresolved checks remain blockers to claiming the complete E-CPU integration gate is healthy.
+
+
+## 12. First actual CPU language-model vertical slice
+
+The byte-ngram implementation and exchange-corpus trainer are now merged in TEMP. In-Formation-Space's hourly repository-exchange workflow checks out the trainer at an exact TEMP commit, downloads the exchange artifact from the same run, trains two CPU models, applies held-out promotion gates and preserves the result as an Actions artifact.
+
+The first successful end-to-end campaign is [In-Formation-Space run #51987118487](https://github.com/Kier73/In-Formation-Space/actions/runs/51987118487). All three jobs passed.
+
+### Dataset and partitions
+
+- 23 public repository observations and 506 directed messages.
+- README: 15 train / 4 validation / 4 challenge repositories.
+- Exchange: 210 train / 12 validation / 12 challenge messages, with cross-partition edges excluded.
+- No external paper abstracts are included.
+- Exchange relation candidates are treated as unverified text, never as verified labels.
+- Validation selects model order; challenge is only a promotion guard.
+
+### First model results
+
+| Corpus | Model | Validation bits/token | Unigram validation | Improvement | Challenge bits/token | Decision |
+|---|---|---:|---:|---:|---:|---|
+| README language | Byte 2-gram | 3.5081 | 5.0031 | 29.9% | 3.9201 | Accepted |
+| Repository communication | Byte 3-gram | 2.5859 | 5.3072 | 51.3% | 2.3239 | Accepted |
+
+The artifact [exchange-byte-lm-51987118487-1](https://github.com/Kier73/In-Formation-Space/actions/runs/51987118487/artifacts/17927452614) contains both candidate and promoted model files, corpus provenance and a training receipt. The compressed artifact is 129,103 bytes and is retained for 30 days.
+
+This is the first actual learned-from-data autoregressive language component in the connected programme. It is a statistical byte n-gram baseline with integer-count training, not a neural Transformer. The result demonstrates a reproducible CPU learning path and a measurable difference between technical README text and the system-generated communication corpus.
+
+### What is not yet solved
+
+The hourly job currently retrains from the latest snapshot. It does not yet preserve optimizer state, accumulate a replay buffer across epochs, or maintain a durable model registry. It also does not yet ingest image/audio/video observation packets. These are explicit next-stage requirements, not capabilities to assume.
+
+### Immediate progression
+
+1. Add a typed multimodal observation packet contract with source digest, modality, time/sequence position, features, relations, uncertainty and evidence status.
+2. Connect Structural Vision's image adapter and Virtual Layer Observer's exact-integer audio/video observer as separate modality encoders.
+3. Parameterize the synthetic audio/video generators and create disjoint mode/transition suites for cross-modal transfer.
+4. Train a small Q16 neural sequence/prediction component on the same declared corpus contract, preserving the byte n-gram as a baseline.
+5. Add durable checkpoint/replay lineage through E-CPU and model artifact retention through a versioned registry.
+6. Extend TEMP's synthesis/evaluation loop to compare neural, statistical, symbolic and hybrid model compositions under the same data, compute and held-out budgets.
