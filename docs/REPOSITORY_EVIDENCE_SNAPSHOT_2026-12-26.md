@@ -132,3 +132,19 @@ The detailed per-workflow run IDs and receipts are in the linked immutable artif
 - TEMP PR #54 expanded the coordinator from 8 to 23 repositories, added this programme's initial capability census and a regression test asserting 23 unique targets. It was merged after the TEMP test workflow passed.
 - VLD-Genomic-Algebra PR #1 added deterministic tests for its CPU integer Tier-2 trainer; it was merged after the full VLD CI passed.
 - VL-64 PR #48 is merged with bounded retries for transient HTTP failures. FileVisor PR #5 is also merged with request-budgeted retries and retry counts in observation receipts; TEMP consumer workflows are being repinned to that FileVisor revision.
+
+
+## 8. Candidate-evidence calibration from the repository exchange
+
+The hourly exchange artifact proposed five `workflow_dependency_pin_observed` relations from FileVisor to E-CPU, In-Formation-Space, Structural-Vision, VL-64 and VL-I, all pointing to `.github/workflows/tests.yml`.
+
+Direct inspection of each repository's current `.github/workflows` tree found that this path does not exist in those five repositories. These records therefore did not survive path-level verification and were not used for dependency updates. By contrast, TEMP's `tests.yml` and `active-acquisition-cycle.yml` were inspected directly and their FileVisor pins were updated to the merged retry-capable revision.
+
+This is a concrete example of the distinction the model programme must preserve:
+
+- lexical/static exchange candidates are hypotheses;
+- repository-tree and source-revision checks establish whether a path or dependency actually exists;
+- runtime tests establish whether the dependency works;
+- only independently verified outcomes should become positive training labels.
+
+The exchange network remains useful for discovering candidate relationships, but candidate counts must never be interpreted as verified integrations.
