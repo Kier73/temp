@@ -50,7 +50,7 @@ def main(argv: list[str] | None = None) -> int:
         f"fingerprint={snapshot['fingerprint']}"
     )
     # A fully written snapshot with zero receipts is still a valid collection
-    # result: anomalies must be uploaded and inspected, not hidden by failure. 
+    # result: anomalies must be uploaded and inspected, not hidden by failure.
     return 0
 
 
