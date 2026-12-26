@@ -4,7 +4,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 from tempsynth.github_actions_coordinator import (
     CoordinatorError, collect_repository_evidence, snapshot_json,
@@ -48,29 +48,65 @@ def job_payload(run_id=77, **overrides):
     return result
 
 
+def workflow_payload(workflow_id=9, **overrides):
+    result = {
+        "id": workflow_id,
+        "name": "CI" if workflow_id == 9 else f"Workflow {workflow_id}",
+        "path": ".github/workflows/ci.yml" if workflow_id == 9
+            else f".github/workflows/workflow-{workflow_id}.yml",
+        "state": "active",
+    }
+    result.update(overrides)
+    return result
+
+
 class FakeGitHub:
     def __init__(
         self, *, runs=None, jobs=None, jobs_by_run=None, branch_sha=SHA,
-        run_total_count=None, job_total_count=None,
+        workflow_inventory=None, workflow_total_count=None,
+        workflow_runs_by_id=None, job_total_count=None,
     ):
         self.runs = [run_payload()] if runs is None else runs
         self.jobs = jobs
         self.jobs_by_run = jobs_by_run or {}
         self.branch_sha = branch_sha
-        self.run_total_count = run_total_count
+        self.workflow_inventory = workflow_inventory
+        self.workflow_total_count = workflow_total_count
+        self.workflow_runs_by_id = workflow_runs_by_id or {}
         self.job_total_count = job_total_count or {}
         self.calls = []
 
     def __call__(self, url, headers):
         self.calls.append(url)
-        path = urlparse(url).path
+        parsed = urlparse(url)
+        path = parsed.path
+        query = parse_qs(parsed.query)
         if path.startswith("/repos/Kier73/") and path.count("/") == 3:
             return {"default_branch": "main"}
         if path.endswith("/branches/main"):
             return {"commit": {"sha": self.branch_sha}}
-        if path.endswith("/actions/runs"):
-            total = len(self.runs) if self.run_total_count is None else self.run_total_count
-            return {"total_count": total, "workflow_runs": self.runs}
+        if path.endswith("/actions/workflows"):
+            inventory = self.workflow_inventory
+            if inventory is None:
+                by_id = {}
+                for run in self.runs:
+                    wid = run.get("workflow_id")
+                    by_id.setdefault(wid, workflow_payload(wid, name=run.get("name"),
+                                                            path=run.get("path")))
+                inventory = list(by_id.values())
+            total = len(inventory) if self.workflow_total_count is None else self.workflow_total_count
+            per_page = int(query.get("per_page", ["100"])[0])
+            page = int(query.get("page", ["1"])[0])
+            start = (page - 1) * per_page
+            return {"total_count": total, "workflows": inventory[start:start + per_page]}
+        if "/actions/workflows/" in path and path.endswith("/runs"):
+            workflow_id = int(path.split("/actions/workflows/")[1].split("/")[0])
+            runs = self.workflow_runs_by_id.get(
+                workflow_id, [run for run in self.runs if run.get("workflow_id") == workflow_id]
+            )
+            runs = [run for run in runs if run.get("status") == "completed"
+                    and run.get("head_branch") == query.get("branch", ["main"])[0]]
+            return {"total_count": len(runs), "workflow_runs": runs[:1]}
         if "/actions/runs/" in path and path.endswith("/jobs"):
             run_id = int(path.split("/actions/runs/")[1].split("/")[0])
             jobs = self.jobs_by_run.get(
@@ -96,22 +132,23 @@ class ReadOnlyCoordinatorTests(unittest.TestCase):
         snapshot = self.collect(getter)
         record = snapshot["repositories"][0]
         workflow = record["workflows"][0]
+        self.assertEqual(snapshot["schema"], "virtual-layer.repository-evidence-snapshot.v3")
         self.assertEqual(snapshot["receipt_count"], 1)
         self.assertEqual(snapshot["current_receipt_count"], 1)
         self.assertEqual(snapshot["anomaly_count"], 0)
         self.assertEqual(workflow["receipt"]["run_id"], 77)
         self.assertEqual(workflow["freshness"]["status"], "current")
         self.assertEqual(record["target_commit_sha"], SHA)
-        self.assertEqual(len(getter.calls), 4)
+        self.assertEqual(len(getter.calls), 5)
         self.assertNotIn("Authorization", str(snapshot))
 
     def test_selects_latest_completed_run_per_workflow(self):
-        runs = [
-            run_payload(id=78, workflow_id=9, created_at="2026-12-26T10:02:00Z"),
-            run_payload(id=77, workflow_id=9, created_at="2026-12-26T10:01:00Z"),
-            run_payload(id=90, workflow_id=10, name="Integration", path=".github/workflows/integration.yml"),
-        ]
-        snapshot = self.collect(FakeGitHub(runs=runs))
+        older = run_payload(id=77, workflow_id=9, created_at="2026-12-26T10:01:00Z")
+        latest = run_payload(id=78, workflow_id=9, created_at="2026-12-26T10:02:00Z")
+        second = run_payload(id=90, workflow_id=10, name="Integration",
+                             path=".github/workflows/integration.yml")
+        getter = FakeGitHub(runs=[latest, older, second])
+        snapshot = self.collect(getter)
         workflows = snapshot["repositories"][0]["workflows"]
         self.assertEqual(snapshot["workflow_count"], 2)
         self.assertEqual(snapshot["receipt_count"], 2)
@@ -148,11 +185,48 @@ class ReadOnlyCoordinatorTests(unittest.TestCase):
         self.assertEqual(workflow["anomaly"]["kind"], "run_collection_error")
         self.assertIn("incomplete workflow job page", workflow["anomaly"]["detail"])
 
-    def test_run_page_truncation_is_visible_as_coverage_warning(self):
-        snapshot = self.collect(FakeGitHub(run_total_count=101))
+    def test_inventory_paginates_past_first_page(self):
+        inventory = [workflow_payload(9), workflow_payload(10), workflow_payload(11)]
+        runs = [
+            run_payload(id=90, workflow_id=9),
+            run_payload(id=100, workflow_id=10),
+            run_payload(id=110, workflow_id=11),
+        ]
+        getter = FakeGitHub(
+            runs=runs, workflow_inventory=inventory, workflow_total_count=3,
+        )
+        snapshot = self.collect(getter, per_page=2)
         record = snapshot["repositories"][0]
-        self.assertEqual(record["coverage_warnings"][0]["kind"], "workflow_run_page_truncated")
-        self.assertEqual(snapshot["coverage_warning_count"], 1)
+        self.assertEqual(record["workflow_inventory"]["observed_count"], 3)
+        self.assertTrue(record["workflow_inventory"]["complete"])
+        self.assertEqual(snapshot["workflow_count"], 3)
+        self.assertEqual(snapshot["coverage_warning_count"], 0)
+        inventory_calls = [url for url in getter.calls if urlparse(url).path.endswith("/actions/workflows")]
+        self.assertEqual(len(inventory_calls), 2)
+
+    def test_inventory_short_page_is_reported_as_incomplete(self):
+        inventory = [workflow_payload(9)]
+        getter = FakeGitHub(
+            runs=[run_payload()], workflow_inventory=inventory,
+            workflow_total_count=2,
+        )
+        snapshot = self.collect(getter, per_page=2)
+        record = snapshot["repositories"][0]
+        self.assertFalse(record["workflow_inventory"]["complete"])
+        self.assertEqual(
+            record["coverage_warnings"][0]["kind"], "workflow_inventory_incomplete",
+        )
+
+    def test_workflow_with_no_completed_run_remains_visible(self):
+        getter = FakeGitHub(
+            runs=[run_payload(status="in_progress", conclusion=None)],
+            workflow_inventory=[workflow_payload(9)],
+        )
+        snapshot = self.collect(getter)
+        workflow = snapshot["repositories"][0]["workflows"][0]
+        self.assertEqual(workflow["anomaly"]["kind"], "no_completed_runs_observed")
+        self.assertEqual(snapshot["workflow_count"], 1)
+        self.assertEqual(snapshot["receipt_count"], 0)
 
     def test_invalid_default_branch_sha_is_anomaly(self):
         snapshot = self.collect(FakeGitHub(branch_sha="main"))
@@ -160,17 +234,6 @@ class ReadOnlyCoordinatorTests(unittest.TestCase):
             snapshot["repositories"][0]["collection_anomalies"][0]["kind"],
             "collection_error",
         )
-
-    def test_no_completed_runs_is_explicit_anomaly(self):
-        snapshot = self.collect(FakeGitHub(runs=[
-            run_payload(status="in_progress", conclusion=None),
-        ]))
-        record = snapshot["repositories"][0]
-        self.assertEqual(
-            record["collection_anomalies"][0]["kind"],
-            "no_completed_runs_observed",
-        )
-        self.assertEqual(record["workflows"], [])
 
     def test_api_failure_is_isolated_to_one_repository(self):
         getter = FakeGitHub()
