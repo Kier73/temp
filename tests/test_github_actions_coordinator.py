@@ -61,9 +61,9 @@ class FakeGitHub:
             return {"workflow_runs": self.runs}
         if path.endswith("/jobs"):
             payload = dict(self.jobs[0])
-        payload.setdefault("total_count", len(payload["jobs"]))
-        return payload
-        raise AssertionError(f"unexpected URL: {url}")
+            payload.setdefault("total_count", len(payload["jobs"]))
+            return payload
+        raise AssertionError(f"unexpected URL: {url")}
 
 
 class ReadOnlyCoordinatorTests(unittest.TestCase):
@@ -85,7 +85,6 @@ class ReadOnlyCoordinatorTests(unittest.TestCase):
         self.assertNotIn("Authorization", str(snapshot))
 
     def test_incomplete_job_page_is_anomaly_not_receipt(self):
-        snapshot = self.collect(FakeGitHub(jobs=[job_payload()]))
         # Simulate an API response whose total_count exceeds the first page.
         getter = FakeGitHub()
         original = getter
