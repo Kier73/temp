@@ -12,8 +12,8 @@ class RepositoryCoordinationTargetsTests(unittest.TestCase):
         payload = json.loads(path.read_text(encoding="utf-8"))
         self.assertEqual(payload["schema"], "virtual-layer.repository-coordination-targets.v1")
         repositories = payload["repositories"]
-        self.assertEqual(len(repositories), 23)
-        self.assertEqual(len(set(repositories)), 23)
+        self.assertEqual(len(repositories), 24)
+        self.assertEqual(len(set(repositories)), 24)
         for repository in repositories:
             self.assertIsInstance(repository, str)
             owner, separator, name = repository.partition("/")
