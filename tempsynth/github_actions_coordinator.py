@@ -1,8 +1,9 @@
 """Read-only GitHub Actions evidence collection across repositories.
 
-Selects the latest completed run per workflow within a bounded run page,
-normalizes only complete runs with job evidence, and preserves anomalies.
-The coordinator never dispatches workflows or writes to source repositories.
+Enumerates workflow definitions first, then queries each workflow's latest
+completed run independently. This avoids losing older or infrequently-run
+workflows behind a repository-wide run-page limit. The coordinator never
+dispatches workflows or writes to source repositories.
 """
 from __future__ import annotations
 
@@ -96,6 +97,87 @@ def _run_summary(run: Mapping[str, Any], job_count: int | None = None) -> dict[s
     return summary
 
 
+def _workflow_inventory(
+    getter: JsonGetter,
+    root: str,
+    encoded_repo: str,
+    per_page: int,
+) -> tuple[list[Mapping[str, Any]], int, list[dict[str, Any]]]:
+    """Fetch every workflow definition, following pagination conservatively."""
+    workflows: list[Mapping[str, Any]] = []
+    seen_ids: set[int] = set()
+    warnings: list[dict[str, Any]] = []
+    page = 1
+    reported_total: int | None = None
+
+    while reported_total is None or len(workflows) < reported_total:
+        query = urlencode({"per_page": per_page, "page": page})
+        url = f"{root}/repos/{encoded_repo}/actions/workflows?{query}"
+        payload = getter(url, {
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "TEMP-read-only-evidence-coordinator",
+        })
+        page_items = payload.get("workflows")
+        total = payload.get("total_count")
+        if not isinstance(page_items, list):
+            raise CoordinatorError("workflow inventory response has no workflows list")
+        if (isinstance(total, bool) or not isinstance(total, int)
+                or total < 0 or total < len(page_items)):
+            raise CoordinatorError("workflow inventory response has an invalid total_count")
+        if reported_total is None:
+            reported_total = total
+        elif total != reported_total:
+            warnings.append({
+                "kind": "workflow_inventory_changed_during_collection",
+                "detail": (
+                    f"Workflow inventory total changed from {reported_total} "
+                    f"to {total} while paging."
+                ),
+            })
+            reported_total = max(reported_total, total)
+
+        for item in page_items:
+            if not isinstance(item, Mapping):
+                warnings.append({
+                    "kind": "invalid_workflow_inventory_entry",
+                    "detail": "A workflow inventory entry was not an object.",
+                })
+                continue
+            workflow_id = item.get("id")
+            if (isinstance(workflow_id, bool) or not isinstance(workflow_id, int)
+                    or workflow_id <= 0):
+                warnings.append({
+                    "kind": "workflow_missing_id",
+                    "path": item.get("path"),
+                    "detail": "Workflow inventory entry has no valid numeric ID.",
+                })
+                continue
+            if workflow_id in seen_ids:
+                warnings.append({
+                    "kind": "duplicate_workflow_id",
+                    "workflow_id": workflow_id,
+                    "detail": "Workflow inventory returned a duplicate ID.",
+                })
+                continue
+            seen_ids.add(workflow_id)
+            workflows.append(item)
+
+        if not page_items or len(page_items) < per_page:
+            if len(workflows) < reported_total:
+                warnings.append({
+                    "kind": "workflow_inventory_incomplete",
+                    "detail": (
+                        f"Collected {len(workflows)} of {reported_total} "
+                        "reported workflow definitions."
+                    ),
+                })
+            break
+        page += 1
+
+    return workflows, reported_total or 0, warnings
+
+
 def collect_repository_evidence(
     repositories: Sequence[str],
     *,
@@ -105,13 +187,14 @@ def collect_repository_evidence(
     captured_at: str | None = None,
     get_json: JsonGetter | None = None,
 ) -> dict[str, Any]:
-    """Collect the latest completed Actions run for each observed workflow.
+    """Collect the latest completed Actions run for every listed workflow.
 
     Repository metadata selects each default branch. Its exact commit is
-    recorded independently from each workflow run's commit. GitHub returns
-    workflow runs newest-first; the first completed run for each workflow ID
-    in the bounded page is selected. Missing runs, zero-job runs, incomplete
-    job pages, malformed payloads, and API errors remain explicit evidence.
+    recorded independently from each workflow run's commit. Workflow
+    definitions are enumerated through the workflows API, then each workflow
+    is queried with branch=default and status=completed, per_page=1. Missing
+    runs, zero-job runs, incomplete job pages, malformed payloads, and API
+    errors remain explicit evidence.
     """
     if not isinstance(repositories, Sequence) or isinstance(repositories, (str, bytes)):
         raise CoordinatorError("repositories must be a sequence of owner/name strings")
@@ -143,7 +226,7 @@ def collect_repository_evidence(
             "repository": repository,
             "default_branch": None,
             "target_commit_sha": None,
-            "run_page": None,
+            "workflow_inventory": None,
             "workflows": [],
             "collection_anomalies": [],
             "coverage_warnings": [],
@@ -164,80 +247,89 @@ def collect_repository_evidence(
             record["target_commit_sha"] = target_sha
             expected_revisions[repository] = target_sha
 
-            query = urlencode({"branch": branch, "per_page": per_page})
-            runs_url = f"{root}/repos/{encoded_repo}/actions/runs?{query}"
-            runs_data = getter(runs_url, headers)
-            workflow_runs = runs_data.get("workflow_runs")
-            total_runs = runs_data.get("total_count")
-            if not isinstance(workflow_runs, list):
-                raise CoordinatorError("workflow runs response has no workflow_runs list")
-            if (isinstance(total_runs, bool) or not isinstance(total_runs, int)
-                    or total_runs < len(workflow_runs)):
-                raise CoordinatorError("workflow runs response has an invalid total_count")
-
-            record["run_page"] = {
-                "reported_total_count": total_runs,
-                "observed_count": len(workflow_runs),
+            workflows_url = f"{root}/repos/{encoded_repo}/actions/workflows"
+            inventory, inventory_total, inventory_warnings = _workflow_inventory(
+                getter, root, encoded_repo, per_page,
+            )
+            record["workflow_inventory"] = {
+                "reported_total_count": inventory_total,
+                "observed_count": len(inventory),
                 "per_page": per_page,
-                "truncated": total_runs > len(workflow_runs),
+                "complete": len(inventory) >= inventory_total
+                    and not any(w["kind"] == "workflow_inventory_incomplete"
+                                for w in inventory_warnings),
             }
-            if total_runs > len(workflow_runs):
-                record["coverage_warnings"].append({
-                    "kind": "workflow_run_page_truncated",
-                    "detail": (
-                        f"Observed {len(workflow_runs)} of {total_runs} workflow runs; "
-                        "older workflows may not be represented."
-                    ),
-                })
+            record["coverage_warnings"].extend(inventory_warnings)
 
-            # GitHub's workflow-runs endpoint is newest-first. Keep the first
-            # completed run per workflow; do not let a successful sibling
-            # workflow conceal a failure or orchestration anomaly elsewhere.
-            latest_by_workflow: dict[int, Mapping[str, Any]] = {}
-            for item in workflow_runs:
-                if not isinstance(item, Mapping) or item.get("status") != "completed":
-                    continue
-                workflow_id = item.get("workflow_id")
-                if (isinstance(workflow_id, bool) or not isinstance(workflow_id, int)
-                        or workflow_id <= 0):
-                    record["collection_anomalies"].append({
-                        "kind": "run_missing_workflow_id",
-                        "run_id": item.get("id"),
-                        "detail": "Completed run has no valid workflow_id; it cannot be grouped safely.",
-                    })
-                    continue
-                latest_by_workflow.setdefault(workflow_id, item)
-
-            if not latest_by_workflow and not record["collection_anomalies"]:
-                record["collection_anomalies"].append({
-                    "kind": "no_completed_runs_observed",
-                    "detail": "No completed workflow run was present in the requested page.",
-                    "observed_run_count": len(workflow_runs),
-                })
-
-            for workflow_id, run in sorted(latest_by_workflow.items()):
+            for workflow in sorted(inventory, key=lambda item: item["id"]):
+                workflow_id = workflow["id"]
+                workflow_path = workflow.get("path")
+                workflow_name = workflow.get("name")
                 run_record: dict[str, Any] = {
                     "workflow_id": workflow_id,
-                    "workflow_name": run.get("name"),
-                    "workflow_path": run.get("path"),
-                    "run": _run_summary(run),
+                    "workflow_name": workflow_name,
+                    "workflow_path": workflow_path,
+                    "workflow_state": workflow.get("state"),
+                    "run": None,
                     "receipt": None,
                     "freshness": None,
                     "anomaly": None,
                     "source_urls": {},
                 }
-                run_id = run.get("id")
-                if isinstance(run_id, bool) or not isinstance(run_id, int) or run_id <= 0:
-                    run_record["anomaly"] = {
-                        "kind": "invalid_run_id",
-                        "detail": "Selected completed run has no valid run ID.",
-                    }
-                    record["workflows"].append(run_record)
-                    continue
-
-                jobs_url = f"{root}/repos/{encoded_repo}/actions/runs/{run_id}/jobs?per_page=100"
-                run_record["source_urls"] = {"jobs": jobs_url}
+                query = urlencode({
+                    "branch": branch,
+                    "status": "completed",
+                    "per_page": 1,
+                })
+                runs_url = (
+                    f"{root}/repos/{encoded_repo}/actions/workflows/"
+                    f"{workflow_id}/runs?{query}"
+                )
+                run_record["source_urls"]["runs"] = runs_url
                 try:
+                    runs_data = getter(runs_url, headers)
+                    runs = runs_data.get("workflow_runs")
+                    total_runs = runs_data.get("total_count")
+                    if not isinstance(runs, list):
+                        raise CoordinatorError(
+                            "workflow-specific runs response has no workflow_runs list"
+                        )
+                    if (isinstance(total_runs, bool) or not isinstance(total_runs, int)
+                            or total_runs < len(runs) or total_runs < 0):
+                        raise CoordinatorError(
+                            "workflow-specific runs response has an invalid total_count"
+                        )
+                    if not runs:
+                        run_record["anomaly"] = {
+                            "kind": "no_completed_runs_observed",
+                            "detail": (
+                                "Workflow is present in the repository inventory but "
+                                "has no completed run on the selected default branch."
+                            ),
+                            "reported_completed_run_count": total_runs,
+                        }
+                        record["workflows"].append(run_record)
+                        continue
+
+                    run = runs[0]
+                    if not isinstance(run, Mapping):
+                        raise CoordinatorError("workflow run entry is not an object")
+                    if run.get("workflow_id") != workflow_id:
+                        raise CoordinatorError(
+                            "workflow-specific run response contains a different workflow ID"
+                        )
+                    run_record["run"] = _run_summary(run)
+                    run_id = run.get("id")
+                    if isinstance(run_id, bool) or not isinstance(run_id, int) or run_id <= 0:
+                        run_record["anomaly"] = {
+                            "kind": "invalid_run_id",
+                            "detail": "Selected completed run has no valid run ID.",
+                        }
+                        record["workflows"].append(run_record)
+                        continue
+
+                    jobs_url = f"{root}/repos/{encoded_repo}/actions/runs/{run_id}/jobs?per_page=100"
+                    run_record["source_urls"]["jobs"] = jobs_url
                     jobs_data = getter(jobs_url, headers)
                     jobs = jobs_data.get("jobs")
                     total_jobs = jobs_data.get("total_count")
@@ -283,14 +375,14 @@ def collect_repository_evidence(
             record["source_urls"] = {
                 "repository": repo_url,
                 "branch": branch_url,
-                "runs": runs_url,
+                "workflows": workflows_url,
             }
         except CoordinatorError as exc:
             record["collection_anomalies"].append({
                 "kind": "collection_error",
                 "detail": str(exc),
             })
-        except Exception as exc:  # isolate one repository from the rest of the cycle
+        except Exception as exc:
             record["collection_anomalies"].append({
                 "kind": "unexpected_collection_error",
                 "detail": f"{type(exc).__name__}: {exc}",
@@ -307,7 +399,7 @@ def collect_repository_evidence(
         for workflow in workflows if workflow["freshness"] is not None
     ]
     snapshot: dict[str, Any] = {
-        "schema": "virtual-layer.repository-evidence-snapshot.v2",
+        "schema": "virtual-layer.repository-evidence-snapshot.v3",
         "captured_at": _captured_at(captured_at),
         "collection_mode": "read_only",
         "repository_count": len(records),
