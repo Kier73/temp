@@ -30,7 +30,7 @@ def main(argv: list[str] | None = None) -> int:
         default=Path("repository-evidence-snapshot.json"),
         help="snapshot output path (default: repository-evidence-snapshot.json)",
     )
-    parser.add_argument("--per-page", type=int, default=10)
+    parser.add_argument("--per-page", type=int, default=100)
     args = parser.parse_args(argv)
 
     try:
