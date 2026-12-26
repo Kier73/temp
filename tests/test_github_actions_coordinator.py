@@ -228,6 +228,33 @@ class ReadOnlyCoordinatorTests(unittest.TestCase):
         self.assertEqual(workflow["freshness"]["status"], "unknown")
         self.assertFalse(workflow["change_scope"]["complete"])
         self.assertEqual(workflow["change_scope"]["changed_scopes"], ["documentation"])
+        self.assertEqual(snapshot["coverage_warning_count"], 1)
+        self.assertEqual(snapshot["change_scope_incomplete_count"], 1)
+
+    def test_incomplete_compare_with_known_invalidation_is_stale_and_warned(self):
+        target = "b" * 40
+        files = [
+            {"filename": "mailcpu/worker.py", "status": "modified"},
+            *[
+                {"filename": f"docs/page-{i}.md", "status": "modified"}
+                for i in range(299)
+            ],
+        ]
+        getter = FakeGitHub(
+            branch_sha=target,
+            compare_payloads={(SHA, target): {
+                "status": "ahead",
+                "merge_base_commit": {"sha": SHA},
+                "files": files,
+            }},
+        )
+        snapshot = self.collect(getter)
+        workflow = snapshot["repositories"][0]["workflows"][0]
+        self.assertEqual(workflow["freshness"]["status"], "stale")
+        self.assertFalse(workflow["change_scope"]["complete"])
+        self.assertEqual(workflow["change_scope"]["invalidating_scopes"], ["implementation"])
+        self.assertEqual(snapshot["coverage_warning_count"], 1)
+        self.assertEqual(snapshot["change_scope_incomplete_count"], 1)
 
     def test_diverged_source_history_is_unknown_not_fresh(self):
         target = "b" * 40
