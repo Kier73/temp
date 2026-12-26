@@ -45,6 +45,7 @@ SPLITS = {
         "Kier73/V.I.P",
         "Kier73/temp",
         "Kier73/Intelligent-Emulation",
+        "Kier73/Agent-Improv",
     ),
 }
 ORDERS = (0, 1, 2, 3, 4)
@@ -99,8 +100,8 @@ def load_exchange_corpus(exchange_dir: Path) -> tuple[dict, dict]:
 
     if summary.get("schema") != "kier73.repository-exchange/0.2":
         raise ValueError("unsupported repository-exchange schema")
-    if summary.get("observed_public_peers") != 23 or len(observations) != 23:
-        raise ValueError("incomplete 23-repository observation set")
+    if summary.get("observed_public_peers") != 24 or len(observations) != 24:
+        raise ValueError("incomplete 24-repository observation set")
     if summary.get("directed_exchange_count") != len(exchanges):
         raise ValueError("exchange count does not match summary")
     if summary.get("unavailable_peers") != 0 or summary.get("withheld_private_or_unknown_peers") != 0:
@@ -110,8 +111,8 @@ def load_exchange_corpus(exchange_dir: Path) -> tuple[dict, dict]:
         raise ValueError("exchange claim boundary is missing or weakened")
 
     expected_repositories = {repo for repositories in SPLITS.values() for repo in repositories}
-    if len(expected_repositories) != 23:
-        raise ValueError("training split definition must contain 23 unique repositories")
+    if len(expected_repositories) != 24:
+        raise ValueError("training split definition must contain 24 unique repositories")
     observed_repositories = {item.get("repository") for item in observations}
     if observed_repositories != expected_repositories:
         raise ValueError("observed repositories do not match the declared split")
@@ -196,7 +197,7 @@ def load_exchange_corpus(exchange_dir: Path) -> tuple[dict, dict]:
             "interpretation_status": "lexical_candidate_only",
         })
 
-    expected_pairs = 23 * 22
+    expected_pairs = 24 * 23
     if len(seen_pairs) != expected_pairs:
         raise ValueError(f"expected {expected_pairs} directed peer pairs, observed {len(seen_pairs)}")
 
