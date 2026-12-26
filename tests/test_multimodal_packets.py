@@ -17,7 +17,7 @@ def digest(value: bytes) -> str:
 
 
 class MultimodalPacketTests(unittest.TestCase):
-    def make_packet(self, features=None):
+    def make_packet(self, features=None, relations=None):
         return ModalityPacket(
             packet_id="audio.case-01",
             modality="audio",
@@ -27,7 +27,9 @@ class MultimodalPacketTests(unittest.TestCase):
                 Feature("sample_rate_hz", 8000, "Hz", "observed"),
                 Feature("pre_mode_omega", 3, "mod8", "derived"),
             )),
-            relations=(Relation("pre_mode_omega", "precedes", "sample_rate_hz", "candidate"),),
+            relations=tuple(relations if relations is not None else (
+                Relation("pre_mode_omega", "precedes", "sample_rate_hz", "candidate"),
+            )),
             evidence_status="observed",
             timestamp_utc="2026-12-26T00:00:00Z",
             uncertainty_ppm=1250,
@@ -36,8 +38,9 @@ class MultimodalPacketTests(unittest.TestCase):
     def test_feature_order_does_not_change_canonical_packet_identity(self):
         a = Feature("a_feature", 1, "unitless")
         b = Feature("b_feature", 2, "unitless")
-        first = self.make_packet((b, a))
-        second = self.make_packet((a, b))
+        relation = (Relation("a_feature", "related_to", "b_feature"),)
+        first = self.make_packet((b, a), relation)
+        second = self.make_packet((a, b), relation)
         self.assertEqual(first.fingerprint, second.fingerprint)
         self.assertEqual(first.to_json_bytes(), second.to_json_bytes())
         self.assertEqual(first.to_token_bytes(), second.to_token_bytes())
