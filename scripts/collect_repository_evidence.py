@@ -7,6 +7,10 @@ import os
 from pathlib import Path
 import sys
 
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
 from tempsynth.github_actions_coordinator import (
     CoordinatorError, collect_repository_evidence, snapshot_json,
 )
