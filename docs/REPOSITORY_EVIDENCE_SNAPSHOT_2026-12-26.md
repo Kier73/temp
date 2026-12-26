@@ -170,3 +170,34 @@ The independent CDCL baseline solved the four final instances in approximately 2
 The negative result is useful: the verifier correctly refused to promote a policy that did not improve held-out performance, and the training overhead is not amortized by this small workload. The next experiment should expand workload diversity, compare more operation families, and separately measure one-time training cost versus amortized repeated-use cost. The policy must remain unpromoted until it beats the strongest relevant baseline on untouched cases.
 
 The first matrix run also exposed a Windows-only reporting-shell issue: the policy training itself completed, but the JSON summary heredoc was interpreted by PowerShell. PR [#463](https://github.com/Kier73/In-Formation-Space/pull/463) sets that summary step to Bash and is undergoing a full four-platform rerun.
+
+
+## 10. First successful per-epoch CPU language-model training
+
+In-Formation-Space PRs [#464](https://github.com/Kier73/In-Formation-Space/pull/464) and [#465](https://github.com/Kier73/In-Formation-Space/pull/465) connected the hourly repository-exchange artifact to TEMP's pinned byte n-gram trainer. The first end-to-end run, [#51987118487](https://github.com/Kier73/In-Formation-Space/actions/runs/51987118487), completed all three jobs successfully: exchange tests, 23-repository acquisition/exchange, and CPU model training.
+
+The model artifact is [exchange-byte-lm-51987118487-1](https://github.com/Kier73/In-Formation-Space/actions/runs/51987118487/artifacts/17927452614), 129,103 bytes compressed, with a 30-day retention window. It contains two candidate checkpoints, two promoted checkpoints, a corpus manifest and a training receipt.
+
+### Dataset boundary
+
+- 23 public repository observations and 506 directed exchange messages.
+- README corpus: 15 training, 4 validation and 4 challenge repositories.
+- Exchange corpus: 210 training, 12 validation and 12 challenge messages. Only edges whose source and recipient both belong to the same partition are included; cross-partition edges are excluded.
+- External paper abstracts are not used.
+- Lexical exchange relations remain explicitly candidate-only and are not treated as verified semantic labels.
+- Challenge data is not used to select model order; it is used only as a promotion guard.
+
+### Results
+
+| Corpus | Selected order | Validation bits/token | Unigram validation | Validation gain | Challenge bits/token | Promotion |
+|---|---:|---:|---:|---:|---:|---|
+| README | 2 | 3.5081 | 5.0031 | 29.9% | 3.9201 | ACCEPTED |
+| Exchange | 3 | 2.5859 | 5.3072 | 51.3% | 2.3239 | ACCEPTED |
+
+Both selected models also improved on their untouched challenge partitions relative to their unigram baselines. Candidate and promoted fingerprints match because both candidates passed the declared promotion policy.
+
+This establishes a real, reproducible CPU autoregressive language-model component trained from the connected repository network. It is a statistical byte sequence model, not a neural Transformer and not evidence of general language understanding. The two corpora also show different useful context orders: README text selected order 2, while generated repository communication selected order 3.
+
+### Current limitation and next stage
+
+Each hourly run retrains from the current exchange snapshot. It does not yet perform incremental optimizer-state continuation or replay across prior epochs. The model artifacts are retained as Actions artifacts, not yet a durable model registry. Next work should add explicit model lineage and replay/checkpoint continuity, then extend the typed corpus with Structural Vision observations and Virtual Layer Observer audio/video packets.
