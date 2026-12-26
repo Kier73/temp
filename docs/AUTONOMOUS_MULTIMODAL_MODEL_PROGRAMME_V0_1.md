@@ -486,3 +486,43 @@ After the 23-repository evidence coordinator has run successfully, prioritize:
 7. **Shared model contract:** only after these adapters and baselines are measured, freeze the first common model/training interface.
 
 This order deliberately uses existing pretrained and procedural work to shorten the path to a real integrated system, while preventing synthetic task success, partial-layer parity or parameter compilation from being misreported as general multimodal intelligence.
+
+
+### 11.9 TEMP's existing neural substrate and the exact missing training layer
+
+Direct inspection of TEMP's current source modules clarifies where the first trainer should be built:
+
+- `tempsynth/q16.py` already defines immutable dense and sparse Q16.16 neural layers, deterministic forward execution, strict integer manifests, model fingerprints, and a Lean-linked zonotope error bound. It does not contain parameter updates, a loss function, backpropagation, optimizer state or a training loop.
+- `tempsynth/q16_neural_rup.py` compiles Boolean/RUP verification structures into fixed-weight Q16 ReLU networks and includes a fixed-weight universal ternary attention construction. These are formula-derived verified networks, not general learned language models.
+- `tempsynth/network.py` supplies a small explicit-parameter floating-point feed-forward network. Its own module description calls it a construction substrate; there is no optimizer or training loop.
+- `tempsynth/sequence.py` defines a manually authored variable-order byte-context probability model and explicitly states that it has no training or hidden updates.
+- `tempsynth/datasets.py` already binds train, validation and challenge partitions to source/Ground/Intention execution contexts and fingerprints. It is a useful provenance/evaluation foundation, although a supervised trainer still needs typed targets and a data-cursor contract.
+- `tempsynth/benchmark.py` measures repeated execution latency, Python-traced peak allocations and checkpoint size with a separate task-specific information-retention oracle.
+- `tempsynth/attention.py` ranks observer-supplied predictions; it correctly does not claim to acquire evidence or generate predictions itself.
+
+This means TEMP already has inference, representation, dataset partitioning, model synthesis and evaluation pieces. The missing layer is an explicit, independently tested parameter-learning lifecycle.
+
+### 11.10 First trainer implementation target
+
+The first new trainer should extend—not replace—`Q16Network` and the existing partition/evidence contracts.
+
+Proposed v0.1 scope:
+- Dense Q16.16 layers with linear and ReLU activations only.
+- An explicitly specified fixed-point loss and straight-through/declared derivative convention; no claim of exact differentiation through rounded integer operations.
+- Deterministic integer SGD, with optional mini-batch accumulation only after the single-example update is independently tested.
+- Strict bounds, saturation counters and update receipts.
+- A separate high-precision or exact-rational reference on tiny fixtures to check the declared gradient/update rule.
+- Immutable parent and child model fingerprints.
+- A training-state artifact binding optimizer state, epoch, batch cursor, data partition digests, deterministic sample order and parent model.
+- Resume tests comparing uninterrupted training with stop/checkpoint/fresh-process restore.
+- Held-out evaluation through an independent evaluator, not the training objective itself.
+
+In parallel, add a trained byte-ngram baseline from actual source text using integer context counts. This is a legitimate CPU language-model baseline and a useful comparator, but must be labeled as a statistical sequence model rather than a neural Transformer. It should use disjoint train/validation/challenge sources and source/license manifests.
+
+The first learned model does not need to be large. It must be genuinely updated by data, reproducibly resumed, measurably better than its initialization and independently evaluated. The next iteration can expand from classification/regression to next-token prediction, then modality adapters and cross-modal objectives.
+
+### 11.11 E-CPU model-orbit status and PR boundary
+
+E-CPU's open PR #270 adds an optional `.[model]` extra for PyTorch and a dedicated CPU model-orbit workflow. Its recorded model-orbit job passed, but the same PR's broader verification matrix still contains failures in privileged Linux observation, state relation and one live GitHub conditional-comparison job. PR #272 is a later repair batch covering several runtime and test regressions, but its broad specification matrix was queued at the time of this census and its own description acknowledges remaining conformance debt.
+
+Neither PR is treated as merged or as a fully green E-CPU baseline. The model-orbit success is useful evidence for the optional CPU PyTorch path; the unresolved checks remain blockers to claiming the complete E-CPU integration gate is healthy.
