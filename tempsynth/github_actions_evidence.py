@@ -61,8 +61,8 @@ def evidence_from_github_actions(
     for raw in jobs:
         if not isinstance(raw, Mapping):
             raise RunEvidenceError("each job must be a GitHub job mapping")
-        job_run_id = raw.get("run_id")
-        if job_run_id is not None and job_run_id != run_id:
+        job_run_id = _required(raw, "run_id", "job workflow run ID")
+        if job_run_id != run_id:
             raise RunEvidenceError("job belongs to a different workflow run")
         if _required(raw, "status", "job status") != "completed":
             raise RunEvidenceError("all observed jobs must be completed")
@@ -85,7 +85,9 @@ def evidence_from_github_actions(
         branch=_required(run, "head_branch", "head branch"),
         conclusion=_required(run, "conclusion", "workflow conclusion"),
         started_at=_required(run, "run_started_at", "run start timestamp"),
-        completed_at=_required(run, "updated_at", "run completion timestamp"),
+        # The REST run payload exposes updated_at as its terminal update time.
+        # Do not interpret it as a per-step or exact process completion instant.
+        completed_at=_required(run, "updated_at", "run terminal update timestamp"),
         jobs=tuple(parsed_jobs),
         dependencies=tuple(dependencies),
     )
