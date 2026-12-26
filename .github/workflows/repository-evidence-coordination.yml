@@ -2,6 +2,17 @@ name: read-only repository evidence coordination
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/repository-evidence-coordination.yml"
+      - "config/repository-coordination-targets.json"
+      - "scripts/collect_repository_evidence.py"
+      - "tempsynth/dependency_freshness.py"
+      - "tempsynth/github_actions_coordinator.py"
+      - "tempsynth/github_actions_evidence.py"
+      - "tempsynth/run_evidence.py"
   schedule:
     - cron: "17 * * * *"
 
