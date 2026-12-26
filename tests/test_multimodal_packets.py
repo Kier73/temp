@@ -118,6 +118,21 @@ class MultimodalPacketTests(unittest.TestCase):
         self.assertEqual(manifest["input_packet_fingerprint"], packet.fingerprint)
         self.assertEqual(manifest["target_source_sha256"], digest(b"ground-truth"))
 
+    def test_candidate_target_is_preserved_as_metadata_but_not_trainable(self):
+        packet = self.make_packet()
+        example = TrainingExample(
+            example_id="candidate-01",
+            task="describe_transition",
+            input_packet=packet,
+            target_text="possible phase transition",
+            target_source_sha256=digest(b"candidate-source"),
+            target_evidence_status="candidate",
+        )
+        self.assertFalse(example.is_trainable)
+        self.assertEqual(example.to_manifest()["target_evidence_status"], "candidate")
+        with self.assertRaises(ValueError):
+            example.to_training_bytes()
+
     def test_token_stream_keeps_modality_and_provenance_markers(self):
         packet = self.make_packet()
         stream = packet.to_token_bytes().decode("utf-8")
