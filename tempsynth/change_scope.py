@@ -158,12 +158,12 @@ def assess_change_scope(
                            if any(item_scope == scope for _, item_scope in path_scopes))
     invalidating = tuple(scope for scope in _SCOPE_ORDER
                          if scope in _INVALIDATING_SCOPES and scope in changed_scopes)
-    if not complete:
-        status = "unknown"
-        detail = reason or "Changed-file inventory is incomplete."
-    elif invalidating:
+    if invalidating:
         status = "stale"
         detail = reason or "Changes include scopes that invalidate execution evidence."
+    elif not complete:
+        status = "unknown"
+        detail = reason or "Changed-file inventory is incomplete."
     else:
         status = "current"
         detail = reason or "Only documentation/generated outputs changed; execution evidence remains applicable."
