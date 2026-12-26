@@ -26,7 +26,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Kier73/FileVisor
-          ref: 84b1f313e3820c10d59a4dadf3baeb0efa8dc905
+          ref: c5e5e9450c062f1b1fc88e3f2dbfc47b8395d916
           path: FileVisor
       - uses: actions/setup-python@v5
         with:
