@@ -25,7 +25,7 @@ class ByteNGramModel:
     order: int
     counts: tuple[tuple[tuple[int, ...], int, int], ...]
     alpha_numerator: int = 1
-    alpha_denominator: int = 2
+    alpha_denominator: int = 256
     schema: str = SCHEMA
     _count_map: Mapping[tuple[tuple[int, ...], int], int] = field(
         init=False, repr=False, compare=False
@@ -75,7 +75,7 @@ class ByteNGramModel:
         *,
         order: int = 3,
         alpha_numerator: int = 1,
-        alpha_denominator: int = 2,
+        alpha_denominator: int = 256,
     ) -> "ByteNGramModel":
         docs = tuple(documents)
         if not docs:
