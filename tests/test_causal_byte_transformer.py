@@ -21,6 +21,7 @@ if torch is not None:
         evaluate_bits_per_byte,
         evaluate_hybrid_mixture_grid,
         evaluation_windows,
+        generate_hybrid_bytes,
         load_source_evidence_documents,
         train_model,
     )
@@ -69,6 +70,18 @@ class CausalByteTransformerTests(unittest.TestCase):
         statistical = byte_ngram_bits_per_byte(ngram, validation)
         self.assertAlmostEqual(mixture[0.0], neural, places=6)
         self.assertAlmostEqual(mixture[1.0], statistical, places=6)
+
+    def test_hybrid_generation_is_bounded_and_deterministic(self):
+        model = CausalByteTransformer()
+        ngram = ByteNGramModel.train([b"virtual layer invariant transition " * 8], order=3)
+        first = generate_hybrid_bytes(
+            model, ngram, b"virtual layer ", max_new_bytes=32, ngram_weight=0.8
+        )
+        second = generate_hybrid_bytes(
+            model, ngram, b"virtual layer ", max_new_bytes=32, ngram_weight=0.8
+        )
+        self.assertEqual(len(first), 32)
+        self.assertEqual(first, second)
 
     def test_evaluation_windows_score_each_target_once(self):
         raw = bytes((index % 251 for index in range(1000)))
