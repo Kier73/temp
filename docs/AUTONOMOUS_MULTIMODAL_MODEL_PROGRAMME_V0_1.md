@@ -585,7 +585,7 @@ TEMP trained a 260,736-parameter causal byte Transformer on CPU using 119,848 tr
 
 A probability mixture selected on validation (80% order-3 n-gram, 20% neural Transformer) subsequently improved bits/byte by 15.9% on validation and 19.0% on the held-out challenge set relative to the selected n-gram model. This is a promising predictive result, not a release decision.
 
-A separate generation probe exposed repetitive loops and poor free-form coherence. The hybrid is therefore not considered deployment-ready. The next training revision adds held-out generation diagnostics for UTF-8 validity, target-byte accuracy, 4-gram diversity and repetition, and requires both loss and generation gates to pass before a candidate is eligible.
+A separate generation probe exposed repetitive loops and poor free-form coherence. The hybrid is therefore not considered deployment-ready. In parallel, Agent Improv's VLO description experiment (Actions run `52039435026`) achieved a large loss reduction against unigram but exact-match generation was zero on validation and challenge, so that candidate was rejected as well. The next training revision adds held-out generation diagnostics for UTF-8 validity, target-byte accuracy, 4-gram diversity and repetition, and requires both loss and generation gates to pass before a candidate is eligible.
 
 ### 14.3 First CPU trimodal representation bridge
 
