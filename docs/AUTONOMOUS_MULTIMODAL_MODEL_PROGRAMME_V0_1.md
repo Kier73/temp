@@ -1,9 +1,9 @@
 # Autonomous Multimodal Model Programme — capability census and CPU-first plan v0.1
 
-**Date:** 2026-12-26  
+**Date:** 2026-12-27  
 **Primary integration workspace:** `Kier73/temp`  
-**Repository scope:** 23 actively developed/interacting Virtual Layer repositories  
-**Status:** initial source-level census; implementation claims are deliberately bounded by inspected files and workflow evidence.
+**Repository scope:** 24 connected peers (the original 23-repository focus set plus Agent Improv)  
+**Status:** active CPU-first programme; source-level census, repository exchange, first CPU trimodal representation bridge and hybrid language-model experiments are underway. Implementation claims remain bounded by inspected files and workflow evidence.
 
 ## 1. Objective
 
@@ -15,7 +15,7 @@ The user has explicitly authorized ambitious CPU-first experimentation and algor
 
 ## 2. Scope: the 23-repository working set
 
-The read-only TEMP evidence coordinator previously monitored eight repositories. This branch expands its target configuration to the following 23-repository set:
+The read-only TEMP evidence coordinator previously monitored eight repositories. The connected working set now contains 24 peers: the original 23-repository focus set plus Agent Improv:
 
 1. The-Virtual-Layer
 2. E-CPU
@@ -40,6 +40,7 @@ The read-only TEMP evidence coordinator previously monitored eight repositories.
 21. VL-Math
 22. temp
 23. Intelligent-Emulation
+24. Agent-Improv
 
 This is a focus set, not a claim that other accessible repositories are irrelevant. Any new dependency discovered in the 23-repository audit should be recorded with exact source revision and an explicit reason for inclusion.
 
@@ -141,9 +142,9 @@ The ecosystem already has strong pieces for:
 - architecture search and independent verification;
 - compute reduction for structured operators.
 
-The central missing integration is a reproducible, persistent training pipeline that connects real trainable parameters, multimodal datasets, optimizer state, structural memory, independent evaluation and accepted model revisions.
+The central remaining integration is target-conditioned multimodal training and learned cross-modal alignment, joined to a reproducible training lifecycle with optimizer/RNG/data-cursor continuity, generation-quality evaluation, structural memory and independently accepted model revisions.
 
-The most important technical gap is not simply "no model exists". It is that the training lifecycle is not yet represented as a complete, shared, evidence-bearing state transition across the ecosystem.
+A first CPU training pipeline and raw-media-to-joint-representation bridge now exist. They are meaningful vertical slices, not yet a general multimodal language model. The most important gap is still the complete, shared, evidence-bearing transition from source observation through learned prediction and useful generation to an independently verified agent action.
 
 ## 5. CPU-first compute strategy
 
@@ -246,8 +247,8 @@ Use the existing E-CPU execution/recovery authority for committed operations and
 
 ## 7. Proposed development stages
 
-### Stage 1 — complete 23-repository capability census
-- Expand TEMP's coordinator targets from eight to the 23 focus repositories.
+### Stage 1 — 24-peer capability census and communication
+- **Completed initial integration:** TEMP/In-Formation-Space now exchanges directed observations across 24 peers, including Agent Improv.
 - Collect every workflow definition and latest completed run per workflow.
 - Preserve all anomalies, incomplete inventory warnings and dependency freshness results.
 - Inventory source modules for models, optimizers, datasets, encoders, memory, checkpointing, tests and artifacts.
@@ -260,8 +261,8 @@ Use the existing E-CPU execution/recovery authority for committed operations and
 - Pin every cross-repository dependency.
 - Validate round trips and source provenance.
 
-### Stage 3 — CPU reference trainer
-- Implement a standard-library reference logistic/linear trainer and a small MLP with explicit gradient calculations.
+### Stage 3 — CPU reference trainer and compact causal decoder
+- **Partially implemented:** TEMP now trains a compact causal byte Transformer on the repository-disjoint exchange corpus and evaluates it against order-0..4 byte n-gram baselines.
 - Add deterministic SGD, mini-batching, checkpoint/resume and finite-difference gradient checks.
 - Compare with an optional NumPy/PyTorch backend when installed.
 - Use E-CPU's verified labels and synthetic tasks first.
@@ -274,6 +275,7 @@ Use the existing E-CPU execution/recovery authority for committed operations and
 - Preserve failures as counterexamples.
 
 ### Stage 5 — multimodal vertical slice
+- **Initial synthetic CPU bridge completed:** Agent Improv runs EmbeddingGemma 2 text embeddings alongside raw PCM and RGB24 fixtures transformed by VLD's Q16.16 audio/vision operators, then applies deterministic tri-modal fusion. This is not learned cross-modal alignment.
 - Connect Structural Vision observations to TEMP's model interface.
 - Add image/text paired tasks first, then audio and video temporal tasks.
 - Train small modality heads and shared embeddings on CPU.
@@ -293,6 +295,7 @@ Use the existing E-CPU execution/recovery authority for committed operations and
 - Use content-addressed checkpoints and append-only experiment evidence.
 
 ### Stage 8 — autonomous research and model improvement
+- **Partially implemented:** Agent Improv is integrated into the 24-peer exchange and now owns the CPU trimodal bridge verification workflow.
 - Extend TEMP's synthesis roles with Researcher, Trainer and Operator.
 - Generate proposals from observed residuals and capability gaps.
 - Enforce budgets, sandbox boundaries and independent verification.
@@ -301,9 +304,9 @@ Use the existing E-CPU execution/recovery authority for committed operations and
 
 ## 8. Immediate implementation order
 
-1. Merge the 23-repository target expansion only after the TEMP tests pass.
-2. Run the existing read-only coordinator and inspect the resulting 23-repository workflow evidence snapshot.
-3. Use the snapshot to prioritize source-level audits by dependency centrality and active workflow health.
+1. **Completed initial expansion:** the 24-peer exchange is active; continue auditing completeness and stale/missing peer evidence.
+2. Run the read-only coordinator and inspect the resulting 24-peer workflow evidence snapshot.
+3. Use the snapshot and typed source artifacts to prioritize audits by dependency centrality and active workflow health.
 4. Audit the 17 E-CPU learning-stage Ground descriptions against actual implementations, beginning with objective, autodiff, gradient, optimizer, checkpoint, adapter and evaluation.
 5. Locate the existing SNC/PNF and VL-I neural compiler source and tests; establish exactly what they construct, train, and verify.
 6. Build the smallest CPU reference trainer in TEMP, with E-CPU as an independent teacher/runtime and VLD as the compute-substitution library.
@@ -566,3 +569,44 @@ Agent Improv CI now passes:
 - TEMP packet bridge, published CPU model loading/generation, and VLO audio/video adapter tests.
 
 This is a real packet-to-model execution path and reproducible synthetic data adapter. It remains a CPU byte-language baseline and structured-observation experiment, not yet a trained neural multimodal decoder or open-domain media understanding system.
+
+
+## 12. Progress update — 2026-12-27
+
+### 12.1 Twenty-four-peer evidence and source corpus
+
+The latest complete exchange epoch contains 24 peer profiles and directed peer communication. The corresponding typed source-observation bundle exposes 261 source artifacts, approximately 1,952 static operations, 459 invariant/assertion observations, 164 interface descriptions and 102 schema identifiers. These are static observations with provenance; they are not treated as proof of runtime behavior.
+
+The next TEMP training revision adds these typed source observations to the README and exchange corpora. Repository-level train/validation/challenge splits are reused so every artifact from one repository remains in one split. Repository names, source paths and content hashes remain in provenance metadata rather than predictive text.
+
+### 12.2 First causal language-model experiment
+
+TEMP trained a 260,736-parameter causal byte Transformer on CPU using 119,848 training bytes from the initial README/exchange corpus. The first neural candidate improved substantially over a unigram baseline, but an order-3 byte n-gram model outperformed the neural model alone. The neural-only candidate was therefore rejected by the stronger baseline gate.
+
+A probability mixture selected on validation (80% order-3 n-gram, 20% neural Transformer) subsequently improved bits/byte by 15.9% on validation and 19.0% on the held-out challenge set relative to the selected n-gram model. This is a promising predictive result, not a release decision.
+
+A separate generation probe exposed repetitive loops and poor free-form coherence. The hybrid is therefore not considered deployment-ready. The next training revision adds held-out generation diagnostics for UTF-8 validity, target-byte accuracy, 4-gram diversity and repetition, and requires both loss and generation gates to pass before a candidate is eligible.
+
+### 12.3 First CPU trimodal representation bridge
+
+Agent Improv's pinned CPU workflow now:
+- loads the sealed EmbeddingGemma 2 text tower (413 tensors from 30/30 seal-verified chunks);
+- embeds a paired text description into 768 dimensions;
+- transforms eight raw PCM windows through VLD's deterministic 12-layer Q16.16 audio operator;
+- transforms sixteen RGB24 spatial patches through VLD's deterministic 16-layer Q16.16 vision operator;
+- fuses text, audio and vision into a 768-dimensional joint vector and emits 128/256/512/768-dimensional Matryoshka receipts.
+
+A repeated-run check passed for text encoding, audio transformation, vision transformation and joint fusion. The current bridge uses synthetic VLO media fixtures and fixed fusion weights. It verifies the mechanics and provenance of a CPU representation path; it does not establish learned cross-modal semantic alignment or general real-world audio/vision perception.
+
+### 12.4 Current decision
+
+The current system is best described as a **CPU-first multimodal observation and agent-learning prototype**, not a general-purpose autonomous multimodal foundation model.
+
+The next priorities are:
+1. complete and validate the expanded 24-peer source-evidence training run;
+2. keep statistical/neural hybrid candidates behind the generation gate;
+3. build paired audio/video/text datasets with disjoint parameter families;
+4. learn and evaluate cross-modal alignment against simple linear and retrieval baselines;
+5. train a target-conditioned decoder on observation packets, scoring loss only on target continuations;
+6. connect only digest-verified, challenge-passing artifacts to Agent Improv's bounded agent loop;
+7. add optimizer, RNG and data-cursor checkpoint continuity before claiming exact resumable continual learning.
