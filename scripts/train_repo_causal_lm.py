@@ -731,6 +731,10 @@ def train_exchange_causal_model(
             "challenge_guard_ratio_vs_best_ngram": challenge_ratio,
         },
         "promotion": promotion,
+        "promotion_gates": {
+            "loss_gate_passed": loss_gate,
+            "generation_gate_passed": generation_gate,
+        },
         "generation_diagnostics": generation,
         "promotion_policy": {
             "minimum_validation_gain_fraction": 0.005,
