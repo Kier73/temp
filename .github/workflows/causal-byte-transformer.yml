@@ -35,7 +35,8 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install CPU PyTorch
-        run: python -m pip install --disable-pip-version-check torch --index-url https://download.pytorch.org/whl/cpu
+        run: python -m pip install --disable-pip-version-check numpy
+          python -m pip install --disable-pip-version-check torch --index-url https://download.pytorch.org/whl/cpu
       - name: Run causal decoder invariants and training smoke test
         run: python -W error -m unittest tests.test_causal_byte_transformer -v
 
