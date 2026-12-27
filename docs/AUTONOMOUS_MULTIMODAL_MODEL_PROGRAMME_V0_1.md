@@ -528,6 +528,23 @@ E-CPU's open PR #270 adds an optional `.[model]` extra for PyTorch and a dedicat
 Neither PR is treated as merged or as a fully green E-CPU baseline. The model-orbit success is useful evidence for the optional CPU PyTorch path; the unresolved checks remain blockers to claiming the complete E-CPU integration gate is healthy.
 
 
+### Historical baseline: first 23-repository CPU language-model campaign — 2026-12-26
+
+Before the 24- and 25-peer expansions, the first end-to-end campaign completed on [In-Formation-Space run #51987118487](https://github.com/Kier73/In-Formation-Space/actions/runs/51987118487). It observed 23 public repositories and 506 directed messages. The README partition was 15 train / 4 validation / 4 challenge repositories; the exchange partition was 210 train / 12 validation / 12 challenge messages, with cross-partition edges excluded.
+
+| Corpus | Selected model | Validation bits/token | Unigram baseline | Validation gain | Challenge bits/token | Decision |
+|---|---|---:|---:|---:|---:|---|
+| README | Byte 2-gram | 3.5081 | 5.0031 | 29.9% | 3.9201 | Accepted |
+| Exchange | Byte 3-gram | 2.5859 | 5.3072 | 51.3% | 2.3239 | Accepted |
+
+This is retained as the historical first learning result, not the current model registry baseline. The later 24- and 25-peer campaigns expand the repository set and have separate provenance and evaluation receipts.
+
+### Virtual Layer Observer: first CPU multimodal observer validation
+
+The first CPU-only multimodal observer workflow completed successfully in [Virtual Layer Observer run #51987665833](https://github.com/Kier73/Virtual-Layer-Observer/actions/runs/51987665833). It independently reproduced audio transition detection at sample 129 and video transition detection at frame 25, both with zero detection lag and zero C11 parity drift. It also passed sheaf-H1 resolution, zero-floating-point audit and native observer checks. Sparse video probing read 576 bytes while verifying all 147,456 RGB24 bytes.
+
+The retained [frontier multimodal artifact](https://github.com/Kier73/Virtual-Layer-Observer/actions/runs/51987665833/artifacts/17926917820) contains the receipt, generated WAV/RGB24 streams, CRN capsules and C/Verilog twins. This is verified synthetic audio/video observation, not general speech or arbitrary-video understanding.
+
 ### First 24-repository CPU training and Agent Improv challenge epoch
 
 The In-Formation-Space hourly exchange completed run [52027890334](https://github.com/Kier73/In-Formation-Space/actions/runs/52027890334) against the merged 24-peer roster.
