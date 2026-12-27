@@ -600,9 +600,22 @@ def train_exchange_causal_model(
         selected_mixture_challenge / selected_ngram_challenge
         if selected_ngram_challenge > 0 else 1.0
     )
+    generation = generation_diagnostics(
+        model,
+        selected_ngram,
+        partitions["challenge"],
+        ngram_weight=selected_alpha,
+    )
+    generation_gate = (
+        generation["sample_count"] >= 4
+        and generation["valid_utf8_fraction"] >= 0.75
+        and generation["mean_unique_4gram_fraction"] >= 0.35
+        and generation["maximum_4gram_repeat"] <= 8
+    )
+    loss_gate = validation_gain >= 0.005 and challenge_ratio <= 1.05
     promotion = (
         "ELIGIBLE_CANDIDATE"
-        if validation_gain >= 0.005 and challenge_ratio <= 1.05
+        if loss_gate and generation_gate
         else "REJECTED"
     )
 
@@ -705,10 +718,15 @@ def train_exchange_causal_model(
             "challenge_guard_ratio_vs_best_ngram": challenge_ratio,
         },
         "promotion": promotion,
+        "generation_diagnostics": generation,
         "promotion_policy": {
             "minimum_validation_gain_fraction": 0.005,
             "baseline": "best_validation_selected_byte_ngram_orders_0_to_4",
             "maximum_challenge_bits_ratio_vs_best_ngram": 1.05,
+            "minimum_valid_utf8_fraction": 0.75,
+            "minimum_mean_unique_4gram_fraction": 0.35,
+            "maximum_4gram_repeat": 8,
+            "generation_gate_required": True,
             "challenge_used_for_checkpoint_selection": False,
             "challenge_used_for_ngram_order_selection": False,
             "challenge_used_for_mixture_weight_selection": False,
