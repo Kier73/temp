@@ -66,6 +66,6 @@ Both models passed the existing promotion contract. Checkpoint selection was bas
 
 ### Provenance qualification
 
-The training job checked out the correct TEMP trainer commit. The first run's publication environment still carried the prior trainer identifier, so its release metadata is not canonical. The workflow was corrected to include the trainer commit in release identity; the subsequent run is the canonical publication attempt.
+The training job checked out the correct TEMP trainer commit. The first run published non-canonical tag `byte-lm-06303dbe2fe6f3eb-69e0cf2dda4b5c89`: its publication environment still carried the prior trainer identifier and the tag does not bind the actual trainer commit. The workflow was corrected to include the trainer commit in release identity; the subsequent run is the canonical publication attempt.
 
 This is the CPU byte n-gram baseline, not the separate causal byte Transformer. It establishes the data and evaluation pipeline, not neural-scale language generation or general semantic understanding.
