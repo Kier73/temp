@@ -452,6 +452,13 @@ def train_exchange_causal_model(
             "challenge_used_for_mixture_weight_selection": False,
         },
         "architecture": model.architecture_manifest(),
+        "hybrid": {
+            "type": "linear_probability_mixture",
+            "ngram_order": selected_ngram_order,
+            "ngram_weight": selected_alpha,
+            "neural_weight": 1.0 - selected_alpha,
+            "weight_selection": "validation_only",
+        },
         "checkpoint_file": checkpoint_path.name,
         "checkpoint_sha256": checkpoint_sha256,
         "limitations": [
