@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import json
+import tempfile
+from pathlib import Path
 import unittest
 
 try:
@@ -17,6 +20,8 @@ if torch is not None:
         byte_ngram_bits_per_byte,
         evaluate_bits_per_byte,
         evaluate_hybrid_mixture_grid,
+        evaluation_windows,
+        load_source_evidence_documents,
         train_model,
     )
 
@@ -64,6 +69,73 @@ class CausalByteTransformerTests(unittest.TestCase):
         statistical = byte_ngram_bits_per_byte(ngram, validation)
         self.assertAlmostEqual(mixture[0.0], neural, places=6)
         self.assertAlmostEqual(mixture[1.0], statistical, places=6)
+
+    def test_evaluation_windows_score_each_target_once(self):
+        raw = bytes((index % 251 for index in range(1000)))
+        windows = evaluation_windows(raw, 128)
+        targets = [
+            start + position + 1
+            for start, positions in windows
+            for position in positions
+        ]
+        self.assertEqual(len(targets), len(set(targets)))
+        self.assertEqual(min(targets), 65)
+        self.assertEqual(max(targets), len(raw) - 1)
+
+    def test_source_evidence_split_is_repository_disjoint_and_identity_free(self):
+        profiles = []
+        for repository in ("owner/train", "owner/validation", "owner/challenge"):
+            profiles.append({
+                "repository": repository,
+                "source_artifacts": {
+                    "files": [{
+                        "path": "src/example.py",
+                        "artifact_kind": "python_source",
+                        "parser": "ast",
+                        "counts": {"operations": 1, "invariants": 1},
+                        "operations": [{
+                            "name": "transition",
+                            "parameters": ["state: int"],
+                            "return_annotation": "int",
+                            "async": False,
+                            "docstring_excerpt": "Apply a reversible state transition.",
+                            "assertion_count": 1,
+                            "source_status": "static_function_observed",
+                        }],
+                        "invariants": [{
+                            "expression": "next_state >= 0",
+                            "kind": "assertion_guard",
+                            "source_status": "static_assertion_observed",
+                        }],
+                        "interfaces": [],
+                        "test_evidence": [],
+                        "workflow_pins": [],
+                        "schema_ids": ["example.transition.v1"],
+                        "content_sha256": "must-not-enter-model-input",
+                    }]
+                },
+            })
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "observations.json"
+            path.write_text(json.dumps(profiles), encoding="utf-8")
+            documents, receipt = load_source_evidence_documents(
+                path,
+                {
+                    "train": ["owner/train"],
+                    "validation": ["owner/validation"],
+                    "challenge": ["owner/challenge"],
+                },
+            )
+        self.assertEqual(receipt["profile_count"], 3)
+        self.assertEqual(receipt["artifact_count"], 3)
+        self.assertEqual(
+            set(documents),
+            {"train", "validation", "challenge"},
+        )
+        for split_docs in documents.values():
+            payload = split_docs[0]["content"].decode("utf-8")
+            self.assertNotIn("owner/", payload)
+            self.assertNotIn("must-not-enter-model-input", payload)
 
     def test_cpu_training_smoke_selects_validation_checkpoint(self):
         train = (b"virtual layer invariant state transition " * 80)
