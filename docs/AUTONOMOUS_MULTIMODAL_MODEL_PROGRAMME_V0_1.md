@@ -552,16 +552,16 @@ Interpretation boundary: this is a small CPU byte-language-model baseline traine
 
 ### First 25-repository exchange and CPU byte-model result — 2026-12-27
 
-The coordinated exchange roster now contains 25 public repositories, including Agent-Improv and Formal Papers. In-Formation-Space run `52037617966` published an immutable epoch at `exchange-ledger/2026/12/27/013104Z-run-52037617966-attempt-1/`.
+The coordinated exchange roster now contains 25 public repositories, including Agent-Improv and Formal Papers. In-Formation-Space run `52037675736` published an immutable epoch at `exchange-ledger/2026/12/27/013104Z-run-52037675736-attempt-1/`.
 
 **Exchange evidence**
 
 - 25 observed public peers; 0 unavailable and 0 withheld peers.
 - 600 directed exchanges and 25 complete inboxes.
-- 1,202 structural candidates, 414 lexical candidates and 142 contract candidates.
-- 520 typed README claims, 267 source test-evidence observations and 459 source-invariant observations.
+- 1,203 structural candidates, 414 lexical candidates and 142 contract candidates.
+- 521 typed README claims, 267 source test-evidence observations and 459 source-invariant observations.
 - 1,952 source-operation observations, 100 schema-contract observations and 32 workflow-pin observations.
-- Exchange summary digest: `af58786607e1172d28fa2977e872c21a0fda27ece04c27d631b080fb23884416`.
+- Exchange summary digest: `6d97e798f54171ecedc1ffa5626b3dac60270e780346d693bddd91024be4f28c`.
 
 These are static/textual observations and candidate relationships. The exchange explicitly records that typed README claims are unverified and that structural/lexical relations are not semantic discoveries or independent verification.
 
@@ -584,20 +584,20 @@ Both independently evaluated corpora passed the existing promotion contract:
 
 | Corpus | Selected order | Validation gain vs unigram | Challenge guard ratio | Promotion |
 |---|---:|---:|---:|---|
-| Directed exchanges | 3 | 0.512526 | 0.511306 | Accepted |
+| Directed exchanges | 3 | 0.512526 | 0.487520 | Accepted |
 | README documents | 2 | 0.298806 | 0.793915 | Accepted |
 
 - Directed-exchange model fingerprint: `69e0cf2dda4b5c89245babd34811eeb44c44ae6689dee69730c2c5e3efec101e`.
 - README model fingerprint: `06303dbe2fe6f3eb4cc7843570d9e2a37d9899131d644921472ae12bca4cae64`.
-- Input artifact digest: `1b88b67bd8cfb132663b318f4dd9b57eac528847348ae9c4fc76460e0405e956`.
+- Input artifact digest: `8896d02b037e7d42ec7525687e3ebb1f529ec51922c9f0dc781d067f2b07910c`.
 - Backend: CPU; GPU required: false.
-- Retained training artifact: `exchange-byte-lm-52037617966-1`.
+- Retained training artifact: `exchange-byte-lm-52037675736-1`.
 
 This is the byte n-gram baseline, not the separate causal byte Transformer introduced in PR #67. It demonstrates that the 25-peer corpus, repository-disjoint validation/challenge split, model selection and promotion pipeline execute end to end; it does not establish neural-scale language generation or general semantic understanding.
 
 **Release provenance note**
 
-The training job checked out the correct TEMP trainer commit above. The first run published tag `byte-lm-06303dbe2fe6f3eb-69e0cf2dda4b5c89`, but its publication environment still carried the previous trainer identifier and the tag does not bind the actual trainer commit. Treat that release as non-canonical. The workflow was subsequently corrected to bind release identity to the trainer commit; the following run is the canonical publication attempt. Do not infer trainer provenance from the first run's release tag alone.
+The training job checked out the correct TEMP trainer commit above. The first run published non-canonical tag `byte-lm-06303dbe2fe6f3eb-69e0cf2dda4b5c89`. The corrected second run published the canonical [release](https://github.com/Kier73/In-Formation-Space/releases/tag/byte-lm-03fe1e78-06303dbe2fe6f3eb-69e0cf2dda4b5c89), which binds the actual TEMP trainer commit `03fe1e78ee8fae56014969e7d053e3d510d4e6b5` and source exchange run `52037675736`.
 
 ### Agent Improv executable multimodal bridge
 
