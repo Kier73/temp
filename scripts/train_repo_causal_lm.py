@@ -365,13 +365,6 @@ def train_exchange_causal_model(
     torch.save(
         {
             "architecture": model.architecture_manifest(),
-        "hybrid": {
-            "type": "linear_probability_mixture",
-            "ngram_order": selected_ngram_order,
-            "ngram_weight": selected_alpha,
-            "neural_weight": 1.0 - selected_alpha,
-            "weight_selection": "validation_only",
-        },
             "state_dict": {
                 key: value.detach().cpu().contiguous()
                 for key, value in model.state_dict().items()
