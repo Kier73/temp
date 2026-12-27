@@ -268,7 +268,7 @@ class TrainingExample:
             raise ValueError("candidate or unknown targets cannot enter a training stream")
         task = f"TASK={self.task}\n".encode("utf-8")
         target = json.dumps(self.target_text, ensure_ascii=False, separators=(",", ":"))
-        return task + self.input_packet.to_token_bytes() + (
+        return task + self.input_packet.to_model_bytes() + (
             "TARGET_JSON=" + target + "\nEND_EXAMPLE\n"
         ).encode("utf-8")
 
