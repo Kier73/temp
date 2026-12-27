@@ -72,40 +72,72 @@ def _as_tensor(raw: bytes) -> torch.Tensor:
     return torch.tensor(list(raw), dtype=torch.long)
 
 
+def evaluation_windows(
+    raw: bytes,
+    sequence_length: int,
+    *,
+    stride: int | None = None,
+) -> list[tuple[int, list[int]]]:
+    """Return overlapping windows scoring each target once after a 64-token warmup."""
+    if len(raw) <= sequence_length:
+        raise ValueError("evaluation corpus must exceed the model context length")
+    stride = stride or max(1, sequence_length // 2)
+    starts = list(range(0, max(1, len(raw) - sequence_length), stride))
+    last_start = len(raw) - sequence_length - 1
+    if last_start not in starts:
+        starts.append(last_start)
+    seen: set[int] = set()
+    windows = []
+    warmup = max(1, sequence_length - stride)
+    for start in starts:
+        positions = []
+        for position in range(warmup, sequence_length):
+            target_index = start + position + 1
+            if target_index < len(raw) and target_index not in seen:
+                seen.add(target_index)
+                positions.append(position)
+        if positions:
+            windows.append((start, positions))
+    if not windows:
+        raise ValueError("no evaluation targets were produced")
+    return windows
+
+
 @torch.inference_mode()
 def evaluate_bits_per_byte(
     model: CausalByteTransformer,
     raw: bytes,
     *,
-    batch_size: int = 64,
+    batch_size: int = 16,
 ) -> float:
-    """Score every byte after the first using the full rolling causal context."""
-    if len(raw) < 2:
-        raise ValueError("evaluation corpus must contain at least two bytes")
+    """Score overlapping causal windows, with identical target positions for all baselines."""
     model.eval()
-    total_loss = 0.0
-    total_tokens = len(raw) - 1
     sequence_length = model.config.sequence_length
+    windows = evaluation_windows(raw, sequence_length)
+    total_loss = 0.0
+    total_tokens = 0
 
-    for batch_start in range(1, len(raw), batch_size):
-        indices = list(range(batch_start, min(len(raw), batch_start + batch_size)))
-        contexts = [
-            raw[max(0, index - sequence_length):index]
-            for index in indices
-        ]
-        lengths = [len(context) for context in contexts]
-        x = torch.zeros((len(contexts), max(lengths)), dtype=torch.long)
-        for row, context in enumerate(contexts):
-            x[row, :len(context)] = torch.tensor(list(context), dtype=torch.long)
-        logits = model(x)
-        rows = torch.arange(len(indices))
-        last_positions = torch.tensor(lengths, dtype=torch.long) - 1
-        last_logits = logits[rows, last_positions].double()
-        targets = torch.tensor([raw[index] for index in indices], dtype=torch.long)
-        total_loss += float(
-            F.cross_entropy(last_logits, targets, reduction="sum").item()
+    for batch_start in range(0, len(windows), batch_size):
+        batch = windows[batch_start : batch_start + batch_size]
+        x = torch.tensor(
+            [list(raw[start : start + sequence_length]) for start, _ in batch],
+            dtype=torch.long,
         )
-    return total_loss / total_tokens / math.log(2.0)
+        y = torch.tensor(
+            [list(raw[start + 1 : start + sequence_length + 1]) for start, _ in batch],
+            dtype=torch.long,
+        )
+        logits = model(x)
+        losses = F.cross_entropy(
+            logits.reshape(-1, 256), y.reshape(-1), reduction="none"
+        ).view(len(batch), sequence_length)
+        mask = torch.zeros((len(batch), sequence_length), dtype=torch.bool)
+        for row, (_, positions) in enumerate(batch):
+            mask[row, positions] = True
+        total_loss += float(losses[mask].sum().item())
+        total_tokens += int(mask.sum().item())
+
+    return total_loss / max(total_tokens, 1) / math.log(2.0)
 
 def _ngram_byte_denominator(
     model: ByteNGramModel,
