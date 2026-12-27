@@ -46,8 +46,10 @@ SPLITS = {
         "Kier73/temp",
         "Kier73/Intelligent-Emulation",
         "Kier73/Agent-Improv",
+        "Kier73/formal-papers",
     ),
 }
+EXPECTED_REPOSITORY_COUNT = 25
 ORDERS = (0, 1, 2, 3, 4)
 
 
@@ -100,8 +102,16 @@ def load_exchange_corpus(exchange_dir: Path) -> tuple[dict, dict]:
 
     if summary.get("schema") != "kier73.repository-exchange/0.2":
         raise ValueError("unsupported repository-exchange schema")
-    if summary.get("observed_public_peers") != 24 or len(observations) != 24:
-        raise ValueError("incomplete 24-repository observation set")
+    expected_repositories = {repo for repositories in SPLITS.values() for repo in repositories}
+    expected_peer_count = len(expected_repositories)
+    if expected_peer_count != EXPECTED_REPOSITORY_COUNT:
+        raise ValueError("training split definition has an unexpected repository count")
+    if (
+        summary.get("observed_public_peers") != expected_peer_count
+        or summary.get("peer_count") != expected_peer_count
+        or len(observations) != expected_peer_count
+    ):
+        raise ValueError(f"incomplete {expected_peer_count}-repository observation set")
     if summary.get("directed_exchange_count") != len(exchanges):
         raise ValueError("exchange count does not match summary")
     if summary.get("unavailable_peers") != 0 or summary.get("withheld_private_or_unknown_peers") != 0:
@@ -110,9 +120,6 @@ def load_exchange_corpus(exchange_dir: Path) -> tuple[dict, dict]:
     if "unverified" not in boundary.lower() or "lexical candidates" not in boundary.lower():
         raise ValueError("exchange claim boundary is missing or weakened")
 
-    expected_repositories = {repo for repositories in SPLITS.values() for repo in repositories}
-    if len(expected_repositories) != 24:
-        raise ValueError("training split definition must contain 24 unique repositories")
     observed_repositories = {item.get("repository") for item in observations}
     if observed_repositories != expected_repositories:
         raise ValueError("observed repositories do not match the declared split")
@@ -197,7 +204,7 @@ def load_exchange_corpus(exchange_dir: Path) -> tuple[dict, dict]:
             "interpretation_status": "lexical_candidate_only",
         })
 
-    expected_pairs = 24 * 23
+    expected_pairs = expected_peer_count * (expected_peer_count - 1)
     if len(seen_pairs) != expected_pairs:
         raise ValueError(f"expected {expected_pairs} directed peer pairs, observed {len(seen_pairs)}")
 
