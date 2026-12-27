@@ -174,6 +174,37 @@ class ModalityPacket:
             allow_nan=False,
         ).encode("utf-8")
 
+    def to_model_bytes(self) -> bytes:
+        """Serialize predictive content while excluding identity/provenance-only fields.
+
+        Packet ID, raw-source digest and wall-clock timestamp remain in the canonical
+        packet fingerprint/receipt, but are not exposed as predictive tokens. This
+        prevents models from memorizing source identifiers instead of modality features.
+        """
+        lines = [
+            f"PACKET_SCHEMA={self.schema}",
+            f"MODALITY={self.modality.upper()}",
+            f"SEQUENCE_INDEX={self.sequence_index}",
+            f"EVIDENCE_STATUS={self.evidence_status.upper()}",
+        ]
+        if self.uncertainty_ppm is not None:
+            lines.append(f"PACKET_UNCERTAINTY_PPM={self.uncertainty_ppm}")
+        for item in self.features:
+            value = json.dumps(item.value, ensure_ascii=False, separators=(",", ":"))
+            quantization = item.quantization or "none"
+            uncertainty = "none" if item.uncertainty_ppm is None else str(item.uncertainty_ppm)
+            lines.append("\\t".join((
+                "FEATURE", item.name, value, item.unit,
+                item.evidence_status.upper(), quantization, uncertainty,
+            )))
+        for item in self.relations:
+            lines.append("\\t".join((
+                "RELATION", item.source, item.relation, item.target,
+                item.evidence_status.upper(),
+            )))
+        lines.append("END_PACKET")
+        return ("\\n".join(lines) + "\\n").encode("utf-8")
+
     def to_token_bytes(self) -> bytes:
         """Serialize a stable, typed text stream suitable for byte sequence models."""
         lines = [
