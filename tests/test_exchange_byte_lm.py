@@ -54,8 +54,8 @@ def _fixture_exchange_directory(root: Path) -> Path:
             })
     summary = {
         "schema": "kier73.repository-exchange/0.2",
-        "observed_public_peers": 24,
-        "peer_count": 24,
+        "observed_public_peers": len(repositories),
+        "peer_count": len(repositories),
         "directed_exchange_count": len(exchanges),
         "unavailable_peers": 0,
         "withheld_private_or_unknown_peers": 0,
@@ -86,13 +86,15 @@ class ExchangeByteLanguageModelTests(unittest.TestCase):
                 _fixture_exchange_directory(Path(directory))
             )
         self.assertEqual(manifest["counts"]["readme_documents"], {
-            "train": 15, "validation": 4, "challenge": 5
+            "train": 15, "validation": 4, "challenge": 6
         })
         self.assertEqual(manifest["counts"]["exchange_documents"], {
-            "train": 210, "validation": 12, "challenge": 20
+            "train": 210, "validation": 12, "challenge": 30
         })
         self.assertFalse(manifest["external_sources_included"])
-        self.assertEqual(manifest["counts"]["directed_exchanges"], 552)
+        self.assertEqual(manifest["counts"]["directed_exchanges"], 600)
+        self.assertEqual(sum(len(items) for items in SPLITS.values()), 25)
+        self.assertIn("Kier73/formal-papers", SPLITS["challenge"])
         for split, repositories in SPLITS.items():
             observed = {doc["repository"] for doc in corpora["readme"][split]}
             self.assertEqual(observed, set(repositories))
