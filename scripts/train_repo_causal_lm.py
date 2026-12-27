@@ -29,6 +29,7 @@ from tempsynth.causal_byte_transformer import (
     CausalByteTransformer,
     CausalByteTransformerConfig,
 )
+from tempsynth.byte_ngram import BOS, ByteNGramModel
 from scripts.train_exchange_byte_lm import load_exchange_corpus
 
 
@@ -109,6 +110,19 @@ def evaluate_bits_per_byte(
         total_tokens += int(mask.sum().item())
     return total_loss / max(total_tokens, 1) / math.log(2.0)
 
+
+
+def byte_ngram_bits_per_byte(model: ByteNGramModel, raw: bytes) -> float:
+    """Evaluate a statistical byte model on the same byte-only metric as the Transformer."""
+    history = [BOS] * model.order
+    total_loss = 0.0
+    for symbol in raw:
+        probability = model.probability(history, symbol)
+        total_loss -= math.log2(probability)
+        history.append(symbol)
+        if len(history) > model.order:
+            history = history[-model.order:] if model.order else []
+    return total_loss / max(len(raw), 1)
 
 def train_model(
     train_bytes: bytes,
@@ -224,13 +238,34 @@ def train_exchange_causal_model(
     )
     validation_bpb = evaluate_bits_per_byte(model, validation_bytes)
     challenge_bpb = evaluate_bits_per_byte(model, challenge_bytes)
-    validation_baseline = byte_unigram_bits_per_byte(train_bytes, validation_bytes)
-    challenge_baseline = byte_unigram_bits_per_byte(train_bytes, challenge_bytes)
-    validation_gain = (
-        (validation_baseline - validation_bpb) / validation_baseline
-        if validation_baseline > 0 else 0.0
+
+    # Compare against the strongest statistical baseline selected on validation only.
+    ngram_candidates = {
+        order: ByteNGramModel.train([train_bytes], order=order)
+        for order in range(5)
+    }
+    ngram_validation = {
+        order: byte_ngram_bits_per_byte(candidate, validation_bytes)
+        for order, candidate in ngram_candidates.items()
+    }
+    selected_ngram_order = min(
+        ngram_validation,
+        key=lambda order: (ngram_validation[order], order),
     )
-    challenge_ratio = challenge_bpb / challenge_baseline if challenge_baseline > 0 else 1.0
+    selected_ngram = ngram_candidates[selected_ngram_order]
+    selected_ngram_validation = ngram_validation[selected_ngram_order]
+    selected_ngram_challenge = byte_ngram_bits_per_byte(selected_ngram, challenge_bytes)
+    unigram_validation = ngram_validation[0]
+    unigram_challenge = byte_ngram_bits_per_byte(ngram_candidates[0], challenge_bytes)
+
+    validation_gain = (
+        (selected_ngram_validation - validation_bpb) / selected_ngram_validation
+        if selected_ngram_validation > 0 else 0.0
+    )
+    challenge_ratio = (
+        challenge_bpb / selected_ngram_challenge
+        if selected_ngram_challenge > 0 else 1.0
+    )
     promotion = (
         "ELIGIBLE_CANDIDATE"
         if validation_gain >= 0.005 and challenge_ratio <= 1.05
@@ -289,17 +324,25 @@ def train_exchange_causal_model(
         "training": training,
         "metrics": {
             "validation_bits_per_byte": validation_bpb,
-            "validation_unigram_bits_per_byte": validation_baseline,
-            "validation_gain_fraction": validation_gain,
+            "validation_unigram_bits_per_byte": unigram_validation,
+            "validation_best_ngram_order": selected_ngram_order,
+            "validation_best_ngram_bits_per_byte": selected_ngram_validation,
+            "validation_ngram_bits_per_byte_by_order": {
+                str(order): value for order, value in ngram_validation.items()
+            },
+            "validation_gain_vs_best_ngram": validation_gain,
             "challenge_bits_per_byte": challenge_bpb,
-            "challenge_unigram_bits_per_byte": challenge_baseline,
-            "challenge_guard_ratio": challenge_ratio,
+            "challenge_unigram_bits_per_byte": unigram_challenge,
+            "challenge_best_ngram_bits_per_byte": selected_ngram_challenge,
+            "challenge_guard_ratio_vs_best_ngram": challenge_ratio,
         },
         "promotion": promotion,
         "promotion_policy": {
             "minimum_validation_gain_fraction": 0.005,
-            "maximum_challenge_bits_ratio_vs_unigram": 1.05,
+            "baseline": "best_validation_selected_byte_ngram_orders_0_to_4",
+            "maximum_challenge_bits_ratio_vs_best_ngram": 1.05,
             "challenge_used_for_checkpoint_selection": False,
+            "challenge_used_for_ngram_order_selection": False,
         },
         "architecture": model.architecture_manifest(),
         "checkpoint_file": checkpoint_path.name,
