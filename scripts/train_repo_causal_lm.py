@@ -657,7 +657,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--exchange-dir", required=True, type=Path)
     parser.add_argument("--output-dir", required=True, type=Path)
-    parser.add_argument("--steps", type=int, default=300)
+    parser.add_argument("--steps", type=int, default=800)
     parser.add_argument("--batch-size", type=int, default=16)
     parser.add_argument("--seed", type=int, default=20261227)
     args = parser.parse_args()
