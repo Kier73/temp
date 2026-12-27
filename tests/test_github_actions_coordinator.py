@@ -224,7 +224,8 @@ class ReadOnlyCoordinatorTests(unittest.TestCase):
                 "files": files,
             }},
         )
-        workflow = self.collect(getter)["repositories"][0]["workflows"][0]
+        snapshot = self.collect(getter)
+        workflow = snapshot["repositories"][0]["workflows"][0]
         self.assertEqual(workflow["freshness"]["status"], "unknown")
         self.assertFalse(workflow["change_scope"]["complete"])
         self.assertEqual(workflow["change_scope"]["changed_scopes"], ["documentation"])
