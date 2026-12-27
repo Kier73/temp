@@ -153,18 +153,26 @@ def _ngram_byte_denominator(
     return denominator
 
 
-def byte_ngram_bits_per_byte(model: ByteNGramModel, raw: bytes) -> float:
-    """Evaluate a byte-renormalized statistical model on the same target positions."""
-    if len(raw) < 2:
-        raise ValueError("evaluation corpus must contain at least two bytes")
+def byte_ngram_bits_per_byte(
+    model: ByteNGramModel,
+    raw: bytes,
+    *,
+    sequence_length: int = 128,
+) -> float:
+    """Evaluate the byte-renormalized n-gram on the exact neural target windows."""
+    windows = evaluation_windows(raw, sequence_length)
     cache: dict[tuple[int, ...], float] = {}
     total_loss = 0.0
-    for index in range(1, len(raw)):
-        context = tuple(raw[max(0, index - model.order):index]) if model.order else ()
-        denominator = _ngram_byte_denominator(model, context, cache)
-        probability = model.probability(context, raw[index]) / denominator
-        total_loss -= math.log2(max(probability, 1e-300))
-    return total_loss / (len(raw) - 1)
+    total_tokens = 0
+    for start, positions in windows:
+        for position in positions:
+            index = start + position + 1
+            context = tuple(raw[max(0, index - model.order):index]) if model.order else ()
+            denominator = _ngram_byte_denominator(model, context, cache)
+            probability = model.probability(context, raw[index]) / denominator
+            total_loss -= math.log2(max(probability, 1e-300))
+            total_tokens += 1
+    return total_loss / max(total_tokens, 1)
 
 
 @torch.inference_mode()
@@ -174,56 +182,42 @@ def evaluate_hybrid_mixture_grid(
     raw: bytes,
     alphas: list[float],
     *,
-    batch_size: int = 64,
+    batch_size: int = 16,
 ) -> dict[float, float]:
-    """Evaluate normalized probability mixtures; alpha is the n-gram weight."""
-    if len(raw) < 2 or not alphas:
-        raise ValueError("mixture evaluation requires data and at least one alpha")
+    """Evaluate normalized probability mixtures over identical rolling windows."""
+    if not alphas:
+        raise ValueError("mixture evaluation requires at least one alpha")
     if any(not 0.0 <= alpha <= 1.0 for alpha in alphas):
         raise ValueError("mixture weights must lie in [0, 1]")
     model.eval()
     sequence_length = model.config.sequence_length
+    windows = evaluation_windows(raw, sequence_length)
     losses = {alpha: 0.0 for alpha in alphas}
     denominator_cache: dict[tuple[int, ...], float] = {}
-    total_tokens = len(raw) - 1
+    total_tokens = sum(len(positions) for _, positions in windows)
 
-    for batch_start in range(1, len(raw), batch_size):
-        indices = list(range(batch_start, min(len(raw), batch_start + batch_size)))
-        contexts = [
-            raw[max(0, index - sequence_length):index]
-            for index in indices
-        ]
-        lengths = [len(context) for context in contexts]
-        max_length = max(lengths)
-        x = torch.zeros((len(contexts), max_length), dtype=torch.long)
-        for row, context in enumerate(contexts):
-            x[row, :len(context)] = torch.tensor(list(context), dtype=torch.long)
-
+    for batch_start in range(0, len(windows), batch_size):
+        batch = windows[batch_start : batch_start + batch_size]
+        x = torch.tensor(
+            [list(raw[start : start + sequence_length]) for start, _ in batch],
+            dtype=torch.long,
+        )
         logits = model(x)
-        rows = torch.arange(len(indices))
-        last_positions = torch.tensor(lengths, dtype=torch.long) - 1
-        last_logits = logits[rows, last_positions].float()
-        model_probabilities = torch.softmax(last_logits.double(), dim=-1)
-        targets = torch.tensor([raw[index] for index in indices], dtype=torch.long)
-        p_model = model_probabilities.gather(1, targets.unsqueeze(1)).squeeze(1).tolist()
+        probabilities = torch.softmax(logits.double(), dim=-1)
 
-        p_ngram = []
-        for index in indices:
-            context = tuple(raw[max(0, index - ngram.order):index]) if ngram.order else ()
-            denominator = _ngram_byte_denominator(ngram, context, denominator_cache)
-            p_ngram.append(ngram.probability(context, raw[index]) / denominator)
+        for row, (start, positions) in enumerate(batch):
+            for position in positions:
+                index = start + position + 1
+                target = raw[index]
+                p_model = float(probabilities[row, position, target].item())
+                context = tuple(raw[max(0, index - ngram.order):index]) if ngram.order else ()
+                denominator = _ngram_byte_denominator(ngram, context, denominator_cache)
+                p_ngram = ngram.probability(context, target) / denominator
+                for alpha in alphas:
+                    probability = (1.0 - alpha) * p_model + alpha * p_ngram
+                    losses[alpha] -= math.log2(max(probability, 1e-300))
 
-        for alpha in alphas:
-            batch_loss = 0.0
-            for neural_probability, statistical_probability in zip(p_model, p_ngram):
-                probability = (
-                    (1.0 - alpha) * neural_probability
-                    + alpha * statistical_probability
-                )
-                batch_loss -= math.log2(max(probability, 1e-300))
-            losses[alpha] += batch_loss
-
-    return {alpha: loss / total_tokens for alpha, loss in losses.items()}
+    return {alpha: loss / max(total_tokens, 1) for alpha, loss in losses.items()}
 
 def train_model(
     train_bytes: bytes,
