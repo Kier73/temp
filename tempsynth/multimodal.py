@@ -193,17 +193,17 @@ class ModalityPacket:
             value = json.dumps(item.value, ensure_ascii=False, separators=(",", ":"))
             quantization = item.quantization or "none"
             uncertainty = "none" if item.uncertainty_ppm is None else str(item.uncertainty_ppm)
-            lines.append("\\t".join((
+            lines.append("\t".join((
                 "FEATURE", item.name, value, item.unit,
                 item.evidence_status.upper(), quantization, uncertainty,
             )))
         for item in self.relations:
-            lines.append("\\t".join((
+            lines.append("\t".join((
                 "RELATION", item.source, item.relation, item.target,
                 item.evidence_status.upper(),
             )))
         lines.append("END_PACKET")
-        return ("\\n".join(lines) + "\\n").encode("utf-8")
+        return ("\n".join(lines) + "\n").encode("utf-8")
 
     def to_token_bytes(self) -> bytes:
         """Serialize a stable, typed text stream suitable for byte sequence models."""
