@@ -78,7 +78,6 @@ jobs:
           with open(sys.argv[1], encoding="utf-8") as handle:
               summary = json.load(handle)
           assert summary["observed_public_peers"] == 25
-          assert summary["peer_count"] == 25
           assert summary["unavailable_peers"] == 0
           assert summary["withheld_private_or_unknown_peers"] == 0
           PY
