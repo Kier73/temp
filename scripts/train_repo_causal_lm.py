@@ -620,11 +620,22 @@ def train_exchange_causal_model(
         partitions["challenge"],
         ngram_weight=selected_alpha,
     )
+    generation_ngram_baseline = generation_diagnostics(
+        model,
+        selected_ngram,
+        partitions["challenge"],
+        ngram_weight=1.0,
+    )
+    generation_gain_vs_ngram = (
+        generation["mean_target_byte_accuracy"]
+        - generation_ngram_baseline["mean_target_byte_accuracy"]
+    )
     generation_gate = (
         generation["sample_count"] >= 4
         and generation["valid_utf8_fraction"] >= 0.75
         and generation["mean_unique_4gram_fraction"] >= 0.35
         and generation["maximum_4gram_repeat"] <= 8
+        and generation_gain_vs_ngram >= 0.01
     )
     loss_gate = validation_gain >= 0.005 and challenge_ratio <= 1.05
     promotion = (
@@ -737,11 +748,14 @@ def train_exchange_causal_model(
             "generation_gate_passed": generation_gate,
         },
         "generation_diagnostics": generation,
+        "generation_ngram_baseline": generation_ngram_baseline,
+        "generation_gain_vs_ngram": generation_gain_vs_ngram,
         "promotion_policy": {
             "minimum_validation_gain_fraction": 0.005,
             "baseline": "best_validation_selected_byte_ngram_orders_0_to_4",
             "maximum_challenge_bits_ratio_vs_best_ngram": 1.05,
             "minimum_valid_utf8_fraction": 0.75,
+            "minimum_target_byte_accuracy_gain_vs_ngram": 0.01,
             "minimum_mean_unique_4gram_fraction": 0.35,
             "maximum_4gram_repeat": 8,
             "generation_gate_required": True,
