@@ -1,0 +1,113 @@
+name: CPU causal byte Transformer
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "37 5 * * *"
+  push:
+    branches: [main]
+    paths:
+      - "tempsynth/causal_byte_transformer.py"
+      - "scripts/train_repo_causal_lm.py"
+      - "tests/test_causal_byte_transformer.py"
+      - ".github/workflows/causal-byte-transformer.yml"
+  pull_request:
+    paths:
+      - "tempsynth/causal_byte_transformer.py"
+      - "scripts/train_repo_causal_lm.py"
+      - "tests/test_causal_byte_transformer.py"
+      - ".github/workflows/causal-byte-transformer.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: causal-byte-transformer-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install CPU PyTorch
+        run: python -m pip install --disable-pip-version-check torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Run causal decoder invariants and training smoke test
+        run: python -W error -m unittest tests.test_causal_byte_transformer -v
+
+  train:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout TEMP trainer
+        uses: actions/checkout@v4
+      - name: Checkout immutable repository exchange ledger
+        uses: actions/checkout@v4
+        with:
+          repository: Kier73/In-Formation-Space
+          ref: main
+          path: In-Formation-Space
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install CPU PyTorch
+        run: python -m pip install --disable-pip-version-check torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Select latest complete 24-peer exchange epoch
+        id: exchange
+        run: |
+          set -euo pipefail
+          summary="$(find In-Formation-Space/exchange-ledger -type f -name summary.json | sort | tail -n 1)"
+          test -n "$summary"
+          directory="$(dirname "$summary")"
+          for required in summary.json observations.json exchanges.json; do
+            test -s "$directory/$required"
+          done
+          echo "directory=$directory" >> "$GITHUB_OUTPUT"
+          echo "Selected exchange epoch: $directory"
+          git -C In-Formation-Space rev-parse HEAD
+      - name: Train compact causal byte decoder on CPU
+        run: |
+          python -W error scripts/train_repo_causal_lm.py \
+            --exchange-dir "${{ steps.exchange.outputs.directory }}" \
+            --output-dir "$RUNNER_TEMP/causal-byte-model" \
+            --steps 300 \
+            --batch-size 16
+      - name: Summarize neural candidate and held-out evaluation
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          receipt = json.loads((Path(os.environ["RUNNER_TEMP"]) / "causal-byte-model/training-receipt.json").read_text())
+          summary = {
+              "promotion": receipt["promotion"],
+              "architecture": receipt["architecture"],
+              "metrics": receipt["metrics"],
+              "training": {
+                  "steps": receipt["training"]["steps"],
+                  "selected_step": receipt["training"]["selected_step"],
+                  "training_seconds": receipt["training"]["training_seconds"],
+              },
+              "source_exchange_run": receipt["source_exchange_run"],
+              "source_exchange_digest": receipt["source_exchange_digest"],
+          }
+          print(json.dumps(summary, sort_keys=True, indent=2))
+          with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf-8") as handle:
+              handle.write("## CPU causal byte Transformer\n\n~~~json\n")
+              handle.write(json.dumps(summary, sort_keys=True, indent=2))
+              handle.write("\n~~~\n")
+          PY
+      - name: Preserve neural checkpoint and full training provenance
+        uses: actions/upload-artifact@v4
+        with:
+          name: causal-byte-transformer-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/causal-byte-model
+          if-no-files-found: error
+          retention-days: 90
