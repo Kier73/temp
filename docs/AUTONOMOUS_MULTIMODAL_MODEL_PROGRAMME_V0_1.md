@@ -13,9 +13,9 @@ GitHub Actions is the orchestration and evidence plane. It is not assumed to be 
 
 The user has explicitly authorized ambitious CPU-first experimentation and algorithmic substitution where accelerators are unavailable. This programme therefore treats compute reduction and alternative algorithms as first-class research objectives, not merely fallback settings.
 
-## 2. Scope: the 23-repository working set
+## 2. Scope: the 25-repository working set
 
-The read-only TEMP evidence coordinator previously monitored eight repositories. This branch expands its target configuration to the following 23-repository set:
+The read-only TEMP evidence coordinator previously monitored eight repositories. The current coordinated target configuration covers the following 25-repository set:
 
 1. The-Virtual-Layer
 2. E-CPU
@@ -40,8 +40,10 @@ The read-only TEMP evidence coordinator previously monitored eight repositories.
 21. VL-Math
 22. temp
 23. Intelligent-Emulation
+24. Agent-Improv
+25. formal-papers
 
-This is a focus set, not a claim that other accessible repositories are irrelevant. Any new dependency discovered in the 23-repository audit should be recorded with exact source revision and an explicit reason for inclusion.
+This is a focus set, not a claim that other accessible repositories are irrelevant. Any new dependency discovered in the 25-repository audit should be recorded with exact source revision and an explicit reason for inclusion.
 
 ## 3. Evidence already found
 
@@ -62,7 +64,7 @@ The TEMP synthesis laboratory explicitly does **not** currently train neural par
 
 The repository also now has a read-only GitHub Actions evidence coordinator. Commit `120f72bd62edb34801f0d7c036c2a943340d34a6` expanded it to enumerate every workflow definition before querying each workflow's latest completed run. The collector records source revisions, workflow/run/job evidence, dependency freshness and anomalies. Its latest observed run #4 succeeded for the prior eight-repository configuration; its snapshot artifact was retained. The coordinator does not dispatch workflows or mutate source repositories.
 
-**Immediate consequence:** extend and reuse this collector for the 23-repository working set; do not build a competing Actions inventory collector.
+**Immediate consequence:** extend and reuse this collector for the 25-repository working set; do not build a competing Actions inventory collector.
 
 ### 3.2 E-CPU: a narrow but genuine trainable model and model-operation substrate
 
@@ -246,7 +248,7 @@ Use the existing E-CPU execution/recovery authority for committed operations and
 
 ## 7. Proposed development stages
 
-### Stage 1 — complete 23-repository capability census
+### Stage 1 — complete 25-repository capability census
 - Expand TEMP's coordinator targets from eight to the 23 focus repositories.
 - Collect every workflow definition and latest completed run per workflow.
 - Preserve all anomalies, incomplete inventory warnings and dependency freshness results.
@@ -301,8 +303,8 @@ Use the existing E-CPU execution/recovery authority for committed operations and
 
 ## 8. Immediate implementation order
 
-1. Merge the 23-repository target expansion only after the TEMP tests pass.
-2. Run the existing read-only coordinator and inspect the resulting 23-repository workflow evidence snapshot.
+1. Merge the 25-repository target expansion only after the TEMP tests pass.
+2. Run the existing read-only coordinator and inspect the resulting 25-repository workflow evidence snapshot.
 3. Use the snapshot to prioritize source-level audits by dependency centrality and active workflow health.
 4. Audit the 17 E-CPU learning-stage Ground descriptions against actual implementations, beginning with objective, autodiff, gradient, optimizer, checkpoint, adapter and evaluation.
 5. Locate the existing SNC/PNF and VL-I neural compiler source and tests; establish exactly what they construct, train, and verify.
@@ -443,7 +445,7 @@ This is much stronger than an architecture description or synthetic transformer 
 
 **Strategic consequence:** VL-I should become a primary reference for external-weight navigation, CPU-hosted source-directed execution, causal state recovery and independent operator parity. It can test whether the model can be operated through compact, source-bound windows rather than requiring the entire checkpoint resident in local RAM/VRAM.
 
-### 11.7 Other important roles across the 23-repository set
+### 11.7 Other important roles across the 25-repository set
 
 - **The-Virtual-Layer:** external information as memory, communication paths as computation, typed evidence, admission and minimal realizers. This is the top-level runtime and architectural contract.
 - **R-CPU:** physical-signal observations, channel estimation, uncertainty/refusal gates and a reversible Triplet reference language. Useful for real-world signal acquisition and uncertainty-aware sensor tasks; it is not yet a general-purpose physical computer.
@@ -475,7 +477,7 @@ The model-development programme can therefore begin with real pretrained paramet
 
 ## 13. Revised immediate experimental priority
 
-After the 23-repository evidence coordinator has run successfully, prioritize:
+After the 25-repository evidence coordinator has run successfully, prioritize:
 
 1. **VL-I replay:** reproduce the saved original Qwen two-token evidence and verify source revision, artifact digest, range-read contracts and recovery tests. This is the strongest existing large-model CPU/external-memory reference.
 2. **VLD-GA text baseline:** reproduce the EmbeddingGemma Q8/Q4 text inference receipt and record memory/latency on a CPU runner. Qualify artifact availability and upstream terms before acquiring weights.
@@ -528,6 +530,23 @@ E-CPU's open PR #270 adds an optional `.[model]` extra for PyTorch and a dedicat
 Neither PR is treated as merged or as a fully green E-CPU baseline. The model-orbit success is useful evidence for the optional CPU PyTorch path; the unresolved checks remain blockers to claiming the complete E-CPU integration gate is healthy.
 
 
+### Historical baseline: first 23-repository CPU language-model campaign — 2026-12-26
+
+Before the 24- and 25-peer expansions, the first end-to-end campaign completed on [In-Formation-Space run #51987118487](https://github.com/Kier73/In-Formation-Space/actions/runs/51987118487). It observed 23 public repositories and 506 directed messages. The README partition was 15 train / 4 validation / 4 challenge repositories; the exchange partition was 210 train / 12 validation / 12 challenge messages, with cross-partition edges excluded.
+
+| Corpus | Selected model | Validation bits/token | Unigram baseline | Validation gain | Challenge bits/token | Decision |
+|---|---|---:|---:|---:|---:|---|
+| README | Byte 2-gram | 3.5081 | 5.0031 | 29.9% | 3.9201 | Accepted |
+| Exchange | Byte 3-gram | 2.5859 | 5.3072 | 51.3% | 2.3239 | Accepted |
+
+This is retained as the historical first learning result, not the current model registry baseline. The later 24- and 25-peer campaigns expand the repository set and have separate provenance and evaluation receipts.
+
+### Virtual Layer Observer: first CPU multimodal observer validation
+
+The first CPU-only multimodal observer workflow completed successfully in [Virtual Layer Observer run #51987665833](https://github.com/Kier73/Virtual-Layer-Observer/actions/runs/51987665833). It independently reproduced audio transition detection at sample 129 and video transition detection at frame 25, both with zero detection lag and zero C11 parity drift. It also passed sheaf-H1 resolution, zero-floating-point audit and native observer checks. Sparse video probing read 576 bytes while verifying all 147,456 RGB24 bytes.
+
+The retained [frontier multimodal artifact](https://github.com/Kier73/Virtual-Layer-Observer/actions/runs/51987665833/artifacts/17926917820) contains the receipt, generated WAV/RGB24 streams, CRN capsules and C/Verilog twins. This is verified synthetic audio/video observation, not general speech or arbitrary-video understanding.
+
 ### First 24-repository CPU training and Agent Improv challenge epoch
 
 The In-Formation-Space hourly exchange completed run [52027890334](https://github.com/Kier73/In-Formation-Space/actions/runs/52027890334) against the merged 24-peer roster.
@@ -548,6 +567,56 @@ The content-addressed release is [`byte-lm-06303dbe2fe6f3eb-948234450fcc9303`](h
 
 Interpretation boundary: this is a small CPU byte-language-model baseline trained on repository text and explicitly candidate-only peer messages. The 24-peer run validates the exchange/training/promotion pipeline and held-out challenge guard; it does not establish neural-scale language generation, multimodal semantic understanding or autonomous agent competence. The exchange's structural and lexical relations remain candidates until independently tested.
 
+
+
+### First 25-repository exchange and CPU byte-model result — 2026-12-27
+
+The coordinated exchange roster now contains 25 public repositories, including Agent-Improv and Formal Papers. In-Formation-Space run `52037675736` published an immutable epoch at `exchange-ledger/2026/12/27/013104Z-run-52037675736-attempt-1/`.
+
+**Exchange evidence**
+
+- 25 observed public peers; 0 unavailable and 0 withheld peers.
+- 600 directed exchanges and 25 complete inboxes.
+- 1,203 structural candidates, 414 lexical candidates and 142 contract candidates.
+- 521 typed README claims, 267 source test-evidence observations and 459 source-invariant observations.
+- 1,952 source-operation observations, 100 schema-contract observations and 32 workflow-pin observations.
+- Exchange summary digest: `6d97e798f54171ecedc1ffa5626b3dac60270e780346d693bddd91024be4f28c`.
+
+These are static/textual observations and candidate relationships. The exchange explicitly records that typed README claims are unverified and that structural/lexical relations are not semantic discoveries or independent verification.
+
+**Training contract**
+
+The matching TEMP trainer was pinned to commit `03fe1e78ee8fae56014969e7d053e3d510d4e6b5`. It held the following six repositories out from both training and validation:
+
+- `Kier73/Virtual-Layer-Observer`
+- `Kier73/V.I.P`
+- `Kier73/temp`
+- `Kier73/Intelligent-Emulation`
+- `Kier73/Agent-Improv`
+- `Kier73/formal-papers`
+
+The resulting split was 15 training, 4 validation and 6 challenge README documents; the within-split exchange counts were 210 training, 12 validation and 30 challenge messages. No cross-partition messages were used.
+
+**CPU byte n-gram results**
+
+Both independently evaluated corpora passed the existing promotion contract:
+
+| Corpus | Selected order | Validation gain vs unigram | Challenge guard ratio | Promotion |
+|---|---:|---:|---:|---|
+| Directed exchanges | 3 | 0.512526 | 0.487520 | Accepted |
+| README documents | 2 | 0.298806 | 0.793915 | Accepted |
+
+- Directed-exchange model fingerprint: `69e0cf2dda4b5c89245babd34811eeb44c44ae6689dee69730c2c5e3efec101e`.
+- README model fingerprint: `06303dbe2fe6f3eb4cc7843570d9e2a37d9899131d644921472ae12bca4cae64`.
+- Input artifact digest: `8896d02b037e7d42ec7525687e3ebb1f529ec51922c9f0dc781d067f2b07910c`.
+- Backend: CPU; GPU required: false.
+- Retained training artifact: `exchange-byte-lm-52037675736-1`.
+
+This is the byte n-gram baseline, not the separate causal byte Transformer introduced in PR #67. It demonstrates that the 25-peer corpus, repository-disjoint validation/challenge split, model selection and promotion pipeline execute end to end; it does not establish neural-scale language generation or general semantic understanding.
+
+**Release provenance note**
+
+The training job checked out the correct TEMP trainer commit above. The first run published non-canonical tag `byte-lm-06303dbe2fe6f3eb-69e0cf2dda4b5c89`. The corrected second run published the canonical [release](https://github.com/Kier73/In-Formation-Space/releases/tag/byte-lm-03fe1e78-06303dbe2fe6f3eb-69e0cf2dda4b5c89), which binds the actual TEMP trainer commit `03fe1e78ee8fae56014969e7d053e3d510d4e6b5` and source exchange run `52037675736`.
 
 ### Agent Improv executable multimodal bridge
 
