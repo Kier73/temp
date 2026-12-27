@@ -511,6 +511,10 @@ def train_exchange_causal_model(
 
     output_dir.mkdir(parents=True, exist_ok=True)
     checkpoint_path = output_dir / "causal-byte-transformer.pt"
+    ngram_path = output_dir / "byte-ngram-baseline.json"
+    ngram_bytes = selected_ngram.to_json_bytes()
+    ngram_path.write_bytes(ngram_bytes)
+    ngram_sha256 = digest_bytes(ngram_bytes)
     torch.save(
         {
             "architecture": model.architecture_manifest(),
@@ -520,7 +524,10 @@ def train_exchange_causal_model(
             },
             "hybrid": {
                 "ngram_weight": selected_alpha,
-                "ngram_manifest": selected_ngram.manifest(),
+                "ngram_order": selected_ngram_order,
+                "ngram_file": ngram_path.name,
+                "ngram_sha256": ngram_sha256,
+                "ngram_fingerprint": selected_ngram.fingerprint,
                 "selection_metric": "validation_bits_per_byte",
             },
         },
@@ -619,6 +626,9 @@ def train_exchange_causal_model(
         },
         "checkpoint_file": checkpoint_path.name,
         "checkpoint_sha256": checkpoint_sha256,
+        "ngram_checkpoint_file": ngram_path.name,
+        "ngram_checkpoint_sha256": ngram_sha256,
+        "ngram_fingerprint": selected_ngram.fingerprint,
         "limitations": [
             "Training uses README excerpts, directed exchange messages and typed static source observations, not raw image/audio/video.",
             "Exchange messages are candidate relations and are not verified semantic labels.",
