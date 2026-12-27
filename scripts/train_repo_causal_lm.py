@@ -744,6 +744,7 @@ def train_exchange_causal_model(
             "minimum_mean_unique_4gram_fraction": 0.35,
             "maximum_4gram_repeat": 8,
             "generation_gate_required": True,
+            "generation_gate_kind": "heuristic_sanity_check_not_semantic_quality_assessment",
             "challenge_used_for_checkpoint_selection": False,
             "challenge_used_for_ngram_order_selection": False,
             "challenge_used_for_mixture_weight_selection": False,
@@ -766,6 +767,7 @@ def train_exchange_causal_model(
             "Exchange messages are candidate relations and are not verified semantic labels.",
             "Source evidence is static observation; it does not prove runtime behavior or semantic correctness.",
             "This is a compact CPU-trained byte decoder, not a general-purpose pretrained foundation model.",
+            "Generation repetition and UTF-8 gates are heuristic sanity checks, not semantic-quality evaluations.",
             "The challenge partition is held out by repository, not merely by document.",
         ],
     }
