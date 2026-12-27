@@ -171,7 +171,7 @@ def evaluate_hybrid_mixture_grid(
         rows = torch.arange(len(indices))
         last_positions = torch.tensor(lengths, dtype=torch.long) - 1
         last_logits = logits[rows, last_positions].float()
-        model_probabilities = torch.softmax(last_logits, dim=-1)
+        model_probabilities = torch.softmax(last_logits.double(), dim=-1)
         targets = torch.tensor([raw[index] for index in indices], dtype=torch.long)
         p_model = model_probabilities.gather(1, targets.unsqueeze(1)).squeeze(1).tolist()
 
