@@ -1,4 +1,4 @@
-"""Train a small causal byte Transformer on one immutable 24-repository exchange.
+"""Train a small causal byte Transformer on one immutable 25-repository exchange.
 
 README and directed-exchange documents share one byte vocabulary but remain
 separately scored. Repository-level train/validation/challenge partitions are
@@ -29,7 +29,6 @@ from tempsynth.causal_byte_transformer import (
     CausalByteTransformer,
     CausalByteTransformerConfig,
 )
-from tempsynth.byte_ngram import BOS, ByteNGramModel
 from scripts.train_exchange_byte_lm import load_exchange_corpus
 
 
@@ -77,121 +76,39 @@ def evaluate_bits_per_byte(
     model: CausalByteTransformer,
     raw: bytes,
     *,
-    batch_size: int = 64,
+    batch_size: int = 8,
 ) -> float:
-    """Score every byte after the first using the full rolling causal context."""
     if len(raw) < 2:
         raise ValueError("evaluation corpus must contain at least two bytes")
     model.eval()
+    sequence = _as_tensor(raw)
+    seq_len = model.config.sequence_length
     total_loss = 0.0
-    total_tokens = len(raw) - 1
-    sequence_length = model.config.sequence_length
-
-    for batch_start in range(1, len(raw), batch_size):
-        indices = list(range(batch_start, min(len(raw), batch_start + batch_size)))
-        contexts = [
-            raw[max(0, index - sequence_length):index]
-            for index in indices
-        ]
-        lengths = [len(context) for context in contexts]
-        x = torch.zeros((len(contexts), max(lengths)), dtype=torch.long)
-        for row, context in enumerate(contexts):
-            x[row, :len(context)] = torch.tensor(list(context), dtype=torch.long)
+    total_tokens = 0
+    windows = []
+    for start in range(0, len(sequence) - 1, seq_len):
+        window = sequence[start : start + seq_len + 1]
+        if len(window) >= 2:
+            windows.append(window)
+    for start in range(0, len(windows), batch_size):
+        batch = windows[start : start + batch_size]
+        max_len = max(len(item) for item in batch)
+        x = torch.zeros((len(batch), max_len - 1), dtype=torch.long)
+        y = torch.zeros((len(batch), max_len - 1), dtype=torch.long)
+        mask = torch.zeros((len(batch), max_len - 1), dtype=torch.bool)
+        for index, item in enumerate(batch):
+            n = len(item) - 1
+            x[index, :n] = item[:-1]
+            y[index, :n] = item[1:]
+            mask[index, :n] = True
         logits = model(x)
-        rows = torch.arange(len(indices))
-        last_positions = torch.tensor(lengths, dtype=torch.long) - 1
-        last_logits = logits[rows, last_positions].double()
-        targets = torch.tensor([raw[index] for index in indices], dtype=torch.long)
-        total_loss += float(
-            F.cross_entropy(last_logits, targets, reduction="sum").item()
-        )
-    return total_loss / total_tokens / math.log(2.0)
+        losses = F.cross_entropy(
+            logits.reshape(-1, 256), y.reshape(-1), reduction="none"
+        ).view_as(y)
+        total_loss += float(losses[mask].sum().item())
+        total_tokens += int(mask.sum().item())
+    return total_loss / max(total_tokens, 1) / math.log(2.0)
 
-def _ngram_byte_denominator(
-    model: ByteNGramModel,
-    context: tuple[int, ...],
-    cache: dict[tuple[int, ...], float],
-) -> float:
-    denominator = cache.get(context)
-    if denominator is None:
-        denominator = sum(model.probability(context, symbol) for symbol in range(256))
-        if denominator <= 0:
-            raise RuntimeError("byte n-gram produced a zero byte probability mass")
-        cache[context] = denominator
-    return denominator
-
-
-def byte_ngram_bits_per_byte(model: ByteNGramModel, raw: bytes) -> float:
-    """Evaluate a byte-renormalized statistical model on the same target positions."""
-    if len(raw) < 2:
-        raise ValueError("evaluation corpus must contain at least two bytes")
-    cache: dict[tuple[int, ...], float] = {}
-    total_loss = 0.0
-    for index in range(1, len(raw)):
-        context = tuple(raw[max(0, index - model.order):index]) if model.order else ()
-        denominator = _ngram_byte_denominator(model, context, cache)
-        probability = model.probability(context, raw[index]) / denominator
-        total_loss -= math.log2(max(probability, 1e-300))
-    return total_loss / (len(raw) - 1)
-
-
-@torch.inference_mode()
-def evaluate_hybrid_mixture_grid(
-    model: CausalByteTransformer,
-    ngram: ByteNGramModel,
-    raw: bytes,
-    alphas: list[float],
-    *,
-    batch_size: int = 64,
-) -> dict[float, float]:
-    """Evaluate normalized probability mixtures; alpha is the n-gram weight."""
-    if len(raw) < 2 or not alphas:
-        raise ValueError("mixture evaluation requires data and at least one alpha")
-    if any(not 0.0 <= alpha <= 1.0 for alpha in alphas):
-        raise ValueError("mixture weights must lie in [0, 1]")
-    model.eval()
-    sequence_length = model.config.sequence_length
-    losses = {alpha: 0.0 for alpha in alphas}
-    denominator_cache: dict[tuple[int, ...], float] = {}
-    total_tokens = len(raw) - 1
-
-    for batch_start in range(1, len(raw), batch_size):
-        indices = list(range(batch_start, min(len(raw), batch_start + batch_size)))
-        contexts = [
-            raw[max(0, index - sequence_length):index]
-            for index in indices
-        ]
-        lengths = [len(context) for context in contexts]
-        max_length = max(lengths)
-        x = torch.zeros((len(contexts), max_length), dtype=torch.long)
-        for row, context in enumerate(contexts):
-            x[row, :len(context)] = torch.tensor(list(context), dtype=torch.long)
-
-        logits = model(x)
-        rows = torch.arange(len(indices))
-        last_positions = torch.tensor(lengths, dtype=torch.long) - 1
-        last_logits = logits[rows, last_positions].float()
-        model_probabilities = torch.softmax(last_logits.double(), dim=-1)
-        targets = torch.tensor([raw[index] for index in indices], dtype=torch.long)
-        p_model = model_probabilities.gather(1, targets.unsqueeze(1)).squeeze(1).tolist()
-
-        p_ngram = []
-        for index in indices:
-            context = tuple(raw[max(0, index - ngram.order):index]) if ngram.order else ()
-            denominator = _ngram_byte_denominator(ngram, context, denominator_cache)
-            p_ngram.append(ngram.probability(context, raw[index]) / denominator)
-
-        for alpha in alphas:
-            batch_loss = 0.0
-            for neural_probability, statistical_probability in zip(p_model, p_ngram):
-                probability = (
-                    (1.0 - alpha) * neural_probability
-                    + alpha * statistical_probability
-                )
-                batch_loss -= math.log2(max(probability, 1e-300))
-            losses[alpha] += batch_loss
-
-    return {alpha: loss / total_tokens for alpha, loss in losses.items()}
 
 def train_model(
     train_bytes: bytes,
@@ -305,50 +222,15 @@ def train_exchange_causal_model(
         batch_size=batch_size,
         seed=seed,
     )
-    neural_validation_bpb = evaluate_bits_per_byte(model, validation_bytes)
-    neural_challenge_bpb = evaluate_bits_per_byte(model, challenge_bytes)
-
-    # Select the strongest statistical baseline on validation only.
-    ngram_candidates = {
-        order: ByteNGramModel.train([train_bytes], order=order)
-        for order in range(5)
-    }
-    ngram_validation = {
-        order: byte_ngram_bits_per_byte(candidate, validation_bytes)
-        for order, candidate in ngram_candidates.items()
-    }
-    selected_ngram_order = min(
-        ngram_validation,
-        key=lambda order: (ngram_validation[order], order),
-    )
-    selected_ngram = ngram_candidates[selected_ngram_order]
-    selected_ngram_validation = ngram_validation[selected_ngram_order]
-    selected_ngram_challenge = byte_ngram_bits_per_byte(selected_ngram, challenge_bytes)
-    unigram_validation = ngram_validation[0]
-    unigram_challenge = byte_ngram_bits_per_byte(ngram_candidates[0], challenge_bytes)
-
-    # Validation selects the interpolation weight; challenge is not consulted.
-    alpha_grid = [round(index / 10.0, 1) for index in range(11)]
-    mixture_validation = evaluate_hybrid_mixture_grid(
-        model, selected_ngram, validation_bytes, alpha_grid
-    )
-    selected_alpha = min(
-        mixture_validation,
-        key=lambda alpha: (mixture_validation[alpha], alpha),
-    )
-    selected_mixture_validation = mixture_validation[selected_alpha]
-    selected_mixture_challenge = evaluate_hybrid_mixture_grid(
-        model, selected_ngram, challenge_bytes, [selected_alpha]
-    )[selected_alpha]
-
+    validation_bpb = evaluate_bits_per_byte(model, validation_bytes)
+    challenge_bpb = evaluate_bits_per_byte(model, challenge_bytes)
+    validation_baseline = byte_unigram_bits_per_byte(train_bytes, validation_bytes)
+    challenge_baseline = byte_unigram_bits_per_byte(train_bytes, challenge_bytes)
     validation_gain = (
-        (selected_ngram_validation - selected_mixture_validation) / selected_ngram_validation
-        if selected_ngram_validation > 0 else 0.0
+        (validation_baseline - validation_bpb) / validation_baseline
+        if validation_baseline > 0 else 0.0
     )
-    challenge_ratio = (
-        selected_mixture_challenge / selected_ngram_challenge
-        if selected_ngram_challenge > 0 else 1.0
-    )
+    challenge_ratio = challenge_bpb / challenge_baseline if challenge_baseline > 0 else 1.0
     promotion = (
         "ELIGIBLE_CANDIDATE"
         if validation_gain >= 0.005 and challenge_ratio <= 1.05
@@ -363,11 +245,6 @@ def train_exchange_causal_model(
             "state_dict": {
                 key: value.detach().cpu().contiguous()
                 for key, value in model.state_dict().items()
-            },
-            "hybrid": {
-                "ngram_weight": selected_alpha,
-                "ngram_manifest": selected_ngram.manifest(),
-                "selection_metric": "validation_bits_per_byte",
             },
         },
         checkpoint_path,
@@ -395,7 +272,7 @@ def train_exchange_causal_model(
         "tokenizer": "raw_utf8_bytes_0_to_255",
         "training_backend": "cpu",
         "gpu_required": False,
-        "training_state": "neural_autoregressive_decoder_with_statistical_hybrid_evaluation",
+        "training_state": "neural_autoregressive_decoder",
         "source_exchange_run": manifest["source_run"],
         "source_exchange_digest": manifest["input_artifact_digest"],
         "corpus_manifest_digest": manifest["corpus_manifest_digest"],
@@ -411,42 +288,20 @@ def train_exchange_causal_model(
         },
         "training": training,
         "metrics": {
-            "neural_only_validation_bits_per_byte": neural_validation_bpb,
-            "neural_only_challenge_bits_per_byte": neural_challenge_bpb,
-            "validation_unigram_bits_per_byte": unigram_validation,
-            "validation_best_ngram_order": selected_ngram_order,
-            "validation_best_ngram_bits_per_byte": selected_ngram_validation,
-            "validation_ngram_bits_per_byte_by_order": {
-                str(order): value for order, value in ngram_validation.items()
-            },
-            "hybrid_selected_ngram_weight": selected_alpha,
-            "hybrid_validation_bits_per_byte": selected_mixture_validation,
-            "hybrid_validation_bits_per_byte_by_ngram_weight": {
-                str(alpha): value for alpha, value in mixture_validation.items()
-            },
-            "validation_gain_vs_best_ngram": validation_gain,
-            "challenge_unigram_bits_per_byte": unigram_challenge,
-            "challenge_best_ngram_bits_per_byte": selected_ngram_challenge,
-            "hybrid_challenge_bits_per_byte": selected_mixture_challenge,
-            "challenge_guard_ratio_vs_best_ngram": challenge_ratio,
+            "validation_bits_per_byte": validation_bpb,
+            "validation_unigram_bits_per_byte": validation_baseline,
+            "validation_gain_fraction": validation_gain,
+            "challenge_bits_per_byte": challenge_bpb,
+            "challenge_unigram_bits_per_byte": challenge_baseline,
+            "challenge_guard_ratio": challenge_ratio,
         },
         "promotion": promotion,
         "promotion_policy": {
             "minimum_validation_gain_fraction": 0.005,
-            "baseline": "best_validation_selected_byte_ngram_orders_0_to_4",
-            "maximum_challenge_bits_ratio_vs_best_ngram": 1.05,
+            "maximum_challenge_bits_ratio_vs_unigram": 1.05,
             "challenge_used_for_checkpoint_selection": False,
-            "challenge_used_for_ngram_order_selection": False,
-            "challenge_used_for_mixture_weight_selection": False,
         },
         "architecture": model.architecture_manifest(),
-        "hybrid": {
-            "type": "linear_probability_mixture",
-            "ngram_order": selected_ngram_order,
-            "ngram_weight": selected_alpha,
-            "neural_weight": 1.0 - selected_alpha,
-            "weight_selection": "validation_only",
-        },
         "checkpoint_file": checkpoint_path.name,
         "checkpoint_sha256": checkpoint_sha256,
         "limitations": [
