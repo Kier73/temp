@@ -12,7 +12,13 @@ if torch is not None:
         CausalByteTransformer,
         CausalByteTransformerConfig,
     )
-    from scripts.train_repo_causal_lm import train_model
+    from tempsynth.byte_ngram import ByteNGramModel
+    from scripts.train_repo_causal_lm import (
+        byte_ngram_bits_per_byte,
+        evaluate_bits_per_byte,
+        evaluate_hybrid_mixture_grid,
+        train_model,
+    )
 
 
 @unittest.skipIf(torch is None, "PyTorch is installed only in the dedicated neural-training workflow")
@@ -44,6 +50,20 @@ class CausalByteTransformerTests(unittest.TestCase):
         output = model.generate(b"prompt", max_new_bytes=9)
         self.assertEqual(len(output), 9)
         self.assertTrue(all(0 <= value <= 255 for value in output))
+
+    def test_hybrid_mixture_endpoints_match_individual_models(self):
+        model = CausalByteTransformer()
+        model.eval()
+        train = b"virtual layer state transition invariant " * 20
+        validation = b"virtual layer state transition " * 8
+        ngram = ByteNGramModel.train([train], order=3)
+        mixture = evaluate_hybrid_mixture_grid(
+            model, ngram, validation, [0.0, 1.0], batch_size=8
+        )
+        neural = evaluate_bits_per_byte(model, validation, batch_size=8)
+        statistical = byte_ngram_bits_per_byte(ngram, validation)
+        self.assertAlmostEqual(mixture[0.0], neural, places=6)
+        self.assertAlmostEqual(mixture[1.0], statistical, places=6)
 
     def test_cpu_training_smoke_selects_validation_checkpoint(self):
         train = (b"virtual layer invariant state transition " * 80)
