@@ -45,6 +45,35 @@ class MultimodalPacketTests(unittest.TestCase):
         self.assertEqual(first.to_json_bytes(), second.to_json_bytes())
         self.assertEqual(first.to_token_bytes(), second.to_token_bytes())
 
+    def test_predictive_view_excludes_packet_identity_and_source_provenance(self):
+        features = (
+            Feature("transition_sample", 129, "sample", "observed"),
+            Feature("sample_rate_hz", 8000, "Hz", "observed"),
+        )
+        first = ModalityPacket(
+            packet_id="audio.source-a",
+            modality="audio",
+            source_sha256=digest(b"raw-source-a"),
+            sequence_index=0,
+            features=features,
+            timestamp_utc="2026-12-26T00:00:00Z",
+        )
+        second = ModalityPacket(
+            packet_id="audio.source-b",
+            modality="audio",
+            source_sha256=digest(b"raw-source-b"),
+            sequence_index=0,
+            features=features,
+            timestamp_utc="2026-12-27T00:00:00Z",
+        )
+        self.assertNotEqual(first.fingerprint, second.fingerprint)
+        self.assertNotEqual(first.to_token_bytes(), second.to_token_bytes())
+        self.assertEqual(first.to_model_bytes(), second.to_model_bytes())
+        model_view = first.to_model_bytes()
+        self.assertNotIn(first.packet_id.encode(), model_view)
+        self.assertNotIn(first.source_sha256.encode(), model_view)
+        self.assertNotIn(b"TIMESTAMP_UTC", model_view)
+
     def test_float_features_are_rejected_until_quantized(self):
         with self.assertRaises(ValueError):
             Feature("mean_intensity", 0.5, "intensity")
@@ -117,6 +146,22 @@ class MultimodalPacketTests(unittest.TestCase):
         manifest = example.to_manifest()
         self.assertEqual(manifest["input_packet_fingerprint"], packet.fingerprint)
         self.assertEqual(manifest["target_source_sha256"], digest(b"ground-truth"))
+
+    def test_training_stream_uses_predictive_view_not_identity_provenance(self):
+        packet = self.make_packet()
+        example = TrainingExample(
+            example_id="audio-train-01",
+            task="predict_transition",
+            input_packet=packet,
+            target_text='{"transition_sample":129}',
+            target_source_sha256=digest(b"label-receipt"),
+            target_evidence_status="verified",
+        )
+        training_bytes = example.to_training_bytes()
+        self.assertNotIn(packet.packet_id.encode(), training_bytes)
+        self.assertNotIn(packet.source_sha256.encode(), training_bytes)
+        self.assertIn(b"MODALITY=AUDIO", training_bytes)
+        self.assertIn(b"TARGET_JSON=", training_bytes)
 
     def test_candidate_target_is_preserved_as_metadata_but_not_trainable(self):
         packet = self.make_packet()
