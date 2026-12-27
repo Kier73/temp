@@ -526,3 +526,24 @@ The first learned model does not need to be large. It must be genuinely updated 
 E-CPU's open PR #270 adds an optional `.[model]` extra for PyTorch and a dedicated CPU model-orbit workflow. Its recorded model-orbit job passed, but the same PR's broader verification matrix still contains failures in privileged Linux observation, state relation and one live GitHub conditional-comparison job. PR #272 is a later repair batch covering several runtime and test regressions, but its broad specification matrix was queued at the time of this census and its own description acknowledges remaining conformance debt.
 
 Neither PR is treated as merged or as a fully green E-CPU baseline. The model-orbit success is useful evidence for the optional CPU PyTorch path; the unresolved checks remain blockers to claiming the complete E-CPU integration gate is healthy.
+
+
+### First 24-repository CPU training and Agent Improv challenge epoch
+
+The In-Formation-Space hourly exchange completed run [52027890334](https://github.com/Kier73/In-Formation-Space/actions/runs/52027890334) against the merged 24-peer roster.
+
+Verified exchange receipt:
+- 24 public peers observed; 0 unavailable and 0 withheld.
+- 552 directed peer messages.
+- 259 source artefacts, 1,946 operation candidates, 490 invariant candidates, 101 schema-contract candidates and 263 test-evidence candidates.
+- Summary digest: `85b33d2c96a87ce98c328cd47f0125d8de855d841e388660fe4d3d1277f91459`.
+- Agent Improv was added to the challenge partition, not the training or validation partitions. Its directed inbox is recorded in the exchange ledger.
+
+The same run trained two deterministic CPU integer-count byte n-gram models. Both passed the predeclared validation/challenge promotion policy:
+- README corpus: order 2, validation gain 29.88% over unigram, challenge bits-per-token ratio 0.7872.
+- Peer-exchange corpus: order 3, validation gain 51.26% over unigram, challenge ratio 0.4832.
+- Both models were promoted; GPU was not required.
+
+The content-addressed release is [`byte-lm-06303dbe2fe6f3eb-948234450fcc9303`](https://github.com/Kier73/In-Formation-Space/releases/tag/byte-lm-06303dbe2fe6f3eb-948234450fcc9303). It contains the two promoted model files and a provenance manifest binding them to the trainer commit, exchange run, source artifact digest and model fingerprints.
+
+Interpretation boundary: this is a small CPU byte-language-model baseline trained on repository text and explicitly candidate-only peer messages. The 24-peer run validates the exchange/training/promotion pipeline and held-out challenge guard; it does not establish neural-scale language generation, multimodal semantic understanding or autonomous agent competence. The exchange's structural and lexical relations remain candidates until independently tested.
