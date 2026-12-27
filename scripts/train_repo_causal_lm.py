@@ -77,40 +77,35 @@ def evaluate_bits_per_byte(
     model: CausalByteTransformer,
     raw: bytes,
     *,
-    batch_size: int = 8,
+    batch_size: int = 64,
 ) -> float:
+    """Score every byte after the first using the full rolling causal context."""
     if len(raw) < 2:
         raise ValueError("evaluation corpus must contain at least two bytes")
     model.eval()
-    sequence = _as_tensor(raw)
-    seq_len = model.config.sequence_length
     total_loss = 0.0
-    total_tokens = 0
-    windows = []
-    for start in range(0, len(sequence) - 1, seq_len):
-        window = sequence[start : start + seq_len + 1]
-        if len(window) >= 2:
-            windows.append(window)
-    for start in range(0, len(windows), batch_size):
-        batch = windows[start : start + batch_size]
-        max_len = max(len(item) for item in batch)
-        x = torch.zeros((len(batch), max_len - 1), dtype=torch.long)
-        y = torch.zeros((len(batch), max_len - 1), dtype=torch.long)
-        mask = torch.zeros((len(batch), max_len - 1), dtype=torch.bool)
-        for index, item in enumerate(batch):
-            n = len(item) - 1
-            x[index, :n] = item[:-1]
-            y[index, :n] = item[1:]
-            mask[index, :n] = True
+    total_tokens = len(raw) - 1
+    sequence_length = model.config.sequence_length
+
+    for batch_start in range(1, len(raw), batch_size):
+        indices = list(range(batch_start, min(len(raw), batch_start + batch_size)))
+        contexts = [
+            raw[max(0, index - sequence_length):index]
+            for index in indices
+        ]
+        lengths = [len(context) for context in contexts]
+        x = torch.zeros((len(contexts), max(lengths)), dtype=torch.long)
+        for row, context in enumerate(contexts):
+            x[row, :len(context)] = torch.tensor(list(context), dtype=torch.long)
         logits = model(x)
-        losses = F.cross_entropy(
-            logits.reshape(-1, 256), y.reshape(-1), reduction="none"
-        ).view_as(y)
-        total_loss += float(losses[mask].sum().item())
-        total_tokens += int(mask.sum().item())
-    return total_loss / max(total_tokens, 1) / math.log(2.0)
-
-
+        rows = torch.arange(len(indices))
+        last_positions = torch.tensor(lengths, dtype=torch.long) - 1
+        last_logits = logits[rows, last_positions].float()
+        targets = torch.tensor([raw[index] for index in indices], dtype=torch.long)
+        total_loss += float(
+            F.cross_entropy(last_logits, targets, reduction="sum").item()
+        )
+    return total_loss / total_tokens / math.log(2.0)
 
 def _ngram_byte_denominator(
     model: ByteNGramModel,
