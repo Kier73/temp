@@ -549,6 +549,56 @@ The content-addressed release is [`byte-lm-06303dbe2fe6f3eb-948234450fcc9303`](h
 Interpretation boundary: this is a small CPU byte-language-model baseline trained on repository text and explicitly candidate-only peer messages. The 24-peer run validates the exchange/training/promotion pipeline and held-out challenge guard; it does not establish neural-scale language generation, multimodal semantic understanding or autonomous agent competence. The exchange's structural and lexical relations remain candidates until independently tested.
 
 
+
+### First 25-repository exchange and CPU byte-model result — 2026-12-27
+
+The coordinated exchange roster now contains 25 public repositories, including Agent-Improv and Formal Papers. In-Formation-Space run `52037617966` published an immutable epoch at `exchange-ledger/2026/12/27/013104Z-run-52037617966-attempt-1/`.
+
+**Exchange evidence**
+
+- 25 observed public peers; 0 unavailable and 0 withheld peers.
+- 600 directed exchanges and 25 complete inboxes.
+- 1,202 structural candidates, 414 lexical candidates and 142 contract candidates.
+- 520 typed README claims, 267 source test-evidence observations and 459 source-invariant observations.
+- 1,952 source-operation observations, 100 schema-contract observations and 32 workflow-pin observations.
+- Exchange summary digest: `af58786607e1172d28fa2977e872c21a0fda27ece04c27d631b080fb23884416`.
+
+These are static/textual observations and candidate relationships. The exchange explicitly records that typed README claims are unverified and that structural/lexical relations are not semantic discoveries or independent verification.
+
+**Training contract**
+
+The matching TEMP trainer was pinned to commit `03fe1e78ee8fae56014969e7d053e3d510d4e6b5`. It held the following six repositories out from both training and validation:
+
+- `Kier73/Virtual-Layer-Observer`
+- `Kier73/V.I.P`
+- `Kier73/temp`
+- `Kier73/Intelligent-Emulation`
+- `Kier73/Agent-Improv`
+- `Kier73/formal-papers`
+
+The resulting split was 15 training, 4 validation and 6 challenge README documents; the within-split exchange counts were 210 training, 12 validation and 30 challenge messages. No cross-partition messages were used.
+
+**CPU byte n-gram results**
+
+Both independently evaluated corpora passed the existing promotion contract:
+
+| Corpus | Selected order | Validation gain vs unigram | Challenge guard ratio | Promotion |
+|---|---:|---:|---:|---|
+| Directed exchanges | 3 | 0.512526 | 0.511306 | Accepted |
+| README documents | 2 | 0.298806 | 0.793915 | Accepted |
+
+- Directed-exchange model fingerprint: `69e0cf2dda4b5c89245babd34811eeb44c44ae6689dee69730c2c5e3efec101e`.
+- README model fingerprint: `06303dbe2fe6f3eb4cc7843570d9e2a37d9899131d644921472ae12bca4cae64`.
+- Input artifact digest: `1b88b67bd8cfb132663b318f4dd9b57eac528847348ae9c4fc76460e0405e956`.
+- Backend: CPU; GPU required: false.
+- Retained training artifact: `exchange-byte-lm-52037617966-1`.
+
+This is the byte n-gram baseline, not the separate causal byte Transformer introduced in PR #67. It demonstrates that the 25-peer corpus, repository-disjoint validation/challenge split, model selection and promotion pipeline execute end to end; it does not establish neural-scale language generation or general semantic understanding.
+
+**Release provenance note**
+
+The training job checked out the correct TEMP trainer commit above. The first run's publication environment still carried the previous trainer identifier, so its release metadata is not canonical. The workflow was subsequently corrected to bind release identity to the trainer commit; the following run is the canonical publication attempt. Do not infer trainer provenance from the first run's release tag alone.
+
 ### Agent Improv executable multimodal bridge
 
 Agent Improv is now a tested consumer of the TEMP contract and the published CPU exchange model. Its CI checks out pinned TEMP and Virtual Layer Observer revisions, downloads the immutable model release, verifies the model-file SHA-256 and canonical model fingerprint, and generates a bounded packet-conditioned continuation with provenance bound to the source packet.
