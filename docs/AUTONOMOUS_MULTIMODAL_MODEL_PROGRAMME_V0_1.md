@@ -547,3 +547,22 @@ The same run trained two deterministic CPU integer-count byte n-gram models. Bot
 The content-addressed release is [`byte-lm-06303dbe2fe6f3eb-948234450fcc9303`](https://github.com/Kier73/In-Formation-Space/releases/tag/byte-lm-06303dbe2fe6f3eb-948234450fcc9303). It contains the two promoted model files and a provenance manifest binding them to the trainer commit, exchange run, source artifact digest and model fingerprints.
 
 Interpretation boundary: this is a small CPU byte-language-model baseline trained on repository text and explicitly candidate-only peer messages. The 24-peer run validates the exchange/training/promotion pipeline and held-out challenge guard; it does not establish neural-scale language generation, multimodal semantic understanding or autonomous agent competence. The exchange's structural and lexical relations remain candidates until independently tested.
+
+
+### Agent Improv executable multimodal bridge
+
+Agent Improv is now a tested consumer of the TEMP contract and the published CPU exchange model. Its CI checks out pinned TEMP and Virtual Layer Observer revisions, downloads the immutable model release, verifies the model-file SHA-256 and canonical model fingerprint, and generates a bounded packet-conditioned continuation with provenance bound to the source packet.
+
+The VLO adapter also executes the complete synthetic audio and video observer pipelines and converts their certified results into TEMP `TrainingExample` records. It keeps pre-transition observations in the input packet and places the known transition sample/frame in the separate verified target. The adapter rejects mismatched source digests, nonzero detection lag, nonzero native parity drift, unresolved sheaf state and defective video K3 guards.
+
+The predictive serialization now deliberately excludes packet ID, raw-source SHA-256 and wall-clock timestamp, while the full packet fingerprint and episode receipt retain them. This prevents identity-only fields from becoming easy model shortcuts.
+
+Agent Improv CI now passes:
+- Full Python syntax compilation across the research modules.
+- Portable Gemma asset-path tests (the exact Gemma tokenizer remains an external runtime asset).
+- All 82 committed GTN2C model shard seal and Merkle-root checks.
+- The Virtual Layer native Rust core and WebAssembly verifier builds.
+- Existing cold-start inverse-evaluation and three-way parity suite.
+- TEMP packet bridge, published CPU model loading/generation, and VLO audio/video adapter tests.
+
+This is a real packet-to-model execution path and reproducible synthetic data adapter. It remains a CPU byte-language baseline and structured-observation experiment, not yet a trained neural multimodal decoder or open-domain media understanding system.
