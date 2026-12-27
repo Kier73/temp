@@ -139,19 +139,6 @@ def evaluate_bits_per_byte(
 
     return total_loss / max(total_tokens, 1) / math.log(2.0)
 
-def _ngram_byte_denominator(
-    model: ByteNGramModel,
-    context: tuple[int, ...],
-    cache: dict[tuple[int, ...], float],
-) -> float:
-    denominator = cache.get(context)
-    if denominator is None:
-        denominator = sum(model.probability(context, symbol) for symbol in range(256))
-        if denominator <= 0:
-            raise RuntimeError("byte n-gram produced a zero byte probability mass")
-        cache[context] = denominator
-    return denominator
-
 
 def byte_ngram_bits_per_byte(
     model: ByteNGramModel,
@@ -161,15 +148,13 @@ def byte_ngram_bits_per_byte(
 ) -> float:
     """Evaluate the byte-renormalized n-gram on the exact neural target windows."""
     windows = evaluation_windows(raw, sequence_length)
-    cache: dict[tuple[int, ...], float] = {}
     total_loss = 0.0
     total_tokens = 0
     for start, positions in windows:
         for position in positions:
             index = start + position + 1
             context = tuple(raw[max(0, index - model.order):index]) if model.order else ()
-            denominator = _ngram_byte_denominator(model, context, cache)
-            probability = model.probability(context, raw[index]) / denominator
+            probability = model.byte_probability(context, raw[index])
             total_loss -= math.log2(max(probability, 1e-300))
             total_tokens += 1
     return total_loss / max(total_tokens, 1)
@@ -193,7 +178,6 @@ def evaluate_hybrid_mixture_grid(
     sequence_length = model.config.sequence_length
     windows = evaluation_windows(raw, sequence_length)
     losses = {alpha: 0.0 for alpha in alphas}
-    denominator_cache: dict[tuple[int, ...], float] = {}
     total_tokens = sum(len(positions) for _, positions in windows)
 
     for batch_start in range(0, len(windows), batch_size):
@@ -211,8 +195,7 @@ def evaluate_hybrid_mixture_grid(
                 target = raw[index]
                 p_model = float(probabilities[row, position, target].item())
                 context = tuple(raw[max(0, index - ngram.order):index]) if ngram.order else ()
-                denominator = _ngram_byte_denominator(ngram, context, denominator_cache)
-                p_ngram = ngram.probability(context, target) / denominator
+                p_ngram = ngram.byte_probability(context, target)
                 for alpha in alphas:
                     probability = (1.0 - alpha) * p_model + alpha * p_ngram
                     losses[alpha] -= math.log2(max(probability, 1e-300))
