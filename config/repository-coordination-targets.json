@@ -1,6 +1,7 @@
 {
   "schema": "virtual-layer.repository-coordination-targets.v1",
   "repositories": [
+    "Kier73/Agent-Improv",
     "Kier73/Algosolve",
     "Kier73/E-CPU",
     "Kier73/FileVisor",
