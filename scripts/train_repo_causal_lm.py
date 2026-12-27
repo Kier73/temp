@@ -318,7 +318,8 @@ def load_source_evidence_documents(
     for profile in sorted(profiles, key=lambda item: item["repository"]):
         repository = profile["repository"]
         split = repository_split[repository]
-        files = _as_list(profile.get("source_artifacts", {}).get("files"))
+        source_bundle = profile.get("source_artifacts") or {}
+        files = _as_list(source_bundle.get("files"))
         for artifact in sorted(files, key=lambda item: item.get("path", "")):
             counts = artifact.get("counts") or {}
             payload = {
