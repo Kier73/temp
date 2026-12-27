@@ -81,7 +81,7 @@ jobs:
           python -W error scripts/train_repo_causal_lm.py \
             --exchange-dir "${{ steps.exchange.outputs.directory }}" \
             --output-dir "$RUNNER_TEMP/causal-byte-model" \
-            --steps 300 \
+            --steps 800 \
             --batch-size 16
       - name: Summarize neural candidate and held-out evaluation
         run: |
