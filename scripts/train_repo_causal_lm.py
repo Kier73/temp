@@ -100,7 +100,7 @@ def evaluate_bits_per_byte(
         logits = model(x)
         rows = torch.arange(len(indices))
         last_positions = torch.tensor(lengths, dtype=torch.long) - 1
-        last_logits = logits[rows, last_positions].float()
+        last_logits = logits[rows, last_positions].double()
         targets = torch.tensor([raw[index] for index in indices], dtype=torch.long)
         total_loss += float(
             F.cross_entropy(last_logits, targets, reduction="sum").item()
