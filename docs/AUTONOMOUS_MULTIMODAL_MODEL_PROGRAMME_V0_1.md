@@ -597,7 +597,7 @@ This is the byte n-gram baseline, not the separate causal byte Transformer intro
 
 **Release provenance note**
 
-The training job checked out the correct TEMP trainer commit above. The first run's publication environment still carried the previous trainer identifier, so its release metadata is not canonical. The workflow was subsequently corrected to bind release identity to the trainer commit; the following run is the canonical publication attempt. Do not infer trainer provenance from the first run's release tag alone.
+The training job checked out the correct TEMP trainer commit above. The first run published tag `byte-lm-06303dbe2fe6f3eb-69e0cf2dda4b5c89`, but its publication environment still carried the previous trainer identifier and the tag does not bind the actual trainer commit. Treat that release as non-canonical. The workflow was subsequently corrected to bind release identity to the trainer commit; the following run is the canonical publication attempt. Do not infer trainer provenance from the first run's release tag alone.
 
 ### Agent Improv executable multimodal bridge
 
