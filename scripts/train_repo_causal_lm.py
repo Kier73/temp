@@ -387,7 +387,6 @@ def load_source_evidence_documents(
                 ],
                 "workflow_pins": [
                     {
-                        "target_repository": item.get("target_repository"),
                         "workflow_path": item.get("workflow_path"),
                         "pin_present": bool(item.get("pinned_ref")),
                         "source_status": item.get("source_status"),
