@@ -13,7 +13,7 @@ GitHub Actions is the orchestration and evidence plane. It is not assumed to be 
 
 The user has explicitly authorized ambitious CPU-first experimentation and algorithmic substitution where accelerators are unavailable. This programme therefore treats compute reduction and alternative algorithms as first-class research objectives, not merely fallback settings.
 
-## 2. Scope: the 23-repository working set
+## 2. Scope: the 24-peer working set
 
 The read-only TEMP evidence coordinator previously monitored eight repositories. The connected working set now contains 24 peers: the original 23-repository focus set plus Agent Improv:
 
@@ -412,7 +412,7 @@ The initial CPU reference trainer remains necessary, but it should now be accomp
 The full first acceptance criteria in Section 10 remain unchanged: a resumable, evidence-bound training lifecycle must work before any claim of autonomous continual learning.
 
 
-### 11.5 VLD-Genomic-Algebra v1.1 Tier-2 procedural trainer: useful, but not yet an external-data learner
+### 12.1 VLD-Genomic-Algebra v1.1 Tier-2 procedural trainer: useful, but not yet an external-data learner
 
 Source inspection of `src/vld_genomic_algebra/trimodal_tier2.py` found `train_native_tier2_genomic_q16`, a CPU-only Q16.16 trainer. It:
 - Generates a deterministic structured context/token stream procedurally.
@@ -430,7 +430,7 @@ The same source inspection tightens the vision/audio boundary: `infer_vision_16l
 **Immediate experiment:** add an independent trainer test with an externally supplied corpus, a genuinely held-out source partition, baseline comparisons, checkpoint/resume, and a second implementation of the metric. For the vision/audio paths, compare each output against an independent source-weighted reference and report exactly which tensors/operators are real checkpoint-backed versus procedural.
 
 
-### 11.6 VL-I: source-directed execution of a much larger original pretrained language model
+### 12.2 VL-I: source-directed execution of a much larger original pretrained language model
 
 The VL-I README and qualified experiment reports reveal another major foundation path: original Qwen3.8-27B pretrained weights, source-indexed through VL-64 and executed by architecture-directed layer workers.
 
@@ -446,7 +446,7 @@ This is much stronger than an architecture description or synthetic transformer 
 
 **Strategic consequence:** VL-I should become a primary reference for external-weight navigation, CPU-hosted source-directed execution, causal state recovery and independent operator parity. It can test whether the model can be operated through compact, source-bound windows rather than requiring the entire checkpoint resident in local RAM/VRAM.
 
-### 11.7 Other important roles across the 23-repository set
+### 12.3 Other important roles across the 23-repository set
 
 - **The-Virtual-Layer:** external information as memory, communication paths as computation, typed evidence, admission and minimal realizers. This is the top-level runtime and architectural contract.
 - **R-CPU:** physical-signal observations, channel estimation, uncertainty/refusal gates and a reversible Triplet reference language. Useful for real-world signal acquisition and uncertainty-aware sensor tasks; it is not yet a general-purpose physical computer.
@@ -461,7 +461,7 @@ This is much stronger than an architecture description or synthetic transformer 
 - **VL-Math:** Lean 4 and mathematical proof infrastructure for verifying operator laws and substitution preconditions.
 - **The remaining representation/algebra repositories (VL-I, VL-K, VL-64, vDNA-Lang, VLD-Genomic-Algebra, S.A.V.C.E and I_Star):** should exchange versioned representation contracts and proof/receipt identities rather than copy implementations into TEMP.
 
-### 11.8 Revised system-level foundation
+### 12.4 Revised system-level foundation
 
 There are now three distinct, evidence-backed pretrained/formed model paths:
 
@@ -491,7 +491,7 @@ After the 23-repository evidence coordinator has run successfully, prioritize:
 This order deliberately uses existing pretrained and procedural work to shorten the path to a real integrated system, while preventing synthetic task success, partial-layer parity or parameter compilation from being misreported as general multimodal intelligence.
 
 
-### 11.9 TEMP's existing neural substrate and the exact missing training layer
+### 13.1 TEMP's existing neural substrate and the exact missing training layer
 
 Direct inspection of TEMP's current source modules clarifies where the first trainer should be built:
 
@@ -505,7 +505,7 @@ Direct inspection of TEMP's current source modules clarifies where the first tra
 
 This means TEMP already has inference, representation, dataset partitioning, model synthesis and evaluation pieces. The missing layer is an explicit, independently tested parameter-learning lifecycle.
 
-### 11.10 First trainer implementation target
+### 13.2 First trainer implementation target
 
 The first new trainer should extend—not replace—`Q16Network` and the existing partition/evidence contracts.
 
@@ -524,14 +524,14 @@ In parallel, add a trained byte-ngram baseline from actual source text using int
 
 The first learned model does not need to be large. It must be genuinely updated by data, reproducibly resumed, measurably better than its initialization and independently evaluated. The next iteration can expand from classification/regression to next-token prediction, then modality adapters and cross-modal objectives.
 
-### 11.11 E-CPU model-orbit status and PR boundary
+### 13.3 E-CPU model-orbit status and PR boundary
 
 E-CPU's open PR #270 adds an optional `.[model]` extra for PyTorch and a dedicated CPU model-orbit workflow. Its recorded model-orbit job passed, but the same PR's broader verification matrix still contains failures in privileged Linux observation, state relation and one live GitHub conditional-comparison job. PR #272 is a later repair batch covering several runtime and test regressions, but its broad specification matrix was queued at the time of this census and its own description acknowledges remaining conformance debt.
 
 Neither PR is treated as merged or as a fully green E-CPU baseline. The model-orbit success is useful evidence for the optional CPU PyTorch path; the unresolved checks remain blockers to claiming the complete E-CPU integration gate is healthy.
 
 
-### First 24-repository CPU training and Agent Improv challenge epoch
+### 13.4 First 24-peer CPU training and Agent Improv challenge epoch
 
 The In-Formation-Space hourly exchange completed run [52027890334](https://github.com/Kier73/In-Formation-Space/actions/runs/52027890334) against the merged 24-peer roster.
 
@@ -552,7 +552,7 @@ The content-addressed release is [`byte-lm-06303dbe2fe6f3eb-948234450fcc9303`](h
 Interpretation boundary: this is a small CPU byte-language-model baseline trained on repository text and explicitly candidate-only peer messages. The 24-peer run validates the exchange/training/promotion pipeline and held-out challenge guard; it does not establish neural-scale language generation, multimodal semantic understanding or autonomous agent competence. The exchange's structural and lexical relations remain candidates until independently tested.
 
 
-### Agent Improv executable multimodal bridge
+### 13.5 Agent Improv executable multimodal bridge
 
 Agent Improv is now a tested consumer of the TEMP contract and the published CPU exchange model. Its CI checks out pinned TEMP and Virtual Layer Observer revisions, downloads the immutable model release, verifies the model-file SHA-256 and canonical model fingerprint, and generates a bounded packet-conditioned continuation with provenance bound to the source packet.
 
@@ -571,15 +571,15 @@ Agent Improv CI now passes:
 This is a real packet-to-model execution path and reproducible synthetic data adapter. It remains a CPU byte-language baseline and structured-observation experiment, not yet a trained neural multimodal decoder or open-domain media understanding system.
 
 
-## 12. Progress update — 2026-12-27
+## 14. Progress update — 2026-12-27
 
-### 12.1 Twenty-four-peer evidence and source corpus
+### 14.1 Twenty-four-peer evidence and source corpus
 
 The latest complete exchange epoch contains 24 peer profiles and directed peer communication. The corresponding typed source-observation bundle exposes 261 source artifacts, approximately 1,952 static operations, 459 invariant/assertion observations, 164 interface descriptions and 102 schema identifiers. These are static observations with provenance; they are not treated as proof of runtime behavior.
 
 The next TEMP training revision adds these typed source observations to the README and exchange corpora. Repository-level train/validation/challenge splits are reused so every artifact from one repository remains in one split. Repository names, source paths and content hashes remain in provenance metadata rather than predictive text.
 
-### 12.2 First causal language-model experiment
+### 14.2 First causal language-model experiment
 
 TEMP trained a 260,736-parameter causal byte Transformer on CPU using 119,848 training bytes from the initial README/exchange corpus. The first neural candidate improved substantially over a unigram baseline, but an order-3 byte n-gram model outperformed the neural model alone. The neural-only candidate was therefore rejected by the stronger baseline gate.
 
@@ -587,7 +587,7 @@ A probability mixture selected on validation (80% order-3 n-gram, 20% neural Tra
 
 A separate generation probe exposed repetitive loops and poor free-form coherence. The hybrid is therefore not considered deployment-ready. The next training revision adds held-out generation diagnostics for UTF-8 validity, target-byte accuracy, 4-gram diversity and repetition, and requires both loss and generation gates to pass before a candidate is eligible.
 
-### 12.3 First CPU trimodal representation bridge
+### 14.3 First CPU trimodal representation bridge
 
 Agent Improv's pinned CPU workflow now:
 - loads the sealed EmbeddingGemma 2 text tower (413 tensors from 30/30 seal-verified chunks);
@@ -598,7 +598,7 @@ Agent Improv's pinned CPU workflow now:
 
 A repeated-run check passed for text encoding, audio transformation, vision transformation and joint fusion. The current bridge uses synthetic VLO media fixtures and fixed fusion weights. It verifies the mechanics and provenance of a CPU representation path; it does not establish learned cross-modal semantic alignment or general real-world audio/vision perception.
 
-### 12.4 Current decision
+### 14.4 Current decision
 
 The current system is best described as a **CPU-first multimodal observation and agent-learning prototype**, not a general-purpose autonomous multimodal foundation model.
 
