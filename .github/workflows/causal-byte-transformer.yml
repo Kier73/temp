@@ -63,7 +63,7 @@ jobs:
         run: |
           python -m pip install --disable-pip-version-check numpy
           python -m pip install --disable-pip-version-check torch --index-url https://download.pytorch.org/whl/cpu
-      - name: Select latest complete 24-peer exchange epoch
+      - name: Select latest complete 25-peer exchange epoch
         id: exchange
         run: |
           set -euo pipefail
@@ -73,6 +73,14 @@ jobs:
           for required in summary.json observations.json exchanges.json; do
             test -s "$directory/$required"
           done
+          python - "$directory/summary.json" <<'PY'
+          import json, sys
+          with open(sys.argv[1], encoding="utf-8") as handle:
+              summary = json.load(handle)
+          assert summary["observed_public_peers"] == 25
+          assert summary["unavailable_peers"] == 0
+          assert summary["withheld_private_or_unknown_peers"] == 0
+          PY
           echo "directory=$directory" >> "$GITHUB_OUTPUT"
           echo "Selected exchange epoch: $directory"
           git -C In-Formation-Space rev-parse HEAD
