@@ -109,7 +109,12 @@ class CausalByteTransformerTests(unittest.TestCase):
                         }],
                         "interfaces": [],
                         "test_evidence": [],
-                        "workflow_pins": [],
+                        "workflow_pins": [{
+                            "target_repository": "owner/challenge",
+                            "workflow_path": ".github/workflows/test.yml",
+                            "pinned_ref": "secret-source-ref",
+                            "source_status": "static_workflow_pin_observed",
+                        }],
                         "schema_ids": ["example.transition.v1"],
                         "content_sha256": "must-not-enter-model-input",
                     }]
@@ -136,6 +141,8 @@ class CausalByteTransformerTests(unittest.TestCase):
             payload = split_docs[0]["content"].decode("utf-8")
             self.assertNotIn("owner/", payload)
             self.assertNotIn("must-not-enter-model-input", payload)
+            self.assertNotIn("owner/challenge", payload)
+            self.assertNotIn("secret-source-ref", payload)
 
     def test_cpu_training_smoke_selects_validation_checkpoint(self):
         train = (b"virtual layer invariant state transition " * 80)
