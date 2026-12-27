@@ -566,7 +566,11 @@ def train_exchange_causal_model(
         for order in range(5)
     }
     ngram_validation = {
-        order: byte_ngram_bits_per_byte(candidate, validation_bytes)
+        order: byte_ngram_bits_per_byte(
+            candidate,
+            validation_bytes,
+            sequence_length=model.config.sequence_length,
+        )
         for order, candidate in ngram_candidates.items()
     }
     selected_ngram_order = min(
@@ -575,9 +579,17 @@ def train_exchange_causal_model(
     )
     selected_ngram = ngram_candidates[selected_ngram_order]
     selected_ngram_validation = ngram_validation[selected_ngram_order]
-    selected_ngram_challenge = byte_ngram_bits_per_byte(selected_ngram, challenge_bytes)
+    selected_ngram_challenge = byte_ngram_bits_per_byte(
+        selected_ngram,
+        challenge_bytes,
+        sequence_length=model.config.sequence_length,
+    )
     unigram_validation = ngram_validation[0]
-    unigram_challenge = byte_ngram_bits_per_byte(ngram_candidates[0], challenge_bytes)
+    unigram_challenge = byte_ngram_bits_per_byte(
+        ngram_candidates[0],
+        challenge_bytes,
+        sequence_length=model.config.sequence_length,
+    )
 
     # Validation selects the interpolation weight; challenge is not consulted.
     alpha_grid = [round(index / 10.0, 1) for index in range(11)]
