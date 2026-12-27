@@ -13,9 +13,9 @@ GitHub Actions is the orchestration and evidence plane. It is not assumed to be 
 
 The user has explicitly authorized ambitious CPU-first experimentation and algorithmic substitution where accelerators are unavailable. This programme therefore treats compute reduction and alternative algorithms as first-class research objectives, not merely fallback settings.
 
-## 2. Scope: the 23-repository working set
+## 2. Scope: the 25-repository working set
 
-The read-only TEMP evidence coordinator previously monitored eight repositories. This branch expands its target configuration to the following 23-repository set:
+The read-only TEMP evidence coordinator previously monitored eight repositories. The current coordinated target configuration covers the following 25-repository set:
 
 1. The-Virtual-Layer
 2. E-CPU
@@ -40,8 +40,10 @@ The read-only TEMP evidence coordinator previously monitored eight repositories.
 21. VL-Math
 22. temp
 23. Intelligent-Emulation
+24. Agent-Improv
+25. formal-papers
 
-This is a focus set, not a claim that other accessible repositories are irrelevant. Any new dependency discovered in the 23-repository audit should be recorded with exact source revision and an explicit reason for inclusion.
+This is a focus set, not a claim that other accessible repositories are irrelevant. Any new dependency discovered in the 25-repository audit should be recorded with exact source revision and an explicit reason for inclusion.
 
 ## 3. Evidence already found
 
@@ -62,7 +64,7 @@ The TEMP synthesis laboratory explicitly does **not** currently train neural par
 
 The repository also now has a read-only GitHub Actions evidence coordinator. Commit `120f72bd62edb34801f0d7c036c2a943340d34a6` expanded it to enumerate every workflow definition before querying each workflow's latest completed run. The collector records source revisions, workflow/run/job evidence, dependency freshness and anomalies. Its latest observed run #4 succeeded for the prior eight-repository configuration; its snapshot artifact was retained. The coordinator does not dispatch workflows or mutate source repositories.
 
-**Immediate consequence:** extend and reuse this collector for the 23-repository working set; do not build a competing Actions inventory collector.
+**Immediate consequence:** extend and reuse this collector for the 25-repository working set; do not build a competing Actions inventory collector.
 
 ### 3.2 E-CPU: a narrow but genuine trainable model and model-operation substrate
 
@@ -246,7 +248,7 @@ Use the existing E-CPU execution/recovery authority for committed operations and
 
 ## 7. Proposed development stages
 
-### Stage 1 — complete 23-repository capability census
+### Stage 1 — complete 25-repository capability census
 - Expand TEMP's coordinator targets from eight to the 23 focus repositories.
 - Collect every workflow definition and latest completed run per workflow.
 - Preserve all anomalies, incomplete inventory warnings and dependency freshness results.
@@ -301,7 +303,7 @@ Use the existing E-CPU execution/recovery authority for committed operations and
 
 ## 8. Immediate implementation order
 
-1. Merge the 23-repository target expansion only after the TEMP tests pass.
+1. Merge the 25-repository target expansion only after the TEMP tests pass.
 2. Run the existing read-only coordinator and inspect the resulting 23-repository workflow evidence snapshot.
 3. Use the snapshot to prioritize source-level audits by dependency centrality and active workflow health.
 4. Audit the 17 E-CPU learning-stage Ground descriptions against actual implementations, beginning with objective, autodiff, gradient, optimizer, checkpoint, adapter and evaluation.
@@ -443,7 +445,7 @@ This is much stronger than an architecture description or synthetic transformer 
 
 **Strategic consequence:** VL-I should become a primary reference for external-weight navigation, CPU-hosted source-directed execution, causal state recovery and independent operator parity. It can test whether the model can be operated through compact, source-bound windows rather than requiring the entire checkpoint resident in local RAM/VRAM.
 
-### 11.7 Other important roles across the 23-repository set
+### 11.7 Other important roles across the 25-repository set
 
 - **The-Virtual-Layer:** external information as memory, communication paths as computation, typed evidence, admission and minimal realizers. This is the top-level runtime and architectural contract.
 - **R-CPU:** physical-signal observations, channel estimation, uncertainty/refusal gates and a reversible Triplet reference language. Useful for real-world signal acquisition and uncertainty-aware sensor tasks; it is not yet a general-purpose physical computer.
@@ -475,7 +477,7 @@ The model-development programme can therefore begin with real pretrained paramet
 
 ## 13. Revised immediate experimental priority
 
-After the 23-repository evidence coordinator has run successfully, prioritize:
+After the 25-repository evidence coordinator has run successfully, prioritize:
 
 1. **VL-I replay:** reproduce the saved original Qwen two-token evidence and verify source revision, artifact digest, range-read contracts and recovery tests. This is the strongest existing large-model CPU/external-memory reference.
 2. **VLD-GA text baseline:** reproduce the EmbeddingGemma Q8/Q4 text inference receipt and record memory/latency on a CPU runner. Qualify artifact availability and upstream terms before acquiring weights.
