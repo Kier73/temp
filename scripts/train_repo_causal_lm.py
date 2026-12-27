@@ -406,6 +406,103 @@ def load_source_evidence_documents(
     }
     return documents, receipt
 
+
+@torch.inference_mode()
+def generate_hybrid_bytes(
+    model: CausalByteTransformer,
+    ngram: ByteNGramModel,
+    prompt: bytes,
+    *,
+    max_new_bytes: int,
+    ngram_weight: float,
+) -> bytes:
+    if not 0.0 <= ngram_weight <= 1.0:
+        raise ValueError("ngram_weight must be in [0, 1]")
+    model.eval()
+    history = list(prompt)
+    initial_length = len(history)
+    for _ in range(max_new_bytes):
+        context = history[-model.config.sequence_length:] or [10]
+        token_ids = torch.tensor([context], dtype=torch.long)
+        logits = model(token_ids)[0, -1].double()
+        neural = torch.softmax(logits, dim=-1).tolist()
+        probabilities = [
+            (1.0 - ngram_weight) * neural[symbol]
+            + ngram_weight * ngram.byte_probability(history, symbol)
+            for symbol in range(256)
+        ]
+        next_byte = max(range(256), key=lambda symbol: (probabilities[symbol], -symbol))
+        history.append(next_byte)
+    return bytes(history[initial_length:])
+
+
+def generation_diagnostics(
+    model: CausalByteTransformer,
+    ngram: ByteNGramModel,
+    challenge_partitions: dict[str, list[dict]],
+    *,
+    ngram_weight: float,
+) -> dict[str, Any]:
+    samples = []
+    for corpus_name in ("readme", "exchange", "source_evidence"):
+        candidates = [
+            item for item in challenge_partitions.get(corpus_name, [])
+            if len(item["content"]) >= 96
+        ]
+        for item in candidates[:4]:
+            raw = item["content"]
+            prompt_length = min(128, len(raw) - 32)
+            target_length = min(64, len(raw) - prompt_length)
+            if target_length < 32:
+                continue
+            prompt = raw[:prompt_length]
+            target = raw[prompt_length : prompt_length + target_length]
+            generated = generate_hybrid_bytes(
+                model,
+                ngram,
+                prompt,
+                max_new_bytes=target_length,
+                ngram_weight=ngram_weight,
+            )
+            fourgrams = [
+                generated[index : index + 4]
+                for index in range(max(0, len(generated) - 3))
+            ]
+            counts = Counter(fourgrams)
+            try:
+                generated.decode("utf-8", errors="strict")
+                valid_utf8 = True
+            except UnicodeDecodeError:
+                valid_utf8 = False
+            samples.append({
+                "document_id": item["document_id"],
+                "corpus": corpus_name,
+                "prompt_sha256": digest_bytes(prompt),
+                "target_sha256": digest_bytes(target),
+                "generated_sha256": digest_bytes(generated),
+                "target_byte_accuracy": sum(
+                    left == right for left, right in zip(generated, target)
+                ) / max(len(target), 1),
+                "exact_match": generated == target,
+                "valid_utf8": valid_utf8,
+                "unique_4gram_fraction": (
+                    len(set(fourgrams)) / len(fourgrams) if fourgrams else 1.0
+                ),
+                "maximum_4gram_repeat": max(counts.values(), default=0),
+            })
+
+    if not samples:
+        raise ValueError("no challenge documents were long enough for generation diagnostics")
+    return {
+        "sample_count": len(samples),
+        "mean_target_byte_accuracy": sum(x["target_byte_accuracy"] for x in samples) / len(samples),
+        "exact_match_rate": sum(int(x["exact_match"]) for x in samples) / len(samples),
+        "valid_utf8_fraction": sum(int(x["valid_utf8"]) for x in samples) / len(samples),
+        "mean_unique_4gram_fraction": sum(x["unique_4gram_fraction"] for x in samples) / len(samples),
+        "maximum_4gram_repeat": max(x["maximum_4gram_repeat"] for x in samples),
+        "samples": samples,
+    }
+
 def train_exchange_causal_model(
     exchange_dir: Path,
     output_dir: Path,
