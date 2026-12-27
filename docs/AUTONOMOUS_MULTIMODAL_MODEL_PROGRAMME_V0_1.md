@@ -304,7 +304,7 @@ Use the existing E-CPU execution/recovery authority for committed operations and
 ## 8. Immediate implementation order
 
 1. Merge the 25-repository target expansion only after the TEMP tests pass.
-2. Run the existing read-only coordinator and inspect the resulting 23-repository workflow evidence snapshot.
+2. Run the existing read-only coordinator and inspect the resulting 25-repository workflow evidence snapshot.
 3. Use the snapshot to prioritize source-level audits by dependency centrality and active workflow health.
 4. Audit the 17 E-CPU learning-stage Ground descriptions against actual implementations, beginning with objective, autodiff, gradient, optimizer, checkpoint, adapter and evaluation.
 5. Locate the existing SNC/PNF and VL-I neural compiler source and tests; establish exactly what they construct, train, and verify.
