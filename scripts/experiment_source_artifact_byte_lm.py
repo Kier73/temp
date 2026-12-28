@@ -211,6 +211,29 @@ def _heldout_summary(model: ByteNGramModel, documents: dict[str, bytes]) -> dict
     }
 
 
+def compare_generalization(evaluation: dict[str, dict[str, dict]]) -> dict[str, Any]:
+    """Compare higher-order candidate/promoted models with their own unigram baselines."""
+    comparisons = {}
+    for corpus_name, variants in evaluation.items():
+        candidate = variants["candidate"]["weighted_bits_per_token"]
+        promoted = variants["promoted"]["weighted_bits_per_token"]
+        unigram = variants["unigram"]["weighted_bits_per_token"]
+        candidate_delta = candidate - unigram
+        promoted_delta = promoted - unigram
+        comparisons[corpus_name] = {
+            "candidate_minus_unigram_bits_per_token": candidate_delta,
+            "promoted_minus_unigram_bits_per_token": promoted_delta,
+            "candidate_beats_unigram": candidate_delta < 0,
+            "promoted_beats_unigram": promoted_delta < 0,
+            "interpretation_status": (
+                "higher_order_model_underperforms_unigram_on_external_holdout"
+                if promoted_delta > 0
+                else "higher_order_model_beats_unigram_on_external_holdout"
+            ),
+        }
+    return comparisons
+
+
 def run_experiment(exchange_dir: Path, intelligent_emulation_dir: Path, output_dir: Path) -> dict[str, Any]:
     exchange_manifest, corpora = load_exchange_corpus(exchange_dir)
     observations = json.loads((exchange_dir / "observations.json").read_text(encoding="utf-8"))
@@ -259,6 +282,7 @@ def run_experiment(exchange_dir: Path, intelligent_emulation_dir: Path, output_d
             for variant, model in variants.items()
         }
 
+    generalization = compare_generalization(evaluation)
     receipt = {
         "schema": "tempsynth.source-artifact-byte-lm-experiment.v1",
         "status": "completed",
@@ -269,6 +293,7 @@ def run_experiment(exchange_dir: Path, intelligent_emulation_dir: Path, output_d
         "source_artifact_corpus": source_manifest,
         "corpora": results,
         "intelligent_emulation_heldout": evaluation,
+        "cross_repository_generalization": generalization,
         "heldout_file_sha256": {
             name: hashlib.sha256(content).hexdigest()
             for name, content in heldout_documents.items()
@@ -311,6 +336,7 @@ def main() -> int:
             }
             for name, variants in receipt["intelligent_emulation_heldout"].items()
         },
+        "candidate_vs_unigram": receipt["cross_repository_generalization"],
     }, sort_keys=True, indent=2))
     return 0
 
