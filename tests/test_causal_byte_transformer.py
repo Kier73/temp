@@ -23,6 +23,8 @@ if torch is not None:
         evaluation_windows,
         generate_hybrid_bytes,
         load_source_evidence_documents,
+        utf8_safe_prefix,
+        valid_utf8_next_byte_mask,
         train_model,
     )
 
@@ -82,6 +84,54 @@ class CausalByteTransformerTests(unittest.TestCase):
         )
         self.assertEqual(len(first), 32)
         self.assertEqual(first, second)
+        self.assertEqual(first.decode("utf-8").encode("utf-8"), first)
+
+    def test_utf8_safe_prefix_trims_only_an_incomplete_trailing_codepoint(self):
+        raw = "abc€tail".encode("utf-8")
+        self.assertEqual(utf8_safe_prefix(raw, 5), b"abc")
+        self.assertEqual(utf8_safe_prefix(raw, 6), "abc€".encode("utf-8"))
+        with self.assertRaises(ValueError):
+            utf8_safe_prefix(b"abc\\xfftail", 8)
+
+    def test_utf8_next_byte_mask_enforces_unicode_scalar_ranges(self):
+        ascii_only = valid_utf8_next_byte_mask(b"", 1)
+        self.assertTrue(ascii_only[0x41])
+        self.assertFalse(ascii_only[0xC2])
+        self.assertFalse(ascii_only[0xE0])
+
+        two_byte_start = valid_utf8_next_byte_mask(b"", 2)
+        self.assertTrue(two_byte_start[0xC2])
+        self.assertFalse(two_byte_start[0xC0])
+        self.assertFalse(two_byte_start[0xE0])
+
+        e0_second = valid_utf8_next_byte_mask(bytes([0xE0]), 2)
+        self.assertTrue(e0_second[0xA0])
+        self.assertFalse(e0_second[0x9F])
+
+        ed_second = valid_utf8_next_byte_mask(bytes([0xED]), 2)
+        self.assertTrue(ed_second[0x9F])
+        self.assertFalse(ed_second[0xA0])
+
+        f0_second = valid_utf8_next_byte_mask(bytes([0xF0]), 3)
+        self.assertTrue(f0_second[0x90])
+        self.assertFalse(f0_second[0x8F])
+
+        f4_second = valid_utf8_next_byte_mask(bytes([0xF4]), 3)
+        self.assertTrue(f4_second[0x8F])
+        self.assertFalse(f4_second[0x90])
+
+    def test_utf8_next_byte_mask_completes_pending_sequences_within_budget(self):
+        continuation = valid_utf8_next_byte_mask(bytes([0xE2, 0x82]), 1)
+        self.assertTrue(continuation[0x80])
+        self.assertTrue(continuation[0xBF])
+        self.assertFalse(continuation[0xC2])
+
+        final_slot = valid_utf8_next_byte_mask(bytes([0xE2, 0x82, 0xAC]), 1)
+        self.assertTrue(final_slot[0x41])
+        self.assertFalse(final_slot[0xC2])
+
+        with self.assertRaises(ValueError):
+            valid_utf8_next_byte_mask(bytes([0xF0]), 2)
 
     def test_evaluation_windows_score_each_target_once(self):
         raw = bytes((index % 251 for index in range(1000)))
