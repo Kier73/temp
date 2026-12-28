@@ -129,8 +129,13 @@ def evaluate_bits_per_byte(
             dtype=torch.long,
         )
         logits = model(x)
+        # Evaluate in float64 so the alpha=0 hybrid endpoint agrees with the
+        # mixture evaluator, which computes its normalized probabilities in
+        # float64. The model parameters and forward pass remain float32.
         losses = F.cross_entropy(
-            logits.reshape(-1, 256), y.reshape(-1), reduction="none"
+            logits.double().reshape(-1, 256),
+            y.reshape(-1),
+            reduction="none",
         ).view(len(batch), sequence_length)
         mask = torch.zeros((len(batch), sequence_length), dtype=torch.bool)
         for row, (_, positions) in enumerate(batch):
