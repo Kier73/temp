@@ -8,6 +8,7 @@ import unittest
 
 from scripts.train_exchange_byte_lm import (
     EXTERNAL_REPOSITORY_ROLES,
+    EXTERNAL_REPOSITORY_UPSTREAMS,
     SPLITS,
     _fit_and_select,
     load_exchange_corpus,
@@ -32,7 +33,7 @@ def _fixture_exchange_directory(root: Path) -> Path:
         observations.append({
             "repository": repository,
             "repository_role": roles[repository],
-            "upstream_repository": EXTERNAL_REPOSITORY_ROLES.get(repository, repository),
+            "upstream_repository": EXTERNAL_REPOSITORY_UPSTREAMS.get(repository, repository),
             "is_fork": repository in EXTERNAL_REPOSITORY_ROLES,
             "license_spdx_id": "MIT" if repository == "Kier73/rea" else ("Apache-2.0" if repository in EXTERNAL_REPOSITORY_ROLES else None),
             "status": "observed",
