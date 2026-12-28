@@ -108,6 +108,7 @@ class ExchangeByteLanguageModelTests(unittest.TestCase):
         self.assertFalse(manifest["external_paper_abstracts_included"])
         self.assertFalse(manifest["external_formalization_source_files_included"])
         self.assertFalse(manifest["rea_analysis_evidence_included"])
+        self.assertEqual(manifest["schema"], "tempsynth.exchange-corpus-manifest.v2")
         self.assertEqual(manifest["counts"]["directed_exchanges"], 756)
         self.assertEqual(sum(len(items) for items in SPLITS.values()), 28)
         self.assertTrue(set(EXTERNAL_REPOSITORY_ROLES).issubset(set(SPLITS["challenge"])))
@@ -155,6 +156,28 @@ class ExchangeByteLanguageModelTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "repository role mismatch"):
                 load_exchange_corpus(root)
 
+
+
+    def test_external_upstream_identity_mismatch_fails_closed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = _fixture_exchange_directory(Path(directory))
+            path = root / "observations.json"
+            observations = json.loads(path.read_text(encoding="utf-8"))
+            next(o for o in observations if o["repository"] == "Kier73/math")["upstream_repository"] = "wrong/math"
+            path.write_text(json.dumps(observations), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "upstream identity mismatch"):
+                load_exchange_corpus(root)
+
+    def test_external_peer_without_license_provenance_fails_closed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = _fixture_exchange_directory(Path(directory))
+            path = root / "observations.json"
+            observations = json.loads(path.read_text(encoding="utf-8"))
+            next(o for o in observations if o["repository"] == "Kier73/rea")["license_spdx_id"] = None
+            path.write_text(json.dumps(observations), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "fork or license provenance"):
+                load_exchange_corpus(root)
+
     def test_exchange_role_mismatch_fails_closed(self):
         with tempfile.TemporaryDirectory() as directory:
             root = _fixture_exchange_directory(Path(directory))
@@ -198,6 +221,7 @@ class ExchangeByteLanguageModelTests(unittest.TestCase):
             output_dir = root / "model"
             receipt = train_exchange_models(exchange_dir, output_dir)
             self.assertEqual(receipt["status"], "completed")
+            self.assertEqual(receipt["schema"], "tempsynth.exchange-byte-lm-training.v2")
             self.assertFalse(receipt["gpu_required"])
             self.assertFalse(receipt["external_paper_abstracts_used"])
             self.assertTrue(receipt["external_repository_metadata_included_in_corpus"])
