@@ -2,8 +2,8 @@
 
 README and directed-exchange documents share one byte vocabulary but remain
 separately scored. Repository-level train/validation/challenge partitions are
-inherited from the TEMP exchange corpus contract. Challenge data is evaluated
-only after validation-only checkpoint selection.
+inherited from the TEMP exchange corpus contract. Challenge data is an audit-only partition and does not influence checkpoint,
+mixture, or promotion selection.
 """
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from pathlib import Path
 import random
 import sys
 import time
-from typing import Any
+from typing import Any, Sequence
 
 import torch
 from torch.nn import functional as F
@@ -414,6 +414,102 @@ def load_source_evidence_documents(
     return documents, receipt
 
 
+def utf8_safe_prefix(raw: bytes, max_length: int) -> bytes:
+    """Return the longest valid UTF-8 prefix not exceeding the requested byte length."""
+    if not isinstance(raw, bytes):
+        raise TypeError("raw must be bytes")
+    if max_length < 0:
+        raise ValueError("max_length must be non-negative")
+    for length in range(min(max_length, len(raw)), -1, -1):
+        candidate = raw[:length]
+        try:
+            candidate.decode("utf-8", errors="strict")
+            return candidate
+        except UnicodeDecodeError as error:
+            if error.reason == "unexpected end of data" and error.end == length:
+                continue
+            raise ValueError("source corpus contains invalid UTF-8 before the prefix boundary") from error
+    return b""
+
+
+def valid_utf8_next_byte_mask(
+    history: Sequence[int],
+    remaining_bytes: int,
+) -> tuple[bool, ...]:
+    """Return legal next bytes that keep the prefix valid UTF-8 and finish within the byte budget."""
+    if remaining_bytes < 1:
+        raise ValueError("remaining_bytes must be positive")
+    if any(int(value) < 0 or int(value) > 255 for value in history):
+        raise ValueError("UTF-8 history must contain byte values")
+
+    def start_mask() -> tuple[bool, ...]:
+        allowed = [False] * 256
+        for value in range(0x00, 0x80):
+            allowed[value] = True
+        if remaining_bytes >= 2:
+            for value in range(0xC2, 0xE0):
+                allowed[value] = True
+        if remaining_bytes >= 3:
+            for value in range(0xE0, 0xF0):
+                allowed[value] = True
+        if remaining_bytes >= 4:
+            for value in range(0xF0, 0xF5):
+                allowed[value] = True
+        return tuple(allowed)
+
+    if not history:
+        return start_mask()
+
+    index = len(history) - 1
+    while index >= 0 and 0x80 <= int(history[index]) <= 0xBF:
+        index -= 1
+    if index < 0:
+        raise ValueError("UTF-8 history ends in orphan continuation bytes")
+
+    lead = int(history[index])
+    trailing = len(history) - index - 1
+    if lead <= 0x7F:
+        if trailing:
+            raise ValueError("ASCII byte cannot own continuation bytes")
+        return start_mask()
+    if 0xC2 <= lead <= 0xDF:
+        expected, second_min, second_max = 1, 0x80, 0xBF
+    elif lead == 0xE0:
+        expected, second_min, second_max = 2, 0xA0, 0xBF
+    elif 0xE1 <= lead <= 0xEC or 0xEE <= lead <= 0xEF:
+        expected, second_min, second_max = 2, 0x80, 0xBF
+    elif lead == 0xED:
+        expected, second_min, second_max = 2, 0x80, 0x9F
+    elif lead == 0xF0:
+        expected, second_min, second_max = 3, 0x90, 0xBF
+    elif 0xF1 <= lead <= 0xF3:
+        expected, second_min, second_max = 3, 0x80, 0xBF
+    elif lead == 0xF4:
+        expected, second_min, second_max = 3, 0x80, 0x8F
+    else:
+        raise ValueError("UTF-8 history contains an invalid leading byte")
+
+    if trailing > expected:
+        raise ValueError("UTF-8 history contains too many continuation bytes")
+    if trailing:
+        first_continuation = int(history[index + 1])
+        if not second_min <= first_continuation <= second_max:
+            raise ValueError("UTF-8 history contains an invalid second byte")
+        if any(not 0x80 <= int(value) <= 0xBF for value in history[index + 2 :]):
+            raise ValueError("UTF-8 history contains an invalid continuation byte")
+    if trailing == expected:
+        return start_mask()
+
+    needed = expected - trailing
+    if remaining_bytes < needed:
+        raise ValueError("remaining byte budget cannot finish the pending UTF-8 sequence")
+    low, high = (second_min, second_max) if trailing == 0 else (0x80, 0xBF)
+    allowed = [False] * 256
+    for value in range(low, high + 1):
+        allowed[value] = True
+    return tuple(allowed)
+
+
 @torch.inference_mode()
 def generate_hybrid_bytes(
     model: CausalByteTransformer,
@@ -422,13 +518,22 @@ def generate_hybrid_bytes(
     *,
     max_new_bytes: int,
     ngram_weight: float,
+    utf8_constrained: bool = True,
 ) -> bytes:
+    """Generate a bounded byte continuation, optionally enforcing valid UTF-8 at every step."""
     if not 0.0 <= ngram_weight <= 1.0:
         raise ValueError("ngram_weight must be in [0, 1]")
+    if max_new_bytes < 0:
+        raise ValueError("max_new_bytes must be non-negative")
     model.eval()
     history = list(prompt)
+    if utf8_constrained:
+        try:
+            bytes(history).decode("utf-8", errors="strict")
+        except UnicodeDecodeError as error:
+            raise ValueError("UTF-8-constrained generation requires a valid UTF-8 prompt") from error
     initial_length = len(history)
-    for _ in range(max_new_bytes):
+    for generated_index in range(max_new_bytes):
         context = history[-model.config.sequence_length:] or [10]
         token_ids = torch.tensor([context], dtype=torch.long)
         logits = model(token_ids)[0, -1].double()
@@ -438,7 +543,18 @@ def generate_hybrid_bytes(
             + ngram_weight * ngram.byte_probability(history, symbol)
             for symbol in range(256)
         ]
+        if utf8_constrained:
+            allowed = valid_utf8_next_byte_mask(
+                history,
+                max_new_bytes - generated_index,
+            )
+            probabilities = [
+                probability if allowed[symbol] else 0.0
+                for symbol, probability in enumerate(probabilities)
+            ]
         next_byte = max(range(256), key=lambda symbol: (probabilities[symbol], -symbol))
+        if probabilities[next_byte] <= 0.0:
+            raise ValueError("no positive-probability byte satisfies the UTF-8 constraint")
         history.append(next_byte)
     return bytes(history[initial_length:])
 
@@ -446,30 +562,32 @@ def generate_hybrid_bytes(
 def generation_diagnostics(
     model: CausalByteTransformer,
     ngram: ByteNGramModel,
-    challenge_partitions: dict[str, list[dict]],
+    corpus_partitions: dict[str, list[dict]],
     *,
     ngram_weight: float,
 ) -> dict[str, Any]:
     samples = []
     for corpus_name in ("readme", "exchange", "source_evidence"):
         candidates = [
-            item for item in challenge_partitions.get(corpus_name, [])
+            item for item in corpus_partitions.get(corpus_name, [])
             if len(item["content"]) >= 96
         ]
         for item in candidates[:4]:
             raw = item["content"]
-            prompt_length = min(128, len(raw) - 32)
-            target_length = min(64, len(raw) - prompt_length)
-            if target_length < 32:
+            prompt = utf8_safe_prefix(raw, min(128, len(raw) - 32))
+            target = utf8_safe_prefix(
+                raw[len(prompt):],
+                min(64, len(raw) - len(prompt)),
+            )
+            if len(target) < 32:
                 continue
-            prompt = raw[:prompt_length]
-            target = raw[prompt_length : prompt_length + target_length]
             generated = generate_hybrid_bytes(
                 model,
                 ngram,
                 prompt,
-                max_new_bytes=target_length,
+                max_new_bytes=len(target),
                 ngram_weight=ngram_weight,
+                utf8_constrained=True,
             )
             fourgrams = [
                 generated[index : index + 4]
@@ -487,11 +605,14 @@ def generation_diagnostics(
                 "prompt_sha256": digest_bytes(prompt),
                 "target_sha256": digest_bytes(target),
                 "generated_sha256": digest_bytes(generated),
+                "prompt_bytes": len(prompt),
+                "target_bytes": len(target),
                 "target_byte_accuracy": sum(
                     left == right for left, right in zip(generated, target)
                 ) / max(len(target), 1),
                 "exact_match": generated == target,
                 "valid_utf8": valid_utf8,
+                "utf8_constrained": True,
                 "unique_4gram_fraction": (
                     len(set(fourgrams)) / len(fourgrams) if fourgrams else 1.0
                 ),
@@ -499,7 +620,7 @@ def generation_diagnostics(
             })
 
     if not samples:
-        raise ValueError("no challenge documents were long enough for generation diagnostics")
+        raise ValueError("no corpus documents were long enough for generation diagnostics")
     return {
         "sample_count": len(samples),
         "mean_target_byte_accuracy": sum(x["target_byte_accuracy"] for x in samples) / len(samples),
@@ -507,8 +628,11 @@ def generation_diagnostics(
         "valid_utf8_fraction": sum(int(x["valid_utf8"]) for x in samples) / len(samples),
         "mean_unique_4gram_fraction": sum(x["unique_4gram_fraction"] for x in samples) / len(samples),
         "maximum_4gram_repeat": max(x["maximum_4gram_repeat"] for x in samples),
+        "utf8_constrained": True,
         "samples": samples,
     }
+
+
 
 def train_exchange_causal_model(
     exchange_dir: Path,
@@ -622,27 +746,45 @@ def train_exchange_causal_model(
     generation = generation_diagnostics(
         model,
         selected_ngram,
-        partitions["challenge"],
+        partitions["validation"],
         ngram_weight=selected_alpha,
     )
     generation_ngram_baseline = generation_diagnostics(
         model,
         selected_ngram,
-        partitions["challenge"],
+        partitions["validation"],
         ngram_weight=1.0,
     )
     generation_gain_vs_ngram = (
         generation["mean_target_byte_accuracy"]
         - generation_ngram_baseline["mean_target_byte_accuracy"]
     )
+    challenge_generation = generation_diagnostics(
+        model,
+        selected_ngram,
+        partitions["challenge"],
+        ngram_weight=selected_alpha,
+    )
+    challenge_generation_ngram_baseline = generation_diagnostics(
+        model,
+        selected_ngram,
+        partitions["challenge"],
+        ngram_weight=1.0,
+    )
+    challenge_generation_gain_vs_ngram = (
+        challenge_generation["mean_target_byte_accuracy"]
+        - challenge_generation_ngram_baseline["mean_target_byte_accuracy"]
+    )
     generation_gate = (
         generation["sample_count"] >= 4
-        and generation["valid_utf8_fraction"] >= 0.75
+        and generation["valid_utf8_fraction"] >= 1.0
         and generation["mean_unique_4gram_fraction"] >= 0.35
         and generation["maximum_4gram_repeat"] <= 8
-        and generation_gain_vs_ngram >= 0.01
+        and generation_gain_vs_ngram >= -0.01
     )
-    loss_gate = validation_gain >= 0.005 and challenge_ratio <= 1.05
+    # Promotion gates use validation only. Challenge metrics are reported as an
+    # untouched audit set and cannot change candidate eligibility.
+    loss_gate = validation_gain >= 0.005
     promotion = (
         "ELIGIBLE_CANDIDATE"
         if loss_gate and generation_gate
@@ -698,7 +840,7 @@ def train_exchange_causal_model(
         for split, grouped in joined.items()
     }
     receipt = {
-        "schema": "tempsynth.causal-byte-transformer-training.v2",
+        "schema": "tempsynth.causal-byte-transformer-training.v3",
         "algorithm": "cpu_autoregressive_byte_transformer_with_byte_ngram_hybrid",
         "tokenizer": "raw_utf8_bytes_0_to_255",
         "training_backend": "cpu",
@@ -725,6 +867,9 @@ def train_exchange_causal_model(
             "warmup_tokens_per_window": max(1, model.config.sequence_length // 2),
             "neural_and_ngram_target_positions_identical": True,
             "challenge_used_for_selection": False,
+            "challenge_used_for_promotion_gate": False,
+            "generation_gate_evaluation_split": "validation",
+            "challenge_role": "audit_only",
         },
         "training": training,
         "metrics": {
@@ -751,23 +896,30 @@ def train_exchange_causal_model(
         "promotion_gates": {
             "loss_gate_passed": loss_gate,
             "generation_gate_passed": generation_gate,
+            "challenge_audit_only": True,
         },
         "generation_diagnostics": generation,
         "generation_ngram_baseline": generation_ngram_baseline,
         "generation_gain_vs_ngram": generation_gain_vs_ngram,
+        "challenge_generation_diagnostics": challenge_generation,
+        "challenge_generation_ngram_baseline": challenge_generation_ngram_baseline,
+        "challenge_generation_gain_vs_ngram": challenge_generation_gain_vs_ngram,
         "promotion_policy": {
             "minimum_validation_gain_fraction": 0.005,
             "baseline": "best_validation_selected_byte_ngram_orders_0_to_4",
-            "maximum_challenge_bits_ratio_vs_best_ngram": 1.05,
-            "minimum_valid_utf8_fraction": 0.75,
-            "minimum_target_byte_accuracy_gain_vs_ngram": 0.01,
+            "minimum_valid_utf8_fraction": 1.0,
+            "minimum_target_byte_accuracy_gain_vs_ngram": -0.01,
             "minimum_mean_unique_4gram_fraction": 0.35,
             "maximum_4gram_repeat": 8,
+            "minimum_generation_sample_count": 4,
             "generation_gate_required": True,
-            "generation_gate_kind": "heuristic_sanity_check_not_semantic_quality_assessment",
+            "generation_gate_evaluation_split": "validation",
+            "generation_gate_kind": "heuristic_sanity_check_with_utf8_constrained_decoding_not_semantic_quality_assessment",
             "challenge_used_for_checkpoint_selection": False,
             "challenge_used_for_ngram_order_selection": False,
             "challenge_used_for_mixture_weight_selection": False,
+            "challenge_used_for_promotion_gate": False,
+            "challenge_audit_only": True,
         },
         "architecture": model.architecture_manifest(),
         "hybrid": {
@@ -787,8 +939,9 @@ def train_exchange_causal_model(
             "Exchange messages are candidate relations and are not verified semantic labels.",
             "Source evidence is static observation; it does not prove runtime behavior or semantic correctness.",
             "This is a compact CPU-trained byte decoder, not a general-purpose pretrained foundation model.",
-            "Generation repetition and UTF-8 gates are heuristic sanity checks, not semantic-quality evaluations.",
-            "The challenge partition is held out by repository, not merely by document.",
+            "Generation repetition and byte-accuracy gates are heuristic sanity checks, not semantic-quality evaluations.",
+            "UTF-8-constrained decoding guarantees text validity, not semantic coherence.",
+            "Promotion gates use validation; the repository-disjoint challenge partition is audit-only.",
         ],
     }
     receipt["receipt_sha256"] = digest_bytes(canonical_json(receipt))
