@@ -91,7 +91,7 @@ class CausalByteTransformerTests(unittest.TestCase):
         self.assertEqual(utf8_safe_prefix(raw, 5), b"abc")
         self.assertEqual(utf8_safe_prefix(raw, 6), "abc€".encode("utf-8"))
         with self.assertRaises(ValueError):
-            utf8_safe_prefix(b"abc\\xfftail", 8)
+            utf8_safe_prefix(b"abc\xfftail", 8)
 
     def test_utf8_next_byte_mask_enforces_unicode_scalar_ranges(self):
         ascii_only = valid_utf8_next_byte_mask(b"", 1)
