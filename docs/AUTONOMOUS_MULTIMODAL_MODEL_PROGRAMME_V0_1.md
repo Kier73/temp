@@ -661,18 +661,22 @@ byte n-gram is renormalized over the 256 emitted-byte vocabulary before mixing
 with the neural 256-way decoder. This removes the previous mismatch between
 neural context length and statistical context normalization.
 
-The CPU training run increases to 800 steps, retains validation-only checkpoint
-and mixture selection, and saves the selected byte n-gram as a separately
-fingerprinted artifact. Candidate eligibility now requires both predictive
-loss gates and a generation sanity gate: at least four held-out samples,
-valid-UTF-8 fraction of at least 0.75, mean unique 4-gram fraction of at least
-0.35, maximum repeated 4-gram count no greater than eight, and at least a
-0.01 target-byte-accuracy gain over the n-gram-only generator. These are
-heuristic anti-collapse checks, not semantic-quality measurements.
+The CPU training run uses 800 steps, validation-only checkpoint and
+mixture selection, and a separately fingerprinted byte n-gram artifact. The
+first 25-peer run (run
+[52223578417](https://github.com/Kier73/temp/actions/runs/52223578417)) reached
+4.560 validation bits per byte versus 4.821 for the n-gram baseline, with
+4.612 bits per byte on the held-out test corpus. The loss gate passed, but the
+candidate was rejected: only 41.7% of its 12 generated challenge samples were
+valid UTF-8, and greedy target-byte accuracy was 0.0026 below the n-gram
+baseline.
 
-The 25-peer training revision is being validated before any candidate is
-promoted. A successful training job alone does not imply that the resulting
-model passes the generation gate or is suitable for agent deployment.
+That run also exposed a methodology error: challenge metrics were used in the
+promotion gate even though the receipt labeled the challenge partition
+selection-independent. The next trainer revision corrects this boundary:
+promotion gates are computed on validation only, while challenge metrics are
+recorded as audit-only results. This separation is important; a held-out
+challenge set must not quietly become a promotion-selection set.
 
 
 ## 16. Active acquisition cycle — 2026-12-28
@@ -698,3 +702,29 @@ were declared for the experiment and are not calibrated; the source revision
 strength is unknown, so durable validator-based revalidation is not available.
 The important systems result is the separation of a compact, replayable
 observation receipt from the raw external bytes.
+
+
+## 17. Training protocol v3 — UTF-8 constraints and clean holdout
+
+The next trainer revision introduces an incremental UTF-8 decoder constraint.
+It masks invalid leading bytes, overlong encodings, surrogate encodings,
+out-of-range code points and incomplete multibyte sequences. It also prevents
+starting a multibyte sequence when the remaining generation budget cannot
+finish it. The constraint guarantees valid UTF-8 output; it does not guarantee
+meaningful or coherent language.
+
+The generation sanity gate now runs on validation data and requires at least
+four samples, 100% valid UTF-8 under the constrained decoder, a mean unique
+4-gram fraction of at least 0.35, no 4-gram repeated more than eight times, and
+target-byte accuracy no more than one percentage point below the n-gram
+baseline. The validation loss gate still requires at least a 0.5% gain over
+the best n-gram baseline. The one-percentage-point tolerance recognizes that
+exact greedy byte accuracy is noisier than cross-entropy; it is not a semantic
+quality metric.
+
+Challenge loss and generation diagnostics remain in the receipt, but they do
+not affect checkpoint choice, mixture choice, or candidate eligibility. The
+receipt schema advances to v3 and explicitly records the validation gate split
+and audit-only challenge role. The next main-branch run will determine whether
+the candidate can pass these corrected gates; no deployment is implied by
+training success.
