@@ -33,6 +33,25 @@ class ByteNGramModelTests(unittest.TestCase):
             total = sum(model.probability(history, token) for token in range(VOCAB_SIZE))
             self.assertAlmostEqual(total, 1.0, places=12)
 
+    def test_byte_probabilities_renormalize_over_emitted_vocabulary(self):
+        model = train_byte_ngram(self.documents, order=3)
+        for history in ([BOS, BOS, BOS], [ord("a"), ord("b"), ord("a")], [1, 2]):
+            probabilities = [model.byte_probability(history, token) for token in range(256)]
+            self.assertAlmostEqual(sum(probabilities), 1.0, places=12)
+            raw = [model.probability(history, token) for token in range(256)]
+            normalizer = sum(raw)
+            for token in range(256):
+                self.assertAlmostEqual(
+                    probabilities[token],
+                    raw[token] / normalizer,
+                    places=12,
+                )
+
+    def test_byte_probability_rejects_special_tokens(self):
+        model = train_byte_ngram(self.documents, order=1)
+        with self.assertRaises(ValueError):
+            model.byte_probability([BOS], EOS)
+
     def test_higher_order_model_beats_unigram_on_repeated_sequence(self):
         unigram = train_byte_ngram(self.documents, order=0)
         trigram = train_byte_ngram(self.documents, order=3)

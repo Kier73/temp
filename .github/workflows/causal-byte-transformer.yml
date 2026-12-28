@@ -84,12 +84,12 @@ jobs:
           echo "directory=$directory" >> "$GITHUB_OUTPUT"
           echo "Selected exchange epoch: $directory"
           git -C In-Formation-Space rev-parse HEAD
-      - name: Train compact causal byte decoder on CPU
+      - name: Train 25-peer source-evidence causal byte decoder on CPU
         run: |
           python -W error scripts/train_repo_causal_lm.py \
             --exchange-dir "${{ steps.exchange.outputs.directory }}" \
             --output-dir "$RUNNER_TEMP/causal-byte-model" \
-            --steps 300 \
+            --steps 800 \
             --batch-size 16
       - name: Summarize neural candidate and held-out evaluation
         run: |
