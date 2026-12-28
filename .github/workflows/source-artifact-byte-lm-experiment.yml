@@ -1,0 +1,73 @@
+name: Source-artifact byte n-gram experiment
+
+on:
+  pull_request:
+    paths:
+      - "scripts/experiment_source_artifact_byte_lm.py"
+      - "tests/test_source_artifact_byte_lm.py"
+      - ".github/workflows/source-artifact-byte-lm-experiment.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-artifact-byte-lm-experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Checkout pinned 28-peer exchange epoch
+        uses: actions/checkout@v4
+        with:
+          repository: Kier73/In-Formation-Space
+          ref: 458141f967374771243854d7938e6e158c133a18
+          path: external/ifs
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            exchange-ledger/2026/12/28/191936Z-run-52366522862-attempt-1
+          sparse-checkout-cone-mode: true
+
+      - name: Checkout held-out Intelligent Emulation documents
+        uses: actions/checkout@v4
+        with:
+          repository: Kier73/Intelligent-Emulation
+          ref: 93a810e1976a1dbc37d37505e017bc6a5a6e243b
+          path: external/intelligent-emulation
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            README.md
+            intelligent_emulation
+            tests
+          sparse-checkout-cone-mode: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Test source-artifact metadata extraction and split isolation
+        env:
+          PYTHONPATH: .
+        run: |
+          python -m unittest tests.test_source_artifact_byte_lm tests.test_exchange_byte_lm -v
+
+      - name: Train source-artifact metadata model and compare cross-repository held-out loss
+        env:
+          PYTHONPATH: .
+        run: |
+          python -m scripts.experiment_source_artifact_byte_lm \
+            --exchange-dir external/ifs/exchange-ledger/2026/12/28/191936Z-run-52366522862-attempt-1 \
+            --intelligent-emulation-dir external/intelligent-emulation \
+            --output-dir "$RUNNER_TEMP/source-artifact-byte-lm"
+
+      - name: Preserve experimental models, corpus manifest and evaluation receipt
+        uses: actions/upload-artifact@v4
+        with:
+          name: source-artifact-byte-lm-experiment-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/source-artifact-byte-lm
+          if-no-files-found: error
+          retention-days: 90
