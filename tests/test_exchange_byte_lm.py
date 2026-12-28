@@ -99,6 +99,27 @@ class ExchangeByteLanguageModelTests(unittest.TestCase):
             observed = {doc["repository"] for doc in corpora["readme"][split]}
             self.assertEqual(observed, set(repositories))
 
+    def test_current_repository_exchange_schema_03_is_accepted(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = _fixture_exchange_directory(Path(directory))
+            summary_path = root / "summary.json"
+            summary = json.loads(summary_path.read_text(encoding="utf-8"))
+            summary["schema"] = "kier73.repository-exchange/0.3"
+            summary_path.write_text(json.dumps(summary), encoding="utf-8")
+            manifest, corpora = load_exchange_corpus(root)
+        self.assertEqual(manifest["counts"]["directed_exchanges"], 600)
+        self.assertEqual(sum(len(items) for items in corpora["readme"].values()), 25)
+
+    def test_unknown_repository_exchange_schema_fails_closed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = _fixture_exchange_directory(Path(directory))
+            summary_path = root / "summary.json"
+            summary = json.loads(summary_path.read_text(encoding="utf-8"))
+            summary["schema"] = "kier73.repository-exchange/9.9"
+            summary_path.write_text(json.dumps(summary), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "unsupported repository-exchange schema"):
+                load_exchange_corpus(root)
+
     def test_challenge_documents_do_not_change_validation_selected_candidate(self):
         with tempfile.TemporaryDirectory() as directory:
             _, corpora = load_exchange_corpus(_fixture_exchange_directory(Path(directory)))
