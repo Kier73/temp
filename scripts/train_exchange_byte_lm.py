@@ -100,7 +100,10 @@ def load_exchange_corpus(exchange_dir: Path) -> tuple[dict, dict]:
     observations = json.loads((exchange_dir / "observations.json").read_text(encoding="utf-8"))
     exchanges = json.loads((exchange_dir / "exchanges.json").read_text(encoding="utf-8"))
 
-    if summary.get("schema") != "kier73.repository-exchange/0.2":
+    if summary.get("schema") not in {
+        "kier73.repository-exchange/0.2",
+        "kier73.repository-exchange/0.3",
+    }:
         raise ValueError("unsupported repository-exchange schema")
     expected_repositories = {repo for repositories in SPLITS.values() for repo in repositories}
     expected_peer_count = len(expected_repositories)
