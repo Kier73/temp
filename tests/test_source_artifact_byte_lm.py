@@ -71,7 +71,7 @@ class SourceArtifactByteLMTests(unittest.TestCase):
         rendered = source_artifact_text(observation, _artifact("src/compiler.py")).decode("utf-8")
         for token in (
             "SOURCE_ARTIFACT_STRUCTURE",
-            "TYPE=STATIC_METADATA_ONLY",
+            "INTERPRETATION=STATIC_METADATA_ONLY",
             "OPERATION=compile_model(payload:bytes)->CompiledModel",
             "INVARIANT=assertion_guard:receipt.committed is True",
             "INTERFACE=CompileReceipt",
