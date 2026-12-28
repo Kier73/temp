@@ -7,6 +7,7 @@ import tempfile
 import unittest
 
 from scripts.train_exchange_byte_lm import (
+    EXTERNAL_REPOSITORY_ROLES,
     SPLITS,
     _fit_and_select,
     load_exchange_corpus,
@@ -21,11 +22,19 @@ def _digest(value: str) -> str:
 def _fixture_exchange_directory(root: Path) -> Path:
     root.mkdir(parents=True, exist_ok=True)
     repositories = [repo for split in SPLITS.values() for repo in split]
+    roles = {
+        repository: EXTERNAL_REPOSITORY_ROLES.get(repository, "virtual_layer_project")
+        for repository in repositories
+    }
     observations = []
     for index, repository in enumerate(repositories):
         excerpt = f"README for {repository}. This is a deterministic fixture document."
         observations.append({
             "repository": repository,
+            "repository_role": roles[repository],
+            "upstream_repository": EXTERNAL_REPOSITORY_ROLES.get(repository, repository),
+            "is_fork": repository in EXTERNAL_REPOSITORY_ROLES,
+            "license_spdx_id": "MIT" if repository == "Kier73/rea" else ("Apache-2.0" if repository in EXTERNAL_REPOSITORY_ROLES else None),
             "status": "observed",
             "visibility": "public",
             "readme_excerpt": excerpt,
@@ -41,7 +50,9 @@ def _fixture_exchange_directory(root: Path) -> Path:
                 continue
             exchanges.append({
                 "source": source,
+                "source_role": roles[source],
                 "recipient": recipient,
+                "recipient_role": roles[recipient],
                 "exchange_digest": _digest(source + "->" + recipient),
                 "interpretation_status": "lexical_candidate_only",
                 "shared_terms": ["verified", "structure"],
@@ -53,7 +64,7 @@ def _fixture_exchange_directory(root: Path) -> Path:
                 "contract_relations": [],
             })
     summary = {
-        "schema": "kier73.repository-exchange/0.2",
+        "schema": "kier73.repository-exchange/0.3",
         "observed_public_peers": len(repositories),
         "peer_count": len(repositories),
         "directed_exchange_count": len(exchanges),
@@ -86,15 +97,19 @@ class ExchangeByteLanguageModelTests(unittest.TestCase):
                 _fixture_exchange_directory(Path(directory))
             )
         self.assertEqual(manifest["counts"]["readme_documents"], {
-            "train": 15, "validation": 4, "challenge": 6
+            "train": 15, "validation": 4, "challenge": 9
         })
         self.assertEqual(manifest["counts"]["exchange_documents"], {
-            "train": 210, "validation": 12, "challenge": 30
+            "train": 210, "validation": 12, "challenge": 72
         })
-        self.assertFalse(manifest["external_sources_included"])
-        self.assertEqual(manifest["counts"]["directed_exchanges"], 600)
-        self.assertEqual(sum(len(items) for items in SPLITS.values()), 25)
-        self.assertIn("Kier73/formal-papers", SPLITS["challenge"])
+        self.assertTrue(manifest["external_repository_metadata_included"])
+        self.assertEqual(manifest["external_repository_metadata_split"], "challenge")
+        self.assertFalse(manifest["external_paper_abstracts_included"])
+        self.assertFalse(manifest["external_formalization_source_files_included"])
+        self.assertFalse(manifest["rea_analysis_evidence_included"])
+        self.assertEqual(manifest["counts"]["directed_exchanges"], 756)
+        self.assertEqual(sum(len(items) for items in SPLITS.values()), 28)
+        self.assertTrue(set(EXTERNAL_REPOSITORY_ROLES).issubset(set(SPLITS["challenge"])))
         for split, repositories in SPLITS.items():
             observed = {doc["repository"] for doc in corpora["readme"][split]}
             self.assertEqual(observed, set(repositories))
@@ -107,8 +122,47 @@ class ExchangeByteLanguageModelTests(unittest.TestCase):
             summary["schema"] = "kier73.repository-exchange/0.3"
             summary_path.write_text(json.dumps(summary), encoding="utf-8")
             manifest, corpora = load_exchange_corpus(root)
-        self.assertEqual(manifest["counts"]["directed_exchanges"], 600)
-        self.assertEqual(sum(len(items) for items in corpora["readme"].values()), 25)
+        self.assertEqual(manifest["counts"]["directed_exchanges"], 756)
+        self.assertEqual(sum(len(items) for items in corpora["readme"].values()), 28)
+
+
+
+    def test_external_repository_roles_are_preserved_in_challenge_corpus(self):
+        with tempfile.TemporaryDirectory() as directory:
+            _, corpora = load_exchange_corpus(_fixture_exchange_directory(Path(directory)))
+        math_doc = next(
+            doc for doc in corpora["readme"]["challenge"]
+            if doc["repository"] == "Kier73/math"
+        )
+        self.assertIn(b"REPOSITORY_ROLE=mathematical_research_corpus", math_doc["content"])
+        self.assertIn(b"UPSTREAM_REPOSITORY=openai/math", math_doc["content"])
+        self.assertIn(b"LICENSE_SPDX_ID=Apache-2.0", math_doc["content"])
+        message = next(
+            doc for doc in corpora["exchange"]["challenge"]
+            if doc["source"] == "Kier73/math" and doc["recipient"] == "Kier73/formal-math"
+        )
+        self.assertIn(b"FROM_ROLE=mathematical_research_corpus", message["content"])
+        self.assertIn(b"TO_ROLE=formalized_mathematics", message["content"])
+
+    def test_external_repository_role_mismatch_fails_closed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = _fixture_exchange_directory(Path(directory))
+            path = root / "observations.json"
+            observations = json.loads(path.read_text(encoding="utf-8"))
+            next(o for o in observations if o["repository"] == "Kier73/math")["repository_role"] = "virtual_layer_project"
+            path.write_text(json.dumps(observations), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "repository role mismatch"):
+                load_exchange_corpus(root)
+
+    def test_exchange_role_mismatch_fails_closed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = _fixture_exchange_directory(Path(directory))
+            path = root / "exchanges.json"
+            exchanges = json.loads(path.read_text(encoding="utf-8"))
+            exchanges[0]["source_role"] = "incorrect_role"
+            path.write_text(json.dumps(exchanges), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "exchange role metadata"):
+                load_exchange_corpus(root)
 
     def test_unknown_repository_exchange_schema_fails_closed(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -145,6 +199,12 @@ class ExchangeByteLanguageModelTests(unittest.TestCase):
             self.assertEqual(receipt["status"], "completed")
             self.assertFalse(receipt["gpu_required"])
             self.assertFalse(receipt["external_paper_abstracts_used"])
+            self.assertTrue(receipt["external_repository_metadata_included_in_corpus"])
+            self.assertFalse(receipt["external_repository_metadata_in_training"])
+            self.assertFalse(receipt["external_repository_metadata_in_validation"])
+            self.assertTrue(receipt["external_repository_metadata_in_challenge"])
+            self.assertFalse(receipt["external_formalization_source_files_used"])
+            self.assertFalse(receipt["rea_analysis_evidence_used"])
             self.assertFalse(receipt["candidate_relations_used_as_verified_labels"])
             self.assertTrue((output_dir / "readme-byte-ngram-candidate.json").exists())
             self.assertTrue((output_dir / "readme-byte-ngram-model.json").exists())
