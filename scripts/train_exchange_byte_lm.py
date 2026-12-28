@@ -3,7 +3,9 @@
 
 The README corpus and the generated peer-exchange corpus are kept separate.
 Exchange messages are explicitly tagged as lexical candidates, never as verified
-semantic labels. External paper abstracts are deliberately excluded.
+semantic labels. The role-aware 28-peer schema keeps external research/capability
+repositories in the challenge partition only. Full paper abstracts, formal proof
+source files, and REA analysis records are deliberately excluded.
 """
 from __future__ import annotations
 
