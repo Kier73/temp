@@ -112,6 +112,10 @@ class ExchangeByteLanguageModelTests(unittest.TestCase):
         self.assertEqual(manifest["counts"]["directed_exchanges"], 756)
         self.assertEqual(sum(len(items) for items in SPLITS.values()), 28)
         self.assertTrue(set(EXTERNAL_REPOSITORY_ROLES).issubset(set(SPLITS["challenge"])))
+        self.assertFalse(set(EXTERNAL_REPOSITORY_ROLES).intersection(SPLITS["train"]))
+        self.assertFalse(set(EXTERNAL_REPOSITORY_ROLES).intersection(SPLITS["validation"]))
+        self.assertEqual(manifest["external_repository_roles"], EXTERNAL_REPOSITORY_ROLES)
+        self.assertEqual(manifest["external_repository_upstreams"], EXTERNAL_REPOSITORY_UPSTREAMS)
         for split, repositories in SPLITS.items():
             observed = {doc["repository"] for doc in corpora["readme"][split]}
             self.assertEqual(observed, set(repositories))
@@ -145,6 +149,12 @@ class ExchangeByteLanguageModelTests(unittest.TestCase):
         )
         self.assertIn(b"FROM_ROLE=mathematical_research_corpus", message["content"])
         self.assertIn(b"TO_ROLE=formalized_mathematics", message["content"])
+        manifest_message = next(
+            item for item in manifest["exchange_messages"]
+            if item["source"] == "Kier73/math" and item["recipient"] == "Kier73/formal-math"
+        )
+        self.assertEqual(manifest_message["source_role"], "mathematical_research_corpus")
+        self.assertEqual(manifest_message["recipient_role"], "formalized_mathematics")
 
     def test_external_repository_role_mismatch_fails_closed(self):
         with tempfile.TemporaryDirectory() as directory:
