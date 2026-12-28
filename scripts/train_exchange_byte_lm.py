@@ -59,6 +59,12 @@ EXTERNAL_REPOSITORY_ROLES = {
     "Kier73/formal-papers": "formalized_papers_and_shared_library",
     "Kier73/rea": "software_reverse_engineering_capability",
 }
+EXTERNAL_REPOSITORY_UPSTREAMS = {
+    "Kier73/math": "openai/math",
+    "Kier73/formal-math": "anthropics/formal-math",
+    "Kier73/formal-papers": "google-deepmind/formal-papers",
+    "Kier73/rea": "morluto/rea",
+}
 ORDERS = (0, 1, 2, 3, 4)
 
 
@@ -246,7 +252,9 @@ def load_exchange_corpus(exchange_dir: Path) -> tuple[dict, dict]:
         exchange_manifest.append({
             "exchange_digest": exchange["exchange_digest"],
             "source": source,
+            "source_role": source_role,
             "recipient": recipient,
+            "recipient_role": recipient_role,
             "split": source_split,
             "interpretation_status": "lexical_candidate_only",
         })
@@ -262,7 +270,7 @@ def load_exchange_corpus(exchange_dir: Path) -> tuple[dict, dict]:
             raise ValueError(f"empty corpus partition: {split}")
 
     source_manifest = {
-        "schema": "tempsynth.exchange-corpus-manifest.v1",
+        "schema": "tempsynth.exchange-corpus-manifest.v2",
         "source_exchange_schema": summary["schema"],
         "source_run": summary["execution"],
         "summary_digest": summary["summary_digest"],
@@ -270,6 +278,7 @@ def load_exchange_corpus(exchange_dir: Path) -> tuple[dict, dict]:
         "external_repository_metadata_included": True,
         "external_repository_metadata_split": "challenge",
         "external_repository_roles": dict(EXTERNAL_REPOSITORY_ROLES),
+        "external_repository_upstreams": dict(EXTERNAL_REPOSITORY_UPSTREAMS),
         "external_paper_abstracts_included": False,
         "external_formalization_source_files_included": False,
         "rea_analysis_evidence_included": False,
