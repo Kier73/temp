@@ -2,8 +2,8 @@
 
 README and directed-exchange documents share one byte vocabulary but remain
 separately scored. Repository-level train/validation/challenge partitions are
-inherited from the TEMP exchange corpus contract. Challenge data is an audit-only partition and does not influence checkpoint,
-mixture, or promotion selection.
+inherited from the TEMP exchange corpus contract. Challenge data is audit-only and does not influence checkpoint, mixture, or
+promotion selection.
 """
 from __future__ import annotations
 
