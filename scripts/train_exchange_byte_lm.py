@@ -160,6 +160,12 @@ def load_exchange_corpus(exchange_dir: Path) -> tuple[dict, dict]:
         license_spdx_id = observation.get("license_spdx_id")
         if license_spdx_id is not None and not isinstance(license_spdx_id, str):
             raise ValueError(f"license identifier is invalid: {repository}")
+        expected_upstream = EXTERNAL_REPOSITORY_UPSTREAMS.get(repository)
+        if expected_upstream is not None:
+            if upstream != expected_upstream:
+                raise ValueError(f"external upstream identity mismatch: {repository}")
+            if not is_fork or not license_spdx_id:
+                raise ValueError(f"external peer lacks fork or license provenance: {repository}")
         role_by_repository[repository] = role
         excerpt = observation.get("readme_excerpt")
         if not isinstance(excerpt, str) or not excerpt:
