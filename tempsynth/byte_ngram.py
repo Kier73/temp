@@ -128,6 +128,37 @@ class ByteNGramModel:
                 return numerator / denominator
         return 1.0 / VOCAB_SIZE
 
+    def byte_probability(self, history: Sequence[int], symbol: int) -> float:
+        """Return a probability normalized over the 256 byte symbols only.
+
+        The regular probability() includes BOS/EOS in its 258-symbol vocabulary.
+        This method renormalizes the same backoff distribution over emitted bytes,
+        which is required when mixing a byte n-gram with a 256-way neural decoder.
+        """
+        if not isinstance(symbol, int) or not 0 <= symbol < 256:
+            raise ValueError("byte symbol must be in [0, 255]")
+        if any(not isinstance(token, int) or not 0 <= token < VOCAB_SIZE
+               for token in history):
+            raise ValueError("history token outside model vocabulary")
+        maximum = min(self.order, len(history))
+        for context_length in range(maximum, -1, -1):
+            context = tuple(history[-context_length:]) if context_length else ()
+            total = self._total_map.get(context, 0)
+            if total:
+                bos_count = self._count_map.get((context, BOS), 0)
+                eos_count = self._count_map.get((context, EOS), 0)
+                byte_total = total - bos_count - eos_count
+                byte_mass = (
+                    byte_total * self.alpha_denominator
+                    + self.alpha_numerator * 256
+                )
+                numerator = (
+                    self._count_map.get((context, symbol), 0) * self.alpha_denominator
+                    + self.alpha_numerator
+                )
+                return numerator / byte_mass
+        return 1.0 / 256.0
+
     def predict_next(self, history: Sequence[int]) -> tuple[int, float]:
         """Greedy next-token prediction; ties resolve to the lower token ID."""
         return max(
