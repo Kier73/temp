@@ -673,3 +673,28 @@ heuristic anti-collapse checks, not semantic-quality measurements.
 The 25-peer training revision is being validated before any candidate is
 promoted. A successful training job alone does not imply that the resulting
 model passes the generation gate or is suitable for agent deployment.
+
+
+## 16. Active acquisition cycle — 2026-12-28
+
+The PR validation also executed the TEMP active-acquisition workflow:
+[run 52222329824](https://github.com/Kier73/temp/actions/runs/52222329824).
+It selected the `feed-closing-tag` query against an arXiv export feed and
+read one 64-byte range at the observed feed boundary. The acquisition receipt
+records:
+
+- Predicted information gain: 0.45877792988996924 bits
+- Information gain per byte: 0.007168405154530769 bits
+- Observed outcome: `feed_close`
+- Posterior under the declared likelihood model: `atom_feed = 0.8947368421052632`,
+  `not_atom_feed = 0.10526315789473685`
+- One range read, 64 transport bytes, zero retained raw source bytes
+- Observation digest:
+  `8bb529d11e6e5d926982a8e68761e95124c8abd944e3e825669dc8e9cf8ae13a`
+
+This is a successful execution of the active observation and Bayesian update
+mechanism, not semantic verification of Atom conformance. The likelihoods
+were declared for the experiment and are not calibrated; the source revision
+strength is unknown, so durable validator-based revalidation is not available.
+The important systems result is the separation of a compact, replayable
+observation receipt from the raw external bytes.
