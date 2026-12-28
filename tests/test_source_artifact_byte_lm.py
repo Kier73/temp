@@ -117,6 +117,26 @@ class SourceArtifactByteLMTests(unittest.TestCase):
         self.assertFalse(manifest["source_file_bodies_included"])
         self.assertEqual(manifest["counts"]["operations"]["train"], 1)
 
+    def test_higher_order_candidate_is_compared_with_its_own_unigram(self):
+        from scripts.experiment_source_artifact_byte_lm import compare_generalization
+
+        result = compare_generalization({
+            "source_artifact": {
+                "candidate": {"weighted_bits_per_token": 7.0},
+                "promoted": {"weighted_bits_per_token": 7.0},
+                "unigram": {"weighted_bits_per_token": 5.5},
+            }
+        })
+        self.assertAlmostEqual(
+            result["source_artifact"]["candidate_minus_unigram_bits_per_token"],
+            1.5,
+        )
+        self.assertFalse(result["source_artifact"]["candidate_beats_unigram"])
+        self.assertEqual(
+            result["source_artifact"]["interpretation_status"],
+            "higher_order_model_underperforms_unigram_on_external_holdout",
+        )
+
     def test_source_artifact_document_order_is_deterministic(self):
         observation = _observation(
             "Kier73/The-Virtual-Layer",
