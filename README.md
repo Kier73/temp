@@ -57,6 +57,20 @@ python -m examples.external_interpreter_demo
 
 Python 3.10+; no numerical framework or third-party runtime dependency required.
 
+## Repository-exchange byte language model
+
+The exchange trainer consumes the role-aware `kier73.repository-exchange/0.3` artifact. The current federation contains **28 peers and 756 directed messages**.
+
+The deterministic split is deliberately asymmetric:
+
+- **Train (15):** established Virtual Layer implementation repositories.
+- **Validation (4):** Navigable-Compute, Virtual-Layer-Dynamics, P-NP and VL-MATH.
+- **Challenge (9):** the six existing challenge peers plus OpenAI/math, formal-math and REA. Formal Papers was already challenge-only.
+
+All four external research/capability repositories are challenge-only. Their repository role, upstream identity, fork status and declared SPDX license are preserved in README and directed-message prefixes. This lets the byte model encounter the new resource classes without training on them or using them for validation-based order selection.
+
+The corpus includes repository README excerpts and explicitly lexical-candidate exchange messages only. It does **not** include full paper abstracts, formal proof source files, or REA analysis records. External material remains unverified; lexical overlap is never promoted to a verified label. The challenge partition is a guard, not a training set or a proof of semantic transfer.
+
 ## Design principles
 
 1. **Structure before scale.** Start with small models whose mechanisms can be understood exactly.
