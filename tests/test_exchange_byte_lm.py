@@ -135,7 +135,7 @@ class ExchangeByteLanguageModelTests(unittest.TestCase):
 
     def test_external_repository_roles_are_preserved_in_challenge_corpus(self):
         with tempfile.TemporaryDirectory() as directory:
-            _, corpora = load_exchange_corpus(_fixture_exchange_directory(Path(directory)))
+            manifest, corpora = load_exchange_corpus(_fixture_exchange_directory(Path(directory)))
         math_doc = next(
             doc for doc in corpora["readme"]["challenge"]
             if doc["repository"] == "Kier73/math"
