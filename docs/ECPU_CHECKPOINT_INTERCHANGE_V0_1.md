@@ -42,7 +42,7 @@ E-CPU's NavigableComputationCheckpoint has additional coupled requirements: exac
 
 ## Cross-repository test
 
-CI uses E-CPU's actual ComputationNode and NavigableComputationDAG classes at pinned revision f01dcd0f1969c51b86b7955f16d9e6778ee59fc0. Tests cover full and partial checkpoint round trips, evaluator-free replay, unbound execution contexts, graph mismatch and tampered snapshot rejection.
+CI uses E-CPU's actual ComputationNode and NavigableComputationDAG classes at pinned revision e9e8442fb83421fc0ee111825f3929b68865d868 (the exact revision in `.github/workflows/tests.yml`). The DAG implementation blob is unchanged at the historical documentation revision `f01dcd0f1969c51b86b7955f16d9e6778ee59fc0`, the CI-pinned revision `e9e8442fb83421fc0ee111825f3929b68865d868`, and E-CPU main observed on 2026-12-29. Tests cover full and partial checkpoint round trips, evaluator-free replay, unbound execution contexts, graph mismatch and tampered snapshot rejection.
 
 ## Next step
 
