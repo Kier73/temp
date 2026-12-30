@@ -229,9 +229,9 @@ def form_contract_graph_opportunities(graph: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(binding, dict) or binding.get("status") in {"BOUND", "BOUND_SUPPORT_ARTIFACT"}:
             continue
         status = binding.get("status", "UNKNOWN")
-        if status in {"DIGEST_MISMATCH", "CALLABLE_NOT_FOUND", "MODULE_PATH_MISMATCH"}:
+        if status in {"DIGEST_MISMATCH", "CALLABLE_NOT_FOUND", "MODULE_PATH_MISMATCH", "ARTIFACT_TOO_LARGE_TO_HASH"}:
             stage = "N3"
-            action = "Reconcile the declared artifact path, SHA-256, module identity, and callable name; then rerun independent artifact-binding tests."
+            action = "Reconcile the declared artifact path, SHA-256, module identity, and callable name; use bounded streaming verification or an independent artifact receipt for large payloads."
         elif status in {"PATH_NOT_FOUND_OR_ESCAPE", "PATH_NOT_FILE"}:
             stage = "N5"
             action = "Resolve the missing or escaping artifact path and bind the exact source file before composition."
