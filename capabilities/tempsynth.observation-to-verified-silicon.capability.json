@@ -146,7 +146,7 @@
   },
   "provenance": {
     "digest_algorithm": "sha256",
-    "envelope_sha256": "08df94f734c02c39cdf342ffcee7bd8c89cb2b60c7e69ecc43af08916563a7aa",
+    "envelope_sha256": "09717ed5042ee23f3ef9f4a51b93c3afb30339a55852e3353c0ac0949611ed75",
     "producer": "tempsynth.observation_to_silicon",
     "source_repository": "temp-main",
     "source_revision": "90b470bcf55efba7154f6520034b4a5e20f3484d"
