@@ -52,7 +52,7 @@ def form_build_opportunities(snapshot: dict[str, Any]) -> dict[str, Any]:
         if item_id in seen:
             continue
         seen.add(item_id)
-        callables = item.get("nearby_callables", [])
+        callables = item.get("file_callables", [])
         if not isinstance(callables, list) or any(not isinstance(name, str) for name in callables):
             raise ValueError("nearby_callables must be a list of strings")
         action = NEXT_ACTIONS[stage]
