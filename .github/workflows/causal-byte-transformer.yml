@@ -85,7 +85,7 @@ jobs:
           assert summary["withheld_private_or_unknown_peers"] == 0
           print(f"validated complete {expected}-peer exchange")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write(f"peer_count={expected}\\n")
+              output.write(f"peer_count={expected}\n")
           PY
           echo "directory=$directory" >> "$GITHUB_OUTPUT"
           echo "Selected exchange epoch: $directory"
