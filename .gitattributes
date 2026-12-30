@@ -1,0 +1,8 @@
+# Preserve deterministic LF byte hashes for SHA-256-pinned Observation-to-Verified-Silicon artifacts
+.gitattributes text eol=lf
+DISCOVERY_LOG_SILICON.md text eol=lf
+tempsynth/observation_to_silicon.py text eol=lf
+tempsynth/rtl_lowering.py text eol=lf
+tests/test_observation_to_silicon.py text eol=lf
+tests/test_filevisor_temp_bridge.py text eol=lf
+capabilities/** text eol=lf
