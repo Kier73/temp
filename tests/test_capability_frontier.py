@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from tempsynth.capability_frontier import (
-    INPUT_SCHEMA, OUTPUT_SCHEMA, form_build_opportunities, load_frontier_snapshot,
+    INPUT_SCHEMA, OUTPUT_SCHEMA, form_build_opportunities, form_quarantine_opportunities, load_frontier_snapshot,
 )
 
 def digest(value):
@@ -66,6 +66,29 @@ class CapabilityFrontierBridgeTests(unittest.TestCase):
         snapshot["items"].append(dict(snapshot["items"][0]))
         result = form_build_opportunities(snapshot)
         self.assertEqual(result["opportunity_count"], 2)
+
+    def test_graph_quarantines_become_specific_non_promotable_proposals(self):
+        graph = {
+            "schema": "kier73.ecosystem-capability-graph.v1",
+            "snapshot_digest": "d" * 64,
+            "quarantined": [
+                {"path": "capabilities/a.json", "reason": "capability envelope must not contain floats"},
+                {"path": "capabilities/b.json", "reason": "input_contract.media_type must be a non-empty string"},
+                {"path": "capabilities/c.json", "reason": "executable_artifacts[1].entrypoint must be a non-empty string"},
+            ],
+            "strict_discovery": {
+                "dependency_error": "missing dependency 'provider.cap' required by 'consumer.cap'"
+            },
+        }
+        result = form_quarantine_opportunities(graph)
+        self.assertEqual(result["opportunity_count"], 4)
+        self.assertEqual({x["stage"] for x in result["opportunities"]}, {"N1", "N2", "N5"})
+        self.assertTrue(all(x["evidence_status"] == "DISCOVERY_ONLY" for x in result["opportunities"]))
+        self.assertTrue(all(x["requires_independent_acceptance_test"] for x in result["opportunities"]))
+
+    def test_quarantine_adapter_rejects_unknown_graph_schema(self):
+        with self.assertRaisesRegex(ValueError, "unsupported ecosystem capability graph schema"):
+            form_quarantine_opportunities({"schema": "unknown", "quarantined": []})
 
     def test_snapshot_loader_rejects_tampering(self):
         with tempfile.TemporaryDirectory() as tmp:
