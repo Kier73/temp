@@ -198,7 +198,7 @@ def test_cross_repo_capability_resolver_discovers_dag_and_executes_silicon_compi
     assert {"vld.egraph-silicon-optimizer", "tempsynth.observation-to-verified-silicon"} <= ids
     assert not resolver.rejected_manifests
 
-    dag = resolver.resolve_dag("tempsynth.observation-to-verified-silicon")
+    dag = resolver.resolve_dependency_dag("tempsynth.observation-to-verified-silicon")
     assert [c.identity for c in dag] == [
         "vld.egraph-silicon-optimizer",
         "tempsynth.observation-to-verified-silicon",
