@@ -133,6 +133,17 @@ class CausalByteTransformerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             valid_utf8_next_byte_mask(bytes([0xF0]), 2)
 
+
+    def test_utf8_next_byte_mask_rejects_invalid_prefixes_and_non_integer_bytes(self):
+        with self.assertRaises(ValueError):
+            valid_utf8_next_byte_mask(bytes([0xFF, 0x41]), 2)
+        with self.assertRaises(ValueError):
+            valid_utf8_next_byte_mask(bytes([0xE2, 0x28]), 2)
+        with self.assertRaises(ValueError):
+            valid_utf8_next_byte_mask([0x41, 1.5], 2)
+        with self.assertRaises(ValueError):
+            valid_utf8_next_byte_mask(b"A", 1.5)
+
     def test_evaluation_windows_score_each_target_once(self):
         raw = bytes((index % 251 for index in range(1000)))
         windows = evaluation_windows(raw, 128)
