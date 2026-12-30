@@ -418,8 +418,8 @@ def utf8_safe_prefix(raw: bytes, max_length: int) -> bytes:
     """Return the longest valid UTF-8 prefix not exceeding the requested byte length."""
     if not isinstance(raw, bytes):
         raise TypeError("raw must be bytes")
-    if max_length < 0:
-        raise ValueError("max_length must be non-negative")
+    if type(max_length) is not int or max_length < 0:
+        raise ValueError("max_length must be a non-negative integer")
     for length in range(min(max_length, len(raw)), -1, -1):
         candidate = raw[:length]
         try:
@@ -437,10 +437,16 @@ def valid_utf8_next_byte_mask(
     remaining_bytes: int,
 ) -> tuple[bool, ...]:
     """Return legal next bytes that keep the prefix valid UTF-8 and finish within the byte budget."""
-    if remaining_bytes < 1:
-        raise ValueError("remaining_bytes must be positive")
-    if any(int(value) < 0 or int(value) > 255 for value in history):
-        raise ValueError("UTF-8 history must contain byte values")
+    if type(remaining_bytes) is not int or remaining_bytes < 1:
+        raise ValueError("remaining_bytes must be a positive integer")
+    if any(type(value) is not int or value < 0 or value > 255 for value in history):
+        raise ValueError("UTF-8 history must contain integer byte values")
+    raw_history = bytes(history)
+    try:
+        raw_history.decode("utf-8", errors="strict")
+    except UnicodeDecodeError as error:
+        if error.reason != "unexpected end of data" or error.end != len(raw_history):
+            raise ValueError("UTF-8 history contains an invalid prefix") from error
 
     def start_mask() -> tuple[bool, ...]:
         allowed = [False] * 256
@@ -523,8 +529,8 @@ def generate_hybrid_bytes(
     """Generate a bounded byte continuation, optionally enforcing valid UTF-8 at every step."""
     if not 0.0 <= ngram_weight <= 1.0:
         raise ValueError("ngram_weight must be in [0, 1]")
-    if max_new_bytes < 0:
-        raise ValueError("max_new_bytes must be non-negative")
+    if type(max_new_bytes) is not int or max_new_bytes < 0:
+        raise ValueError("max_new_bytes must be a non-negative integer")
     model.eval()
     history = list(prompt)
     if utf8_constrained:
