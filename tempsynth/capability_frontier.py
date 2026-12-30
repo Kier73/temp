@@ -91,6 +91,80 @@ def form_build_opportunities(snapshot: dict[str, Any]) -> dict[str, Any]:
     result["result_sha256"] = _digest(result)
     return result
 
+
+def form_quarantine_opportunities(graph_snapshot: dict[str, Any]) -> dict[str, Any]:
+    """Translate graph quarantine and dependency failures into evidence-bound proposals."""
+    if not isinstance(graph_snapshot, dict) or graph_snapshot.get("schema") != "kier73.ecosystem-capability-graph.v1":
+        raise ValueError("unsupported ecosystem capability graph schema")
+    records = graph_snapshot.get("quarantined", [])
+    if not isinstance(records, list):
+        raise ValueError("graph quarantine register must be a list")
+    proposals = []
+    for record in records:
+        if not isinstance(record, dict):
+            raise ValueError("malformed graph quarantine record")
+        path, reason = record.get("path"), record.get("reason")
+        if not isinstance(path, str) or not isinstance(reason, str):
+            raise ValueError("quarantine record must retain path and reason")
+        low = reason.lower()
+        if "float" in low:
+            stage, action = "N5", "Replace the float-bearing wire representation with an exact integer or rational contract while preserving semantics; rerun zero-float audits."
+        elif "intention" in low:
+            stage, action = "N1", "Normalize the intention description into the canonical structured intention view without changing the source envelope."
+        elif "contract" in low or "media_type" in low or "schema" in low:
+            stage, action = "N1", "Adapt the source contract dialect into a typed canonical view, retaining its original schema and digest."
+        elif "entrypoint" in low:
+            stage, action = "N2", "Separate callable, CLI, and data artifacts; bind only callable artifacts to execution."
+        else:
+            stage, action = "N3", "Inspect the exact validation failure and add a source-specific adapter with a negative test."
+        identity = _digest({"path": path, "reason": reason, "graph_snapshot": graph_snapshot.get("snapshot_digest")})
+        proposals.append({
+            "schema": "tempsynth.capability-frontier-opportunity.v1",
+            "opportunity_id": identity,
+            "frontier_item_id": None,
+            "repository": None,
+            "source": {"path": path, "line": None, "source_sha256": None},
+            "stage": stage,
+            "markers": ["capability_graph_quarantine"],
+            "evidence_excerpt": reason,
+            "file_callables": [],
+            "proposed_next_action": action,
+            "evidence_status": "DISCOVERY_ONLY",
+            "requires_source_review": True,
+            "requires_independent_acceptance_test": True,
+            "graph_snapshot_digest": graph_snapshot.get("snapshot_digest"),
+        })
+    strict = graph_snapshot.get("strict_discovery", {})
+    dependency_error = strict.get("dependency_error") if isinstance(strict, dict) else None
+    if isinstance(dependency_error, str) and dependency_error:
+        identity = _digest({"dependency_error": dependency_error, "graph_snapshot": graph_snapshot.get("snapshot_digest")})
+        proposals.append({
+            "schema": "tempsynth.capability-frontier-opportunity.v1",
+            "opportunity_id": identity,
+            "frontier_item_id": None,
+            "repository": None,
+            "source": {"path": None, "line": None, "source_sha256": None},
+            "stage": "N5",
+            "markers": ["dependency_closure_failure"],
+            "evidence_excerpt": dependency_error,
+            "file_callables": [],
+            "proposed_next_action": "Resolve the exact provider identity, version, and digest before retrying dependency closure.",
+            "evidence_status": "DISCOVERY_ONLY",
+            "requires_source_review": True,
+            "requires_independent_acceptance_test": True,
+            "graph_snapshot_digest": graph_snapshot.get("snapshot_digest"),
+        })
+    proposals.sort(key=lambda x: x["opportunity_id"])
+    result = {
+        "schema": OUTPUT_SCHEMA,
+        "source_graph_snapshot_digest": graph_snapshot.get("snapshot_digest"),
+        "opportunity_count": len(proposals),
+        "opportunities": proposals,
+        "promotion_policy": "Quarantine-derived proposals are diagnostic leads, not permission to weaken validation.",
+    }
+    result["result_sha256"] = _digest(result)
+    return result
+
 def write_opportunities(snapshot_path: Path, output_path: Path) -> dict[str, Any]:
     snapshot = load_frontier_snapshot(snapshot_path)
     result = form_build_opportunities(snapshot)
