@@ -1,11 +1,10 @@
 from __future__ import annotations
 
-import hashlib
 import itertools
 import re
-from types import SimpleNamespace
 
 from filevisor.http_range import HTTPResponse, RemoteHTTPSource
+
 from tempsynth.boolean_source import synthesize_boolean_source_adaptive
 
 
@@ -74,8 +73,8 @@ def test_filevisor_remote_http_source_is_a_real_temp_adaptive_source():
     assert envelope["source"]["revision"] == remote.describe().revision_id
     assert envelope["verification"]["all_domain_states_observed"]
     assert envelope["verification"]["heldout_passed"]
-    assert envelope["search"]["grammar_ladder"][0]["outcome"] == "refuted"
-    assert envelope["search"]["grammar_ladder"][1]["outcome"] == "identified"
+    assert envelope["search"]["grammar_ladder"][0]["outcome"] == "refuted_by_observation"
+    assert envelope["search"]["grammar_ladder"][1]["outcome"] == "identified_and_heldout_passed"
     assert remote.range_read_count == 5  # one header plus four transition rows
     assert len(transport.requests) == 6  # one HEAD plus five bounded GETs
     assert all(item[0] == "GET" for item in transport.requests[1:])
