@@ -123,7 +123,7 @@ class CapabilityFrontierBridgeTests(unittest.TestCase):
             }],
         }
         result = form_contract_graph_opportunities(graph)
-        self.assertEqual(result["opportunity_count"], 2)
+        self.assertEqual(result["opportunity_count"], 3)
         statuses = {x["evidence_status"] for x in result["opportunities"]}
         self.assertEqual(statuses, {"ADAPTER_REFUSAL", "CONTRACT_COMPATIBLE_ONLY", "ARTIFACT_BINDING_FAILURE"})
         edge = next(x for x in result["opportunities"] if x["evidence_status"] == "CONTRACT_COMPATIBLE_ONLY")
