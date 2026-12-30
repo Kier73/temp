@@ -55,7 +55,7 @@ class CapabilityFrontierBridgeTests(unittest.TestCase):
     def test_maps_each_frontier_stage_to_a_bounded_build_action(self):
         result = form_build_opportunities(sample_snapshot())
         self.assertEqual(result["schema"], OUTPUT_SCHEMA)
-        self.assertEqual(result["opportunity_count"], 2)
+        self.assertEqual(result["opportunity_count"], 3)
         self.assertEqual(result["stage_counts"]["N0"], 1)
         self.assertIn("typed contract", result["opportunities"][0]["proposed_next_action"])
         self.assertIn("execution path", result["opportunities"][1]["proposed_next_action"])
@@ -111,11 +111,21 @@ class CapabilityFrontierBridgeTests(unittest.TestCase):
                 "status": "CONTRACT_COMPATIBLE_ONLY",
                 "execution_verified": False,
             }],
+            "artifact_bindings": [{
+                "identity": "provider.cap",
+                "repository": "Kier73/provider",
+                "manifest_path": "capabilities/provider.json",
+                "path": "src/provider.py",
+                "artifact_index": 0,
+                "status": "DIGEST_MISMATCH",
+                "expected_sha256": "a" * 64,
+                "observed_sha256": "b" * 64,
+            }],
         }
         result = form_contract_graph_opportunities(graph)
         self.assertEqual(result["opportunity_count"], 2)
         statuses = {x["evidence_status"] for x in result["opportunities"]}
-        self.assertEqual(statuses, {"ADAPTER_REFUSAL", "CONTRACT_COMPATIBLE_ONLY"})
+        self.assertEqual(statuses, {"ADAPTER_REFUSAL", "CONTRACT_COMPATIBLE_ONLY", "ARTIFACT_BINDING_FAILURE"})
         edge = next(x for x in result["opportunities"] if x["evidence_status"] == "CONTRACT_COMPATIBLE_ONLY")
         self.assertFalse(edge["execution_verified"])
         self.assertIn("independently test", edge["proposed_next_action"])
