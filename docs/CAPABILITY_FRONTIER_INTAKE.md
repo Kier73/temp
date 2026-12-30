@@ -45,6 +45,10 @@ The bridge currently translates findings into proposals; it does not automatical
 
 TEMP also exposes form_quarantine_opportunities for the strict IFS capability-graph snapshot. It turns each exact quarantine reason and dependency-closure failure into a source-bound diagnostic proposal. Float-bearing envelopes receive a zero-float remediation proposal; contract dialect mismatches receive a typed adapter proposal; CLI/data entrypoint mismatches receive artifact-role separation; missing providers receive a dependency-closure proposal. These remain DISCOVERY_ONLY and explicitly prohibit weakening validation.
 
+## Contract compatibility graph intake
+
+TEMP's form_contract_graph_opportunities consumes the IFS adapter graph. It preserves adapter refusals as repair proposals and turns CONTRACT_COMPATIBLE_ONLY edges into minimal composition-test proposals. It never marks an edge execution-verified; source review, exact artifact binding, and independent payload/invariant tests are required.
+
 ## Next experiment
 
 Join frontier items to the verified capability graph by repository, source revision, declared artifact path, and envelope identity. Use exact matches to identify:
