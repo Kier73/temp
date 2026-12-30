@@ -24,6 +24,7 @@ def sample_snapshot():
             {
                 "schema": "vl.capability-frontier-item.v1",
                 "repository": "Kier73/example",
+                "repository_revision": "abc123",
                 "path": "module.py",
                 "line": 12,
                 "source_sha256": "a" * 64,
@@ -59,6 +60,7 @@ class CapabilityFrontierBridgeTests(unittest.TestCase):
         self.assertIn("typed contract", result["opportunities"][0]["proposed_next_action"])
         self.assertIn("execution path", result["opportunities"][1]["proposed_next_action"])
         self.assertEqual(result["opportunities"][1]["file_callables"], ["existing_operation"])
+        self.assertEqual(result["opportunities"][0]["source"]["repository_revision"], "abc123")
         self.assertTrue(all(x["evidence_status"] == "DISCOVERY_ONLY" for x in result["opportunities"]))
 
     def test_duplicate_frontier_items_are_deduplicated_deterministically(self):
