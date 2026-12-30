@@ -82,7 +82,8 @@
       "verilog",
       "zero-float",
       "proof-carrying"
-    ]
+    ],
+    "goal": "Compile black-box synthesized standalone .interpreter.json models through VLD ProofProducingEGraph circuit optimization into zero-SGD, zero-float Q16Network, 0-LSB vDNA-Lang strands, and bit-exact Verilog-2001 RTL verified live in iverilog/vvp."
   },
   "invariants": [
     {
