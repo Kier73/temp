@@ -1,0 +1,88 @@
+import hashlib
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from tempsynth.capability_frontier import (
+    INPUT_SCHEMA, OUTPUT_SCHEMA, form_build_opportunities, load_frontier_snapshot,
+)
+
+def digest(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode("utf-8")).hexdigest()
+
+def sample_snapshot():
+    data = {
+        "schema": INPUT_SCHEMA,
+        "source_revision": "abc123",
+        "repositories_requested": 1,
+        "repositories_scanned": 1,
+        "failures": [],
+        "item_count": 2,
+        "stage_counts": {"N0": 1, "N1": 0, "N2": 1, "N3": 0, "N4": 0, "N5": 0},
+        "items": [
+            {
+                "schema": "vl.capability-frontier-item.v1",
+                "repository": "Kier73/example",
+                "path": "module.py",
+                "line": 12,
+                "source_sha256": "a" * 64,
+                "stage": "N0",
+                "markers": ["not_implemented"],
+                "excerpt": "The operation is not implemented.",
+                "nearby_callables": [],
+                "item_id": "b" * 64,
+            },
+            {
+                "schema": "vl.capability-frontier-item.v1",
+                "repository": "Kier73/example",
+                "path": "module.py",
+                "line": 20,
+                "source_sha256": "a" * 64,
+                "stage": "N2",
+                "markers": ["not_yet"],
+                "excerpt": "Existing operation is not yet connected.",
+                "nearby_callables": ["existing_operation"],
+                "item_id": "c" * 64,
+            },
+        ],
+    }
+    data["snapshot_sha256"] = digest(data)
+    return data
+
+class CapabilityFrontierBridgeTests(unittest.TestCase):
+    def test_maps_each_frontier_stage_to_a_bounded_build_action(self):
+        result = form_build_opportunities(sample_snapshot())
+        self.assertEqual(result["schema"], OUTPUT_SCHEMA)
+        self.assertEqual(result["opportunity_count"], 2)
+        self.assertEqual(result["stage_counts"]["N0"], 1)
+        self.assertIn("typed contract", result["opportunities"][0]["proposed_next_action"])
+        self.assertIn("execution path", result["opportunities"][1]["proposed_next_action"])
+        self.assertEqual(result["opportunities"][1]["file_callables"], ["existing_operation"])
+        self.assertTrue(all(x["evidence_status"] == "DISCOVERY_ONLY" for x in result["opportunities"]))
+
+    def test_duplicate_frontier_items_are_deduplicated_deterministically(self):
+        snapshot = sample_snapshot()
+        snapshot["items"].append(dict(snapshot["items"][0]))
+        result = form_build_opportunities(snapshot)
+        self.assertEqual(result["opportunity_count"], 2)
+
+    def test_snapshot_loader_rejects_tampering(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "snapshot.json"
+            data = sample_snapshot()
+            data["items"][0]["excerpt"] = "tampered"
+            path.write_text(json.dumps(data), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "digest mismatch"):
+                load_frontier_snapshot(path)
+
+    def test_snapshot_loader_accepts_verified_canonical_digest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "snapshot.json"
+            data = sample_snapshot()
+            path.write_text(json.dumps(data), encoding="utf-8")
+            loaded = load_frontier_snapshot(path)
+            self.assertEqual(loaded["snapshot_sha256"], data["snapshot_sha256"])
+
+if __name__ == "__main__":
+    unittest.main()
