@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from tempsynth.capability_frontier import (
-    INPUT_SCHEMA, OUTPUT_SCHEMA, form_build_opportunities, form_quarantine_opportunities, load_frontier_snapshot,
+    INPUT_SCHEMA, OUTPUT_SCHEMA, form_build_opportunities, form_quarantine_opportunities, form_contract_graph_opportunities, load_frontier_snapshot,
 )
 
 def digest(value):
@@ -91,6 +91,34 @@ class CapabilityFrontierBridgeTests(unittest.TestCase):
     def test_quarantine_adapter_rejects_unknown_graph_schema(self):
         with self.assertRaisesRegex(ValueError, "unsupported ecosystem capability graph schema"):
             form_quarantine_opportunities({"schema": "unknown", "quarantined": []})
+
+
+    def test_contract_graph_refusals_and_edges_become_distinct_proposals(self):
+        graph = {
+            "schema": "vl.capability-contract-compatibility-graph.v1",
+            "graph_sha256": "e" * 64,
+            "refused": [{
+                "reason": "property 'timeout' permits floating-point numbers",
+                "manifest": {"repository": "Kier73/E-CPU", "path": "capabilities/a.json"},
+            }],
+            "edges": [{
+                "provider_identity": "provider.cap",
+                "provider_repository": "Kier73/provider",
+                "provider_manifest": {"path": "capabilities/provider.json"},
+                "consumer_identity": "consumer.cap",
+                "consumer_repository": "Kier73/consumer",
+                "consumer_manifest": {"path": "capabilities/consumer.json"},
+                "status": "CONTRACT_COMPATIBLE_ONLY",
+                "execution_verified": False,
+            }],
+        }
+        result = form_contract_graph_opportunities(graph)
+        self.assertEqual(result["opportunity_count"], 2)
+        statuses = {x["evidence_status"] for x in result["opportunities"]}
+        self.assertEqual(statuses, {"ADAPTER_REFUSAL", "CONTRACT_COMPATIBLE_ONLY"})
+        edge = next(x for x in result["opportunities"] if x["evidence_status"] == "CONTRACT_COMPATIBLE_ONLY")
+        self.assertFalse(edge["execution_verified"])
+        self.assertIn("independently test", edge["proposed_next_action"])
 
     def test_snapshot_loader_rejects_tampering(self):
         with tempfile.TemporaryDirectory() as tmp:
