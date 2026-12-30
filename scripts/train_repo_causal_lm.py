@@ -1,4 +1,4 @@
-"""Train a small causal byte Transformer on one immutable 25-repository exchange.
+"""Train a small causal byte Transformer on one immutable 28-repository exchange.
 
 README and directed-exchange documents share one byte vocabulary but remain
 separately scored. Repository-level train/validation/challenge partitions are
