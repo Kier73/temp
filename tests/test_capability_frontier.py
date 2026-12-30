@@ -31,7 +31,7 @@ def sample_snapshot():
                 "stage": "N0",
                 "markers": ["not_implemented"],
                 "excerpt": "The operation is not implemented.",
-                "nearby_callables": [],
+                "file_callables": [],
                 "item_id": "b" * 64,
             },
             {
@@ -43,7 +43,7 @@ def sample_snapshot():
                 "stage": "N2",
                 "markers": ["not_yet"],
                 "excerpt": "Existing operation is not yet connected.",
-                "nearby_callables": ["existing_operation"],
+                "file_callables": ["existing_operation"],
                 "item_id": "c" * 64,
             },
         ],
