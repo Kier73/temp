@@ -49,6 +49,8 @@ TEMP also exposes form_quarantine_opportunities for the strict IFS capability-gr
 
 TEMP's form_contract_graph_opportunities consumes the IFS adapter graph. It preserves adapter refusals as repair proposals and turns CONTRACT_COMPATIBLE_ONLY edges into minimal composition-test proposals. It never marks an edge execution-verified; source review, exact artifact binding, and independent payload/invariant tests are required.
 
+The bridge also provides a file-based intake function so local agents can consume CAPABILITY_CONTRACT_GRAPH.json directly and produce deterministic proposal JSON without copying graph records into code.
+
 ## Next experiment
 
 Join frontier items to the verified capability graph by repository, source revision, declared artifact path, and envelope identity. Use exact matches to identify:
