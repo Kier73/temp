@@ -63,7 +63,7 @@ jobs:
         run: |
           python -m pip install --disable-pip-version-check numpy
           python -m pip install --disable-pip-version-check torch --index-url https://download.pytorch.org/whl/cpu
-      - name: Select latest complete 25-peer exchange epoch
+      - name: Select latest complete peer exchange epoch
         id: exchange
         run: |
           set -euo pipefail
@@ -75,16 +75,22 @@ jobs:
           done
           python - "$directory/summary.json" <<'PY'
           import json, sys
+          from scripts.train_exchange_byte_lm import EXPECTED_REPOSITORY_COUNT
           with open(sys.argv[1], encoding="utf-8") as handle:
               summary = json.load(handle)
-          assert summary["observed_public_peers"] == 25
+          expected = EXPECTED_REPOSITORY_COUNT
+          assert summary["peer_count"] == expected
+          assert summary["observed_public_peers"] == expected
           assert summary["unavailable_peers"] == 0
           assert summary["withheld_private_or_unknown_peers"] == 0
+          print(f"validated complete {expected}-peer exchange")
           PY
+          peer_count="$(python -c 'from scripts.train_exchange_byte_lm import EXPECTED_REPOSITORY_COUNT; print(EXPECTED_REPOSITORY_COUNT)')"
           echo "directory=$directory" >> "$GITHUB_OUTPUT"
+          echo "peer_count=$peer_count" >> "$GITHUB_OUTPUT"
           echo "Selected exchange epoch: $directory"
           git -C In-Formation-Space rev-parse HEAD
-      - name: Train 25-peer source-evidence causal byte decoder on CPU
+      - name: Train complete-peer source-evidence causal byte decoder on CPU
         run: |
           python -W error scripts/train_repo_causal_lm.py \
             --exchange-dir "${{ steps.exchange.outputs.directory }}" \
