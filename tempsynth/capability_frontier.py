@@ -66,6 +66,7 @@ def form_build_opportunities(snapshot: dict[str, Any]) -> dict[str, Any]:
             "source": {
                 "path": item.get("path"),
                 "line": item.get("line"),
+                "repository_revision": item.get("repository_revision"),
                 "source_sha256": item.get("source_sha256"),
             },
             "stage": stage,
