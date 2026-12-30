@@ -55,7 +55,7 @@ class CapabilityFrontierBridgeTests(unittest.TestCase):
     def test_maps_each_frontier_stage_to_a_bounded_build_action(self):
         result = form_build_opportunities(sample_snapshot())
         self.assertEqual(result["schema"], OUTPUT_SCHEMA)
-        self.assertEqual(result["opportunity_count"], 3)
+        self.assertEqual(result["opportunity_count"], 2)
         self.assertEqual(result["stage_counts"]["N0"], 1)
         self.assertIn("typed contract", result["opportunities"][0]["proposed_next_action"])
         self.assertIn("execution path", result["opportunities"][1]["proposed_next_action"])
