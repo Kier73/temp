@@ -226,7 +226,7 @@ def form_contract_graph_opportunities(graph: dict[str, Any]) -> dict[str, Any]:
             "requires_independent_acceptance_test": True,
         })
     for binding in graph.get("artifact_bindings", []):
-        if not isinstance(binding, dict) or binding.get("status") in {"BOUND", "BOUND_SUPPORT_ARTIFACT"}:
+        if not isinstance(binding, dict) or binding.get("status") in {"BOUND", "BOUND_SUPPORT_ARTIFACT", "BOUND_MODULE_CALLABLE"}:
             continue
         status = binding.get("status", "UNKNOWN")
         if status in {"DIGEST_MISMATCH", "CALLABLE_NOT_FOUND", "MODULE_PATH_MISMATCH", "ARTIFACT_TOO_LARGE_TO_HASH"}:
