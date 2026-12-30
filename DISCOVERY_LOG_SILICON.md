@@ -45,13 +45,13 @@ All artifacts were ingested directly (read-only, SHA-256 verified) from `Intelli
 
 | Artifact (`model_kind`) | E-Graph DAG Gates (Pre $\to$ Post) | E-Graph Tree Gates (Pre $\to$ Post) | Cross-Out CSE Gates | Verified Proof Steps | Q16 NNZ Weights (Naive $\to$ Opt) | Q16 Layers (Naive $\to$ Opt) | vDNA RS(32,28) Tiles / Bytes | Live `iverilog`/`vvp` MACs / Cycles / Mismatches |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `hidden_mode_protocol.interpreter.json` (`mealy_transducer`, 7 states, 5 syms) | `127 -> 102` (**-19.7%**) | `646 -> 170` (**-73.7%**) | `13` | `1,500` (`VERIFIED`) | `757 -> 496` (**-34.5%**) | `37 -> 20` (**-45.9%**) | `392` / `50,176 B` (`0` LSB, RS heal PASS) | `496` / `324` / **`0`** |
-| `unknown_isa.interpreter.json` (`register_isa`, 8 opcodes, 3x8b regs + Z/C, 67M states) | `196 -> 190` (**-3.1%**) | `3,815 -> 1,607` (**-57.9%**) | `164` | `822` (`VERIFIED`) | `2,431 -> 2,251` (**-7.4%**) | `51 -> 47` (**-7.8%**) | `1,855` / `237,440 B` (`0` LSB, RS heal PASS) | `2,251` / `193` / **`0`** |
+| `hidden_mode_protocol.interpreter.json` (`mealy_transducer`, 7 states, 5 syms) | `127 -> 102` (**-19.7%**) | `646 -> 170` (**-73.7%**) | `13` | `1,480` (`VERIFIED`) | `757 -> 496` (**-34.5%**) | `37 -> 20` (**-45.9%**) | `392` / `50,176 B` (`0` LSB, RS heal PASS) | `496` / `324` / **`0`** |
+| `unknown_isa.interpreter.json` (`register_isa`, 8 opcodes, 3x8b regs + Z/C, 67M states) | `196 -> 190` (**-3.1%**) | `3,815 -> 1,607` (**-57.9%**) | `164` | `219` (`VERIFIED`, `41.3s` E2E) | `2,431 -> 2,251` (**-7.4%**) | `51 -> 47` (**-7.8%**) | `1,855` / `237,440 B` (`0` LSB, RS heal PASS) | `2,251` / `193` / **`0`** |
 | `stream_checksum.interpreter.json` (`modular_stream`, $M=251, W=2, P=2$, sync `0x7E`, 32M+ states) | `24 -> 18` (**-25.0%**) | `24 -> 18` (**-25.0%**) | `0` | `9` (`VERIFIED`) | `188` (`6` bin-restoring vs `43` linear) | `23` | `159` / `20,416 B` (`0` LSB, RS heal PASS) | `188` / `169` / **`0`** |
 
 **Verified Digests:**
-- `hidden_mode_protocol`: E-Graph cert `a2d5acf9c6f27350...`, Q16 `5ae07439d392e903...`, Verilog `c3cf874514ce0328...`, Bundle `e9c96bfaad09dc0a...`
-- `unknown_isa`: E-Graph cert `da190077bcce3131...`, Q16 `76d4e0a04c05c0b6...`, Bundle `7aa981f4a39db0ea...`
+- `hidden_mode_protocol`: E-Graph cert `51b75589e7d18316...`, Q16 `5ae07439d392e903...`, Verilog `c3cf874514ce0328...`
+- `unknown_isa`: E-Graph cert `b1ab6c68f769ea38...`, Q16 `ac4ce7162972621b...`, Verilog `ff91505d29c9add5...`, Bundle `7d2b6e97f90dff95...`
 - `stream_checksum`: E-Graph cert `459174c78e936ace...`, Q16 `4f0aefe2f71f525c...`, Verilog `4d82e0aae5966f46...`, Bundle `1e32b24e5d8bcb2e...`
 
 ---
@@ -78,7 +78,7 @@ Stress-test receipt digest: `e73e50cbe540ecf62c6b1078414f75c7bffb190ffcd56889ef9
    In saturating signed 32-bit Q16.16, `q16_neg(I32_MIN) = clamp_i32(+2^31) = 2^31 - 1`, so `q16_neg(q16_neg(x)) != x` at `x = -2^31`. Therefore double-negation elimination is restricted strictly to provably non-negative subterms (`q16_double_neg_relu`: `q16_neg(q16_neg(q16_relu(x))) == q16_relu(x)`), and adversarial tests verify that forged double-negation on an arbitrary `q16_var` is refused fail-closed by `vld.independent_audit`.
 3. **Signed Q16.16 Int32 Headroom Boundary for Division-Free Modular Reduction:**
    Exact big-$M$ phase muxing and binary-restoring modular reduction in single-limb Q16.16 require $y_{\max} + 1 < B_{\text{phase}} = 16{,}384$ (so $B_{\text{phase}} \cdot 2^{16} = 2^{30} < 2^{31} - 1$ never saturates). When an adversarial `modular_stream` sets `input_weight = 100` ($y_{\max} > 25{,}500$), `compile_modular_stream_to_q16_network` fails closed with `SYNTHESIS_BOUNDARY_OVERFLOW` rather than silently saturating; handling larger moduli/weights requires multi-limb Q32.16 or bit-sliced modular arithmetic.
-4. **Proof-Checking Throughput vs Spine Depth:**
-   Elementary step-by-step congruence proofs over deep unfactored SOP combs create $O(k^2)$ adjacent-swap steps (`1,500` steps on 6 outputs). Direct step-edge lifting (zero BFS during rewriting), cached incremental `IntentExpr._canonical_json`, in-place closest-pair factoring, and fast plain-tree validation in `independent_audit.py` cut full standalone proof verification time by ~10x while keeping the zero-import standalone checker 100% untrusted-optimizer compliant.
+4. **Proof-Checking Throughput, DAG Memoization & Spine Depth:**
+   Elementary step-by-step congruence proofs over deep DAGs can blow up memory if `to_dict()` expands shared subexpressions per step and if 2-leaf `bool_commute` lifts through deep ripple-carry chains. Memoizing `IntentExpr -> dict` by `expr_digest` inside `extract_proof_chain` and bounding non-reducing 2-leaf `bool_commute` to `ast_size <= 5` cut `unknown_isa` proof size `822 -> 219` steps (`3.75x` smaller), brought full `unknown_isa` E2E + live `iverilog`/`vvp` compilation down to `41.3s` (`< 60s` envelope SLA), and brought VLD's full `7/7` pytest suite to `4.66s` while keeping the zero-import standalone checker 100% untrusted-optimizer compliant.
 5. **Combinational Critical-Path Depth vs Area in `rtl_lowering.py`:**
    Because `lower_q16_to_verilog` places a single 1-cycle synchronous register boundary around all sequential `Q16SparseLayer`s, deep circuits like `unknown_isa` (47 sparse layers, 2,251 MACs) synthesize and simulate bit-exact in `iverilog`/`vvp` (1-cycle latency), whereas physical FPGA/ASIC clock-frequency closure at high MHz would require inter-layer pipeline registers (a natural next hardware-pipelining stage).
