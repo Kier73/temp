@@ -249,6 +249,7 @@ def form_contract_graph_opportunities(graph: dict[str, Any]) -> dict[str, Any]:
                 "artifact_path": binding.get("path"),
                 "identity": binding.get("identity"),
                 "source_revision": binding.get("source_revision"),
+                "path_resolution_base": binding.get("path_resolution_base"),
                 "artifact_index": binding.get("artifact_index"),
             },
             "evidence_excerpt": f"Artifact binding {status}: expected {binding.get('expected_sha256')}, observed {binding.get('observed_sha256')}",
