@@ -225,6 +225,37 @@ def form_contract_graph_opportunities(graph: dict[str, Any]) -> dict[str, Any]:
             "requires_source_review": True,
             "requires_independent_acceptance_test": True,
         })
+    for binding in graph.get("artifact_bindings", []):
+        if not isinstance(binding, dict) or binding.get("status") in {"BOUND", "BOUND_SUPPORT_ARTIFACT"}:
+            continue
+        status = binding.get("status", "UNKNOWN")
+        if status in {"DIGEST_MISMATCH", "CALLABLE_NOT_FOUND", "MODULE_PATH_MISMATCH"}:
+            stage = "N3"
+            action = "Reconcile the declared artifact path, SHA-256, module identity, and callable name; then rerun independent artifact-binding tests."
+        elif status in {"PATH_NOT_FOUND_OR_ESCAPE", "PATH_NOT_FILE"}:
+            stage = "N5"
+            action = "Resolve the missing or escaping artifact path and bind the exact source file before composition."
+        else:
+            stage = "N1"
+            action = "Complete the artifact declaration with a valid relative path, digest, and role-specific entrypoint."
+        identity = _digest({"binding": binding, "graph_sha256": graph.get("graph_sha256")})
+        opportunities.append({
+            "schema": "tempsynth.capability-frontier-opportunity.v1",
+            "opportunity_id": identity,
+            "stage": stage,
+            "repository": binding.get("repository"),
+            "source": {
+                "manifest_path": binding.get("manifest_path"),
+                "artifact_path": binding.get("path"),
+                "identity": binding.get("identity"),
+                "artifact_index": binding.get("artifact_index"),
+            },
+            "evidence_excerpt": f"Artifact binding {status}: expected {binding.get('expected_sha256')}, observed {binding.get('observed_sha256')}",
+            "proposed_next_action": action,
+            "evidence_status": "ARTIFACT_BINDING_FAILURE",
+            "requires_source_review": True,
+            "requires_independent_acceptance_test": True,
+        })
     opportunities.sort(key=lambda x: x["opportunity_id"])
     result = {
         "schema": OUTPUT_SCHEMA,
