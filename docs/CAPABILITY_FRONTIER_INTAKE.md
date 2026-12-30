@@ -41,6 +41,10 @@ Every proposal remains DISCOVERY_ONLY, requires source review, and requires an i
 
 The bridge currently translates findings into proposals; it does not automatically inspect arbitrary source implementations, prove semantic equivalence, open pull requests, or execute generated changes. Cross-repository provider matching remains a separate next step and must use implementation-bound capability envelopes and independent receipts, not lexical similarity alone.
 
+## Graph quarantine intake
+
+TEMP also exposes form_quarantine_opportunities for the strict IFS capability-graph snapshot. It turns each exact quarantine reason and dependency-closure failure into a source-bound diagnostic proposal. Float-bearing envelopes receive a zero-float remediation proposal; contract dialect mismatches receive a typed adapter proposal; CLI/data entrypoint mismatches receive artifact-role separation; missing providers receive a dependency-closure proposal. These remain DISCOVERY_ONLY and explicitly prohibit weakening validation.
+
 ## Next experiment
 
 Join frontier items to the verified capability graph by repository, source revision, declared artifact path, and envelope identity. Use exact matches to identify:
