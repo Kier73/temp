@@ -236,3 +236,11 @@ def form_contract_graph_opportunities(graph: dict[str, Any]) -> dict[str, Any]:
     result["result_sha256"] = _digest(result)
     return result
 
+
+def write_contract_graph_opportunities(graph_path: Path, output_path: Path) -> dict[str, Any]:
+    graph = json.loads(graph_path.read_text(encoding="utf-8"))
+    result = form_contract_graph_opportunities(graph)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(json.dumps(result, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
+    return result
+
