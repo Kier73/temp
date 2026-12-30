@@ -172,3 +172,67 @@ def write_opportunities(snapshot_path: Path, output_path: Path) -> dict[str, Any
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(json.dumps(result, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
     return result
+
+def form_contract_graph_opportunities(graph: dict[str, Any]) -> dict[str, Any]:
+    """Turn contract adapter refusals and compatible edges into explicit TEMP proposals."""
+    if not isinstance(graph, dict) or graph.get("schema") != "vl.capability-contract-compatibility-graph.v1":
+        raise ValueError("unsupported capability contract compatibility graph schema")
+    opportunities = []
+    for refusal in graph.get("refused", []):
+        manifest = refusal.get("manifest") if isinstance(refusal, dict) else None
+        reason = refusal.get("reason") if isinstance(refusal, dict) else None
+        if not isinstance(reason, str):
+            continue
+        low = reason.lower()
+        if "float" in low or "number" in low:
+            stage, action = "N5", "Translate the field to an exact integer/rational wire contract and prove unit/scale preservation."
+        elif "entrypoint" in low or "artifact" in low:
+            stage, action = "N2", "Separate callable, CLI, and data artifact roles, then bind the callable to an independent test."
+        elif "intention" in low:
+            stage, action = "N1", "Normalize the intention description while preserving source envelope identity and digest."
+        else:
+            stage, action = "N1", "Add a lossless, source-specific contract dialect mapping and a negative compatibility test."
+        identity = _digest({"reason": reason, "manifest": manifest})
+        opportunities.append({
+            "schema": "tempsynth.capability-frontier-opportunity.v1",
+            "opportunity_id": identity,
+            "stage": stage,
+            "repository": manifest.get("repository") if isinstance(manifest, dict) else None,
+            "source": manifest,
+            "evidence_excerpt": reason,
+            "proposed_next_action": action,
+            "evidence_status": "ADAPTER_REFUSAL",
+            "requires_source_review": True,
+            "requires_independent_acceptance_test": True,
+        })
+    for edge in graph.get("edges", []):
+        if not isinstance(edge, dict):
+            continue
+        identity = _digest({"edge": edge, "graph_sha256": graph.get("graph_sha256")})
+        opportunities.append({
+            "schema": "tempsynth.capability-frontier-opportunity.v1",
+            "opportunity_id": identity,
+            "stage": "N2",
+            "repository": edge.get("provider_repository"),
+            "source": {
+                "provider_manifest": edge.get("provider_manifest"),
+                "consumer_manifest": edge.get("consumer_manifest"),
+            },
+            "evidence_excerpt": f"Contract-compatible edge: {edge.get('provider_identity')} -> {edge.get('consumer_identity')}",
+            "proposed_next_action": "Build a minimal composition harness, bind exact artifact digests, and independently test payload and invariant preservation.",
+            "evidence_status": "CONTRACT_COMPATIBLE_ONLY",
+            "execution_verified": False,
+            "requires_source_review": True,
+            "requires_independent_acceptance_test": True,
+        })
+    opportunities.sort(key=lambda x: x["opportunity_id"])
+    result = {
+        "schema": OUTPUT_SCHEMA,
+        "source_graph_sha256": graph.get("graph_sha256"),
+        "opportunity_count": len(opportunities),
+        "opportunities": opportunities,
+        "promotion_policy": "A compatible contract edge is a build hypothesis, never proof of executable composition.",
+    }
+    result["result_sha256"] = _digest(result)
+    return result
+
