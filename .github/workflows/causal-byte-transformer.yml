@@ -74,7 +74,7 @@ jobs:
             test -s "$directory/$required"
           done
           python - "$directory/summary.json" <<'PY'
-          import json, sys
+          import json, os, sys
           from scripts.train_exchange_byte_lm import EXPECTED_REPOSITORY_COUNT
           with open(sys.argv[1], encoding="utf-8") as handle:
               summary = json.load(handle)
@@ -84,10 +84,10 @@ jobs:
           assert summary["unavailable_peers"] == 0
           assert summary["withheld_private_or_unknown_peers"] == 0
           print(f"validated complete {expected}-peer exchange")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"peer_count={expected}\\n")
           PY
-          peer_count="$(python -c 'from scripts.train_exchange_byte_lm import EXPECTED_REPOSITORY_COUNT; print(EXPECTED_REPOSITORY_COUNT)')"
           echo "directory=$directory" >> "$GITHUB_OUTPUT"
-          echo "peer_count=$peer_count" >> "$GITHUB_OUTPUT"
           echo "Selected exchange epoch: $directory"
           git -C In-Formation-Space rev-parse HEAD
       - name: Train complete-peer source-evidence causal byte decoder on CPU
