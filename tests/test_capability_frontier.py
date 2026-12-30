@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from tempsynth.capability_frontier import (
-    INPUT_SCHEMA, OUTPUT_SCHEMA, form_build_opportunities, form_quarantine_opportunities, form_contract_graph_opportunities, load_frontier_snapshot,
+    INPUT_SCHEMA, OUTPUT_SCHEMA, form_build_opportunities, form_quarantine_opportunities, form_contract_graph_opportunities, load_frontier_snapshot, write_contract_graph_opportunities,
 )
 
 def digest(value):
@@ -119,6 +119,24 @@ class CapabilityFrontierBridgeTests(unittest.TestCase):
         edge = next(x for x in result["opportunities"] if x["evidence_status"] == "CONTRACT_COMPATIBLE_ONLY")
         self.assertFalse(edge["execution_verified"])
         self.assertIn("independently test", edge["proposed_next_action"])
+
+
+    def test_contract_graph_file_intake_writes_deterministic_proposals(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "graph.json"
+            output = root / "proposals.json"
+            graph = {
+                "schema": "vl.capability-contract-compatibility-graph.v1",
+                "graph_sha256": "f" * 64,
+                "refused": [],
+                "edges": [],
+            }
+            source.write_text(json.dumps(graph), encoding="utf-8")
+            result = write_contract_graph_opportunities(source, output)
+            self.assertTrue(output.is_file())
+            self.assertEqual(json.loads(output.read_text(encoding="utf-8")), result)
+            self.assertEqual(result["opportunity_count"], 0)
 
     def test_snapshot_loader_rejects_tampering(self):
         with tempfile.TemporaryDirectory() as tmp:
