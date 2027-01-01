@@ -3,11 +3,14 @@
     "envelope_schema": "vl.capability-envelope.v1",
     "interpreter_schema": "intelligent_emulation.synthesized-interpreter.v1",
     "platforms": [
-      "windows",
       "linux",
-      "macos"
+      "macos",
+      "windows"
     ],
-    "python": ">=3.11"
+    "python": ">=3.11",
+    "protocol_version": "vl.capability-envelope.v1",
+    "python_min": "3.11",
+    "zero_float_wire": true
   },
   "dependencies": [
     {
@@ -41,126 +44,103 @@
   ],
   "identity": "tempsynth.observation-to-verified-silicon",
   "input_contract": {
-    "additional_properties": false,
-    "properties": {
-      "artifact_path": {
-        "type": "string"
-      },
-      "simulate_wsl": {
-        "type": "boolean"
-      },
-      "trace_count": {
-        "minimum": 1,
-        "type": "integer"
-      },
-      "trace_length": {
-        "minimum": 1,
-        "type": "integer"
-      },
-      "verify_vdna": {
-        "type": "boolean"
-      }
-    },
-    "required": [
+    "schema": "vl.derived-json-object.v1:1a5d708caafc8b42c44bbf2f7e1b7ced013d0a5c0a841caadc384507cc1d0bc1",
+    "media_type": "application/json",
+    "required_fields": [
       "artifact_path"
     ],
-    "type": "object"
+    "field_types": {
+      "artifact_path": "str",
+      "simulate_wsl": "bool",
+      "trace_count": "int",
+      "trace_length": "int",
+      "verify_vdna": "bool"
+    },
+    "required_invariants": []
   },
   "intention": {
-    "description": "Compile black-box synthesized standalone .interpreter.json models through VLD ProofProducingEGraph circuit optimization into zero-SGD, zero-float Q16Network, 0-LSB vDNA-Lang strands, and bit-exact Verilog-2001 RTL verified live in iverilog/vvp.",
     "domain": "observation-to-verified-silicon",
+    "goal": "Compile black-box synthesized standalone .interpreter.json models through VLD ProofProducingEGraph circuit optimization into zero-SGD, zero-float Q16Network, 0-LSB vDNA-Lang strands, and bit-exact Verilog-2001 RTL verified live in iverilog/vvp.",
     "operations": [
       "compile_interpreter_to_q16_vdna_rtl",
-      "verify_rtl_iverilog_vvp",
-      "drift_to_silicon_resynthesis"
+      "drift_to_silicon_resynthesis",
+      "verify_rtl_iverilog_vvp"
     ],
     "tags": [
-      "silicon",
       "egraph",
+      "proof-carrying",
       "q16",
+      "silicon",
       "vdna",
       "verilog",
-      "zero-float",
-      "proof-carrying"
-    ],
-    "goal": "Compile black-box synthesized standalone .interpreter.json models through VLD ProofProducingEGraph circuit optimization into zero-SGD, zero-float Q16Network, 0-LSB vDNA-Lang strands, and bit-exact Verilog-2001 RTL verified live in iverilog/vvp."
+      "zero-float"
+    ]
   },
   "invariants": [
-    {
-      "field": "contains_float",
-      "id": "strict_zero_float_purity",
-      "op": "eq",
-      "value": false
-    },
-    {
-      "field": "egraph_optimization.audit_status",
-      "id": "egraph_proof_standalone_verified",
-      "op": "eq",
-      "value": "VERIFIED"
-    },
-    {
-      "field": "egraph_optimization.post_dag_gates",
-      "id": "egraph_non_increasing_dag_gates",
-      "op": "field_le_field",
-      "other_field": "egraph_optimization.pre_dag_gates"
-    },
-    {
-      "field": "rtl_verification.zero_float_audit_status",
-      "id": "verilog_zero_float_audit_pass",
-      "op": "eq",
-      "value": "PASS"
-    },
-    {
-      "field": "rtl_verification.mismatches",
-      "id": "rtl_zero_mismatches",
-      "op": "eq",
-      "value": 0
-    },
-    {
-      "field": "vdna_verification.mismatches",
-      "id": "vdna_zero_lsb_mismatches",
-      "op": "eq",
-      "value": 0
-    },
-    {
-      "field": "bundle_digest",
-      "id": "bundle_digest_sha256",
-      "op": "sha256_hex"
-    }
+    "bundle_digest_sha256",
+    "egraph_non_increasing_dag_gates",
+    "egraph_proof_standalone_verified",
+    "rtl_zero_mismatches",
+    "strict_zero_float_purity",
+    "vdna_zero_lsb_mismatches",
+    "verilog_zero_float_audit_pass"
   ],
   "output_contract": {
-    "required": [
-      "schema",
-      "system_id",
-      "model_kind",
-      "interpreter_digest",
+    "schema": "vl.derived-json-object.v1:6b34a54160280a914cd7f0d76c4e1fb14ab19d2e01db97d18b79ebfff5b0c5c3",
+    "media_type": "application/json",
+    "provided_fields": [
+      "baseline_comparison",
+      "bundle_digest",
       "contains_float",
       "egraph_optimization",
+      "interpreter_digest",
+      "model_kind",
       "q16_network",
-      "vdna_verification",
       "rtl_verification",
-      "baseline_comparison",
-      "bundle_digest"
+      "schema",
+      "system_id",
+      "vdna_verification"
     ],
-    "type": "object"
+    "field_types": {
+      "schema": "any",
+      "system_id": "any",
+      "model_kind": "any",
+      "interpreter_digest": "any",
+      "contains_float": "any",
+      "egraph_optimization": "any",
+      "q16_network": "any",
+      "vdna_verification": "any",
+      "rtl_verification": "any",
+      "baseline_comparison": "any",
+      "bundle_digest": "any"
+    },
+    "guaranteed_invariants": []
   },
   "provenance": {
     "digest_algorithm": "sha256",
-    "envelope_sha256": "09717ed5042ee23f3ef9f4a51b93c3afb30339a55852e3353c0ac0949611ed75",
+    "envelope_sha256": "edc311808f11ccd62f810b69046a3ed665302099a92da68f5e2be2d6f87b8e58",
     "producer": "tempsynth.observation_to_silicon",
     "source_repository": "temp-main",
-    "source_revision": "90b470bcf55efba7154f6520034b4a5e20f3484d"
+    "source_revision": "2d046af6cb1b8474920c239d05b0e90284662fb1",
+    "created_by": "tempsynth.observation_to_silicon",
+    "lineage_kind": "atomic_peer",
+    "parent_capabilities": [],
+    "supersedes": null
   },
   "resource_requirements": {
     "deterministic": true,
     "max_memory_bytes": 134217728,
     "max_wall_seconds": 60,
     "network_policy": "none",
-    "requires_gpu": false
+    "requires_gpu": false,
+    "max_memory_mb": 128,
+    "max_time_ms": 60000,
+    "network_required": false,
+    "external_packages": []
   },
   "schema": "vl.capability-envelope.v1",
   "source_repository": "temp-main",
-  "source_revision": "90b470bcf55efba7154f6520034b4a5e20f3484d",
+  "source_revision": "2d046af6cb1b8474920c239d05b0e90284662fb1",
   "verification_evidence": {
     "artifacts_compiled_and_verified": [
       "hidden_mode_protocol",
@@ -173,11 +153,23 @@
     "failed_count": 0,
     "hidden_mode_protocol_mismatches": 0,
     "passed": true,
-    "status": "verified",
+    "status": "VERIFIED",
     "stream_checksum_mismatches": 0,
     "total_iverilog_vvp_cycles": 1251,
     "unknown_isa_mismatches": 0,
-    "zero_float_ast_verified": true
+    "zero_float_ast_verified": true,
+    "verifier": "GitHub Actions external-interpreter-cycle",
+    "workflow": "external-interpreter-cycle",
+    "workflow_run_id": 53028459725,
+    "source_revision": "2d046af6cb1b8474920c239d05b0e90284662fb1",
+    "result": "success",
+    "checks_passed": 1,
+    "test_vectors": [
+      "hidden_mode_protocol",
+      "unknown_isa",
+      "stream_checksum"
+    ],
+    "evidence_digest": "98715a0bd80237378abfbb456955bebfa21fcabcd628459b959c37b6f559ad05"
   },
   "version": "1.0.0"
 }
