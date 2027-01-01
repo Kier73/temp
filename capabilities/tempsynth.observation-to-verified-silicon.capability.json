@@ -7,8 +7,8 @@
       "macos",
       "windows"
     ],
-    "python": ">=3.11",
     "protocol_version": "vl.capability-envelope.v1",
+    "python": ">=3.11",
     "python_min": "3.11",
     "zero_float_wire": true
   },
@@ -44,11 +44,6 @@
   ],
   "identity": "tempsynth.observation-to-verified-silicon",
   "input_contract": {
-    "schema": "vl.derived-json-object.v1:1a5d708caafc8b42c44bbf2f7e1b7ced013d0a5c0a841caadc384507cc1d0bc1",
-    "media_type": "application/json",
-    "required_fields": [
-      "artifact_path"
-    ],
     "field_types": {
       "artifact_path": "str",
       "simulate_wsl": "bool",
@@ -56,7 +51,12 @@
       "trace_length": "int",
       "verify_vdna": "bool"
     },
-    "required_invariants": []
+    "media_type": "application/json",
+    "required_fields": [
+      "artifact_path"
+    ],
+    "required_invariants": [],
+    "schema": "vl.derived-json-object.v1:1a5d708caafc8b42c44bbf2f7e1b7ced013d0a5c0a841caadc384507cc1d0bc1"
   },
   "intention": {
     "domain": "observation-to-verified-silicon",
@@ -86,7 +86,20 @@
     "verilog_zero_float_audit_pass"
   ],
   "output_contract": {
-    "schema": "vl.derived-json-object.v1:6b34a54160280a914cd7f0d76c4e1fb14ab19d2e01db97d18b79ebfff5b0c5c3",
+    "field_types": {
+      "baseline_comparison": "any",
+      "bundle_digest": "any",
+      "contains_float": "any",
+      "egraph_optimization": "any",
+      "interpreter_digest": "any",
+      "model_kind": "any",
+      "q16_network": "any",
+      "rtl_verification": "any",
+      "schema": "any",
+      "system_id": "any",
+      "vdna_verification": "any"
+    },
+    "guaranteed_invariants": [],
     "media_type": "application/json",
     "provided_fields": [
       "baseline_comparison",
@@ -101,45 +114,32 @@
       "system_id",
       "vdna_verification"
     ],
-    "field_types": {
-      "schema": "any",
-      "system_id": "any",
-      "model_kind": "any",
-      "interpreter_digest": "any",
-      "contains_float": "any",
-      "egraph_optimization": "any",
-      "q16_network": "any",
-      "vdna_verification": "any",
-      "rtl_verification": "any",
-      "baseline_comparison": "any",
-      "bundle_digest": "any"
-    },
-    "guaranteed_invariants": []
+    "schema": "vl.derived-json-object.v1:6b34a54160280a914cd7f0d76c4e1fb14ab19d2e01db97d18b79ebfff5b0c5c3"
   },
   "provenance": {
-    "digest_algorithm": "sha256",
-    "envelope_sha256": "edc311808f11ccd62f810b69046a3ed665302099a92da68f5e2be2d6f87b8e58",
-    "producer": "tempsynth.observation_to_silicon",
-    "source_repository": "temp-main",
-    "source_revision": "2d046af6cb1b8474920c239d05b0e90284662fb1",
     "created_by": "tempsynth.observation_to_silicon",
+    "digest_algorithm": "sha256",
+    "envelope_sha256": "fbbb88070b74e90cb5739fe3c7ca01a6fd8a23c762cac29b8577888ee426e32a",
     "lineage_kind": "atomic_peer",
     "parent_capabilities": [],
+    "producer": "tempsynth.observation_to_silicon",
+    "source_repository": "Kier73/temp",
+    "source_revision": "2d046af6cb1b8474920c239d05b0e90284662fb1",
     "supersedes": null
   },
   "resource_requirements": {
     "deterministic": true,
+    "external_packages": [],
     "max_memory_bytes": 134217728,
-    "max_wall_seconds": 60,
-    "network_policy": "none",
-    "requires_gpu": false,
     "max_memory_mb": 128,
     "max_time_ms": 60000,
+    "max_wall_seconds": 60,
+    "network_policy": "none",
     "network_required": false,
-    "external_packages": []
+    "requires_gpu": false
   },
   "schema": "vl.capability-envelope.v1",
-  "source_repository": "temp-main",
+  "source_repository": "Kier73/temp",
   "source_revision": "2d046af6cb1b8474920c239d05b0e90284662fb1",
   "verification_evidence": {
     "artifacts_compiled_and_verified": [
@@ -147,29 +147,29 @@
       "unknown_isa",
       "stream_checksum"
     ],
+    "checks_passed": 1,
     "drift_monotone_suffix_retention": true,
     "drift_stress_test_v2_mismatches": 0,
+    "evidence_digest": "98715a0bd80237378abfbb456955bebfa21fcabcd628459b959c37b6f559ad05",
     "evidence_sha256": "e73e50cbe540ecf62c6b1078414f75c7bffb190ffcd56889ef945bda866f6656",
     "failed_count": 0,
     "hidden_mode_protocol_mismatches": 0,
     "passed": true,
+    "result": "success",
+    "source_revision": "2d046af6cb1b8474920c239d05b0e90284662fb1",
     "status": "VERIFIED",
     "stream_checksum_mismatches": 0,
-    "total_iverilog_vvp_cycles": 1251,
-    "unknown_isa_mismatches": 0,
-    "zero_float_ast_verified": true,
-    "verifier": "GitHub Actions external-interpreter-cycle",
-    "workflow": "external-interpreter-cycle",
-    "workflow_run_id": 53028459725,
-    "source_revision": "2d046af6cb1b8474920c239d05b0e90284662fb1",
-    "result": "success",
-    "checks_passed": 1,
     "test_vectors": [
       "hidden_mode_protocol",
       "unknown_isa",
       "stream_checksum"
     ],
-    "evidence_digest": "98715a0bd80237378abfbb456955bebfa21fcabcd628459b959c37b6f559ad05"
+    "total_iverilog_vvp_cycles": 1251,
+    "unknown_isa_mismatches": 0,
+    "verifier": "GitHub Actions external-interpreter-cycle",
+    "workflow": "external-interpreter-cycle",
+    "workflow_run_id": 53028459725,
+    "zero_float_ast_verified": true
   },
   "version": "1.0.0"
 }
