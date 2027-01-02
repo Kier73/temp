@@ -1,17 +1,31 @@
 import hashlib
-from pathlib import Path
+import os
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "FileVisor" / "src"))
+_WS_ROOT = Path(__file__).resolve().parents[2]
+for _cand in (
+    Path(os.environ["FILEVISOR_SRC_DIR"]) if os.environ.get("FILEVISOR_SRC_DIR") else None,
+    ROOT / "FileVisor" / "src",
+    _WS_ROOT / "FileVisor-main" / "src",
+    _WS_ROOT / "FileVisor" / "src",
+):
+    if _cand is not None and _cand.is_dir() and str(_cand) not in sys.path:
+        sys.path.insert(0, str(_cand))
+        break
 
 from filevisor.contracts import ResourceBudget
 from filevisor.runtime import FileVisorRuntime
 from filevisor.writable import LocalFileCASAddressSpace
+
 from tempsynth.external import (
-    SourceAddress, WriteCapability, source_address_from_descriptor, value_digest,
+    SourceAddress,
+    WriteCapability,
+    source_address_from_descriptor,
+    value_digest,
 )
 from tempsynth.writes import DurableWriteError, write_external_durable
 

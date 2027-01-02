@@ -2235,7 +2235,17 @@ def build_observation_to_silicon_capability_envelope(
             {
                 "identity": "vld.egraph-silicon-optimizer",
                 "version_constraint": ">=1.0.0,<2.0.0",
-            }
+            },
+            {
+                "identity": "intelligent-emulation.adaptive-interpreter-generator",
+                "optional": True,
+                "version_constraint": ">=1.0.0,<2.0.0",
+            },
+            {
+                "identity": "vdna.multitile-wasm-transform",
+                "optional": True,
+                "version_constraint": ">=1.0.0,<2.0.0",
+            },
         ],
         "executable_artifacts": [
             {

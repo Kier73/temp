@@ -16,6 +16,16 @@
     {
       "identity": "vld.egraph-silicon-optimizer",
       "version_constraint": ">=1.0.0,<2.0.0"
+    },
+    {
+      "identity": "intelligent-emulation.adaptive-interpreter-generator",
+      "optional": true,
+      "version_constraint": ">=1.0.0,<2.0.0"
+    },
+    {
+      "identity": "vdna.multitile-wasm-transform",
+      "optional": true,
+      "version_constraint": ">=1.0.0,<2.0.0"
     }
   ],
   "executable_artifacts": [
@@ -27,8 +37,8 @@
       "pythonpath": [
         "."
       ],
-      "sha256": "7f3dacde8d1e01757fbf89f509e4d4a2a7ade76a6f511895bad777958f0dd0fd",
-      "size_bytes": 100981
+      "sha256": "f845d4aefd64ca986e344213ae118c42b26083097480c3a12b8eb54fc93acf4f",
+      "size_bytes": 101365
     },
     {
       "entrypoint": "tempsynth.rtl_lowering:lower_q16_to_verilog",
@@ -119,7 +129,7 @@
   "provenance": {
     "created_by": "tempsynth.observation_to_silicon",
     "digest_algorithm": "sha256",
-    "envelope_sha256": "fbbb88070b74e90cb5739fe3c7ca01a6fd8a23c762cac29b8577888ee426e32a",
+    "envelope_sha256": "e4d3c6be4a3ba90b0eb076a2006e74895713c5b2eee40324cc54d8a0bc1db0aa",
     "lineage_kind": "atomic_peer",
     "parent_capabilities": [],
     "producer": "tempsynth.observation_to_silicon",

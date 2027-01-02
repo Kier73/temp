@@ -1,7 +1,20 @@
 from __future__ import annotations
 
 import itertools
+import os
 import re
+import sys
+from pathlib import Path
+
+_WS_ROOT = Path(__file__).resolve().parents[2]
+for _cand in (
+    Path(os.environ["FILEVISOR_SRC_DIR"]) if os.environ.get("FILEVISOR_SRC_DIR") else None,
+    _WS_ROOT / "FileVisor-main" / "src",
+    _WS_ROOT / "FileVisor" / "src",
+):
+    if _cand is not None and _cand.is_dir() and str(_cand) not in sys.path:
+        sys.path.insert(0, str(_cand))
+        break
 
 from filevisor.http_range import HTTPResponse, RemoteHTTPSource
 
